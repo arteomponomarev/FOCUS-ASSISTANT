@@ -20,6 +20,14 @@ Treat these estimates, observed signals and self-reported ratings as separate me
 | Adaptive UI | [Responsive styles](Focus.Web/src/styles/), [reusable components](Focus.Web/src/ui/primitives.tsx) | [Six-page design PDF](docs/design/focus-assistant-adaptive-ui.pdf), [design system](docs/design/design-system.md) | [Phone, tablet and desktop screenshots](#adaptive-ui-evidence), [responsive audit](docs/design/responsive-audit.md), [accessibility](docs/frontend/accessibility.md) |
 | Back-end | [ASP.NET Core API](Focus.Api/), [application](Focus.Application/), [domain](Focus.Domain/), [EF Core persistence](Focus.Infrastructure/) | [Layered architecture](docs/architecture/backend.md), [PostgreSQL schema and constraints](docs/database/oltp-verification.md), [API guide](docs/api/README.md) | [Coverage evidence](#back-end-evidence), [integration tests](Focus.Api.IntegrationTests/). **Public production deployment remains outstanding.** |
 
+## Diploma Stage 4 — Evaluation Guide
+
+| Criterion | Entry point | Scope |
+| --- | --- | --- |
+| Cloud | [Cloud evidence](docs/submission/stage4-cloud.md) and [Render runbook](docs/deployment/render.md) | Same-origin Docker and managed PostgreSQL delivery prepared. Public deployment is pending provider access and verification. |
+| Machine Learning | [ML evidence](docs/submission/stage4-machine-learning.md) and [experiment report](docs/ml/stage4-ml-report.md) | Offline model trained on OULAD to predict module outcomes from early VLE activity. Includes held-out results, JSON inference and reproduction. |
+| Backend defense | [Expert feedback remediation](docs/submission/backend-expert-feedback-remediation.md) | Per-account caching and deploy automation, with evidence and outstanding public checks. |
+
 ## Architecture and technology
 
 - **Focus.Web** uses React 19 for reusable feature components and lazy routes,

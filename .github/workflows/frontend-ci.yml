@@ -3,17 +3,6 @@ name: Frontend CI
 on:
   workflow_dispatch:
   push:
-    paths:
-      - 'Focus.Web/**'
-      - 'Focus.Api/**'
-      - 'Focus.Application/**'
-      - 'Focus.Domain/**'
-      - 'Focus.Infrastructure/**'
-      - 'Focus.Engine/**'
-      - 'docs/api/openapi.json'
-      - 'deployment/**'
-      - '.github/workflows/frontend-ci.yml'
-      - 'global.json'
   pull_request:
     paths:
       - 'Focus.Web/**'
@@ -60,6 +49,9 @@ jobs:
           global-json-file: global.json
       - name: Install locked npm dependencies
         run: npm ci
+        working-directory: Focus.Web
+      - name: Audit locked npm dependencies
+        run: npm audit --audit-level=moderate
         working-directory: Focus.Web
       - name: Validate types, contract, lint and formatting
         run: |

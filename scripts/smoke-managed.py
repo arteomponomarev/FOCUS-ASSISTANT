@@ -6,8 +6,10 @@ from getpass import GetPassWarning, getpass
 import json
 from pathlib import Path
 import re
+import secrets
 import socket
 import sys
+from tempfile import TemporaryDirectory
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
@@ -149,8 +151,8 @@ def prepare(api, state_path, password, include_vision=False):
     read_session(api, state)
     api.logout()
     state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
-    print("PASS: HTTPS, health, authentication, session, goal, telemetry replay, analytics and readback.")
-    print("Record and perform the API restart separately, then run verify.")
+    transport = "HTTPS" if urlsplit(api.origin).scheme == "https" else "local HTTP"
+    print(f"PASS: {transport}, health, authentication, session, goal, telemetry replay, analytics and readback.")
 
 
 def verify(api, state_path, password, cleanup):
@@ -173,10 +175,10 @@ def verify(api, state_path, password, cleanup):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("prepare", "verify"))
+    parser.add_argument("phase", choices=("prepare", "verify", "single"))
     parser.add_argument("origin", help="HTTPS origin without credentials, path, query or fragment")
-    parser.add_argument("--state", type=Path, required=True, help="Local file for synthetic IDs and account email")
-    parser.add_argument("--vision", action="store_true", help="Include synthetic CV aggregates in prepare")
+    parser.add_argument("--state", type=Path, help="Local file for synthetic IDs and account email")
+    parser.add_argument("--vision", action="store_true", help="Include synthetic CV aggregates in prepare or single")
     parser.add_argument("--cleanup", action="store_true", help="Delete the disposable account after verify succeeds")
     args = parser.parse_args()
     try:
@@ -185,13 +187,32 @@ def main():
                 or origin.password is not None or origin.path not in ("", "/")
                 or origin.query or origin.fragment or origin.port == 0):
             raise SmokeFailure("Use an HTTPS origin without credentials, path, query or fragment.")
-        if args.phase == "prepare" and args.cleanup:
+        if args.phase != "verify" and args.cleanup:
             raise SmokeFailure("--cleanup applies only to verify.")
         if args.phase == "verify" and args.vision:
-            raise SmokeFailure("--vision applies only to prepare; verify reads the saved fixture type.")
+            raise SmokeFailure("--vision applies to prepare or single; verify reads the saved fixture type.")
+        if args.phase != "single" and args.state is None:
+            raise SmokeFailure("Prepare and verify require --state.")
         socket.getaddrinfo(origin.hostname, origin.port or 443, type=socket.SOCK_STREAM)
         api = Api(args.origin.rstrip("/"))
         api.health()
+        if args.phase == "single":
+            with TemporaryDirectory(prefix="focus-render-smoke-") as directory:
+                state = Path(directory) / "fixture.json"
+                password = secrets.token_urlsafe(24)
+                try:
+                    prepare(api, state, password, args.vision)
+                    verify(api, state, password, True)
+                except (SmokeFailure, OSError, ValueError, TypeError, KeyError, IndexError):
+                    if state.is_file():
+                        try:
+                            email = json.loads(state.read_text(encoding="utf-8"))["email"]
+                            api.login({"email": email, "password": password})
+                            api.call("POST", "/api/v1/settings/privacy/delete-account", 204, {"password": password})
+                        except (SmokeFailure, OSError, ValueError, TypeError, KeyError):
+                            print("Automatic synthetic account cleanup could not be verified.", file=sys.stderr)
+                    raise
+            return
         with warnings.catch_warnings():
             warnings.simplefilter("error", GetPassWarning)
             password = getpass("Disposable account password (same in both phases): ")
@@ -199,6 +220,7 @@ def main():
             raise SmokeFailure("Use a generated password between 12 and 128 characters.")
         if args.phase == "prepare":
             prepare(api, args.state, password, args.vision)
+            print("Record and perform the API restart separately, then run verify.")
         else:
             verify(api, args.state, password, args.cleanup)
     except SmokeFailure as error:

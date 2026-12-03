@@ -1,0 +1,96 @@
+name: Deploy reviewed Render release
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Reviewed 40-character main SHA to release (or roll back to)
+        required: true
+        type: string
+      deploy:
+        description: Deploy to the provisioned Render Web Service
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: focus-production-render
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: inputs.deploy && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production-render
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Gate the requested release against exact-SHA checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          git merge-base --is-ancestor "$SOURCE_SHA" "$GITHUB_SHA"
+          git cat-file -e "$SOURCE_SHA:deployment/render.Dockerfile"
+          bash deployment/check-release-ci.sh "$SOURCE_SHA"
+      - name: Deploy reviewed source and confirm Render revision
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          test -n "$RENDER_API_KEY"
+          [[ "$SERVICE_ID" =~ ^srv-[a-zA-Z0-9]+$ ]]
+          endpoint="https://api.render.com/v1/services/$SERVICE_ID/deploys"
+          request=$(jq -nc --arg sha "$SOURCE_SHA" '{commitId:$sha}')
+          new_deploy=$(curl --fail --silent --show-error --max-time 25 -X POST "$endpoint" \
+            -H "Authorization: Bearer $RENDER_API_KEY" -H 'Content-Type: application/json' --data "$request")
+          id=$(jq -er '.id | select(test("^dep-[A-Za-z0-9]+$"))' <<< "$new_deploy")
+          for attempt in {1..120}; do
+            result=$(curl --fail --silent --show-error --max-time 20 "$endpoint/$id" \
+              -H "Authorization: Bearer $RENDER_API_KEY")
+            status=$(jq -er .status <<< "$result")
+            case "$status" in
+              live)
+                [[ "$(jq -er .commit.id <<< "$result")" == "$SOURCE_SHA" ]]
+                printf 'Render deploy: %s\nGit SHA: %s\nUTC: %s\n' "$id" "$SOURCE_SHA" "$(date -u +%FT%TZ)" > render-evidence.txt
+                exit 0
+                ;;
+              *failed*|*canceled*|*cancelled*|deactivated)
+                echo "::error::Render deploy $id failed ($status). Read the deployment logs in Render."
+                exit 1
+                ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Timed out waiting for Render deployment $id."
+          exit 1
+      - name: Verify the public revision and run a disposable-account smoke
+        env:
+          PUBLIC_HOST: ${{ vars.RENDER_PUBLIC_HOST }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$PUBLIC_HOST" =~ ^[a-z0-9][a-z0-9-]*\.onrender\.com$ ]]
+          origin="https://$PUBLIC_HOST"
+          [[ "$(curl --fail --silent --show-error --proto '=https' --max-time 30 "$origin/health/release")" == "$SOURCE_SHA" ]]
+          curl --fail --silent --show-error --proto '=https' --max-time 30 "$origin/" -o "$RUNNER_TEMP/focus-index.html"
+          grep -q '<title>Focus Assistant</title>' "$RUNNER_TEMP/focus-index.html"
+          python -B scripts/smoke-managed.py single "$origin" --vision | tee -a render-evidence.txt
+          printf 'Verified HTTPS origin: %s\n' "$origin" | tee -a render-evidence.txt
+          cat render-evidence.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: render-deployment-evidence
+          path: render-evidence.txt
+          if-no-files-found: warn

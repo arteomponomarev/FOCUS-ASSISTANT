@@ -48,6 +48,11 @@ jobs:
           python scripts/check-api-documentation.py
       - run: dotnet format "FOCUS ASSISTANT.slnx" --no-restore --verify-no-changes
       - run: docker build -t focus-assistant-api:local .
+      - name: Verify the Render runtime against isolated PostgreSQL
+        shell: bash
+        run: |
+          export FOCUS_RENDER_FIXTURE_CONNECTION="${FOCUS_TEST_DATABASE/Database=focus_test_backend/Database=focus_test_render}"
+          bash deployment/test-render.sh
       - name: Validate managed deployment inputs without deploying
         shell: bash
         env:
