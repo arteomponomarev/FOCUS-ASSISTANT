@@ -18,13 +18,13 @@ Treat these estimates, observed signals and self-reported ratings as separate me
 | Front-end | [React routes](Focus.Web/src/app/App.tsx), [feature pages](Focus.Web/src/features/), [shared UI](Focus.Web/src/ui/), [typed API](Focus.Web/src/api/) | [Architecture diagram](docs/frontend/architecture.md), [user flows](docs/frontend/navigation-and-user-flows.md), [technology decisions](docs/frontend/technology-decisions.md) | [Component and Playwright evidence](#front-end-evidence), [test commands](docs/frontend/testing.md) |
 | API Documentation | [OpenAPI 3.1.1 JSON](docs/api/openapi.json), [development Swagger UI](Focus.Api/Hosting/DevelopmentOpenApiUi.cs) | [API guide](docs/api/README.md), [Getting Started](docs/api/getting-started.md), [integration tutorial](docs/api/integration-tutorial.md) | [All 42 operations](docs/api/operation-coverage.md), [runtime contract tests](Focus.Api.IntegrationTests/ContractTests.cs) |
 | Adaptive UI | [Responsive styles](Focus.Web/src/styles/), [reusable components](Focus.Web/src/ui/primitives.tsx) | [Six-page design PDF](docs/design/focus-assistant-adaptive-ui.pdf), [design system](docs/design/design-system.md) | [Phone, tablet and desktop screenshots](#adaptive-ui-evidence), [responsive audit](docs/design/responsive-audit.md), [accessibility](docs/frontend/accessibility.md) |
-| Back-end | [ASP.NET Core API](Focus.Api/), [application](Focus.Application/), [domain](Focus.Domain/), [EF Core persistence](Focus.Infrastructure/) | [Layered architecture](docs/architecture/backend.md), [PostgreSQL schema and constraints](docs/database/oltp-verification.md), [API guide](docs/api/README.md) | [Coverage evidence](#back-end-evidence), [integration tests](Focus.Api.IntegrationTests/). **Public production deployment remains outstanding.** |
+| Back-end | [ASP.NET Core API](Focus.Api/), [application](Focus.Application/), [domain](Focus.Domain/), [EF Core persistence](Focus.Infrastructure/) | [Layered architecture](docs/architecture/backend.md), [PostgreSQL schema and constraints](docs/database/oltp-verification.md), [API guide](docs/api/README.md) | [Coverage evidence](#back-end-evidence), [integration tests](Focus.Api.IntegrationTests/), [live deployment](https://focus-assistant-5rnu.onrender.com). |
 
 ## Diploma Stage 4 — Evaluation Guide
 
 | Criterion | Entry point | Scope |
 | --- | --- | --- |
-| Cloud | [Cloud evidence](docs/submission/stage4-cloud.md) and [Render runbook](docs/deployment/render.md) | Same-origin Docker and managed PostgreSQL delivery prepared. Public deployment is pending provider access and verification. |
+| Cloud | [Cloud evidence](docs/submission/stage4-cloud.md) and [Render runbook](docs/deployment/render.md) | [Live public deployment](https://focus-assistant-5rnu.onrender.com) with Render-managed PostgreSQL. |
 | Machine Learning | [ML evidence](docs/submission/stage4-machine-learning.md) and [experiment report](docs/ml/stage4-ml-report.md) | Offline model trained on OULAD to predict module outcomes from early VLE activity. Includes held-out results, JSON inference and reproduction. |
 | Backend defense | [Expert feedback remediation](docs/submission/backend-expert-feedback-remediation.md) | Per-account caching and deploy automation, with evidence and outstanding public checks. |
 
@@ -170,8 +170,9 @@ covers browser automation and its limits.
 
 ## Limitations
 
-Public production deployment is an outstanding Back-end requirement. The API and
-Swagger links above are local development addresses. Use the
+The API and Swagger links above are local development addresses. The
+[public application](https://focus-assistant-5rnu.onrender.com) runs on Render Free
+and may take about one minute to start after inactivity. Use the
 [local demo report](docs/release/2026-11-24-local-readiness.md) for the verified
 workflow, optional [Avatar setup](Focus.Avatar/README.md), and
 [manual camera test](docs/vision/manual-verification.md). The camera evidence
