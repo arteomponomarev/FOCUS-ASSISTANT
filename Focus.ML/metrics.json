@@ -1,0 +1,216 @@
+{
+  "archive_sha256": "f2ed1902616c1fe8d2824d872c0b7d2d72be435bf0124d077044fe4be2c6d3e4",
+  "seed": 20261203,
+  "dataset": {
+    "source_enrollments": 32593,
+    "source_interaction_rows": 10655280,
+    "enrollments": 27890,
+    "unique_participants": 25078,
+    "missing_registration_dates": 45,
+    "retained_early_interaction_rows": 1042676,
+    "enrollments_without_early_clicks": 2651,
+    "outcomes": {
+      "Pass": 12258,
+      "Fail": 6972,
+      "Withdrawn": 5652,
+      "Distinction": 3008
+    }
+  },
+  "splits": {
+    "train": {
+      "rows": 19548,
+      "participants": 17554,
+      "targets": [
+        8907,
+        10641
+      ]
+    },
+    "validation": {
+      "rows": 4178,
+      "participants": 3762,
+      "targets": [
+        1883,
+        2295
+      ]
+    },
+    "test": {
+      "rows": 4164,
+      "participants": 3762,
+      "targets": [
+        1834,
+        2330
+      ]
+    }
+  },
+  "selected": "logistic",
+  "models": {
+    "dummy": {
+      "validation": {
+        "accuracy": 0.5493058879846817,
+        "roc_auc": 0.5,
+        "macro_f1": 0.35454966785107367,
+        "precision_by_class": [
+          0.0,
+          0.5493058879846817
+        ],
+        "recall_by_class": [
+          0.0,
+          1.0
+        ],
+        "f1_by_class": [
+          0.0,
+          0.7090993357021473
+        ],
+        "confusion_matrix": [
+          [
+            0,
+            1883
+          ],
+          [
+            0,
+            2295
+          ]
+        ]
+      },
+      "test": {
+        "accuracy": 0.5595581171950048,
+        "roc_auc": 0.5,
+        "macro_f1": 0.3587927317523868,
+        "precision_by_class": [
+          0.0,
+          0.5595581171950048
+        ],
+        "recall_by_class": [
+          0.0,
+          1.0
+        ],
+        "f1_by_class": [
+          0.0,
+          0.7175854635047736
+        ],
+        "confusion_matrix": [
+          [
+            0,
+            1834
+          ],
+          [
+            0,
+            2330
+          ]
+        ]
+      }
+    },
+    "logistic": {
+      "validation": {
+        "accuracy": 0.6373863092388703,
+        "roc_auc": 0.6718587476295764,
+        "macro_f1": 0.6196174642546473,
+        "precision_by_class": [
+          0.632183908045977,
+          0.6399856424982053
+        ],
+        "recall_by_class": [
+          0.46733935209771643,
+          0.7769063180827886
+        ],
+        "f1_by_class": [
+          0.5374045801526718,
+          0.7018303483566227
+        ],
+        "confusion_matrix": [
+          [
+            880,
+            1003
+          ],
+          [
+            512,
+            1783
+          ]
+        ]
+      },
+      "test": {
+        "accuracy": 0.6183957732949087,
+        "roc_auc": 0.6478525561520353,
+        "macro_f1": 0.5961640751821539,
+        "precision_by_class": [
+          0.590539541759054,
+          0.6318036286019211
+        ],
+        "recall_by_class": [
+          0.435659760087241,
+          0.7622317596566524
+        ],
+        "f1_by_class": [
+          0.5014119861939128,
+          0.6909161641703949
+        ],
+        "confusion_matrix": [
+          [
+            799,
+            1035
+          ],
+          [
+            554,
+            1776
+          ]
+        ]
+      }
+    },
+    "tree": {
+      "validation": {
+        "accuracy": 0.6294877932024893,
+        "roc_auc": 0.6673980124887626,
+        "macro_f1": 0.6163199618808244,
+        "precision_by_class": [
+          0.6101249178172256,
+          0.6405720737674069
+        ],
+        "recall_by_class": [
+          0.4928305894848646,
+          0.7416122004357298
+        ],
+        "f1_by_class": [
+          0.54524089306698,
+          0.6873990306946688
+        ],
+        "confusion_matrix": [
+          [
+            928,
+            955
+          ],
+          [
+            593,
+            1702
+          ]
+        ]
+      },
+      "test": {
+        "accuracy": 0.616474543707973,
+        "roc_auc": 0.6385292589663065,
+        "macro_f1": 0.5997574436364916,
+        "precision_by_class": [
+          0.5801217038539553,
+          0.6364990689013036
+        ],
+        "recall_by_class": [
+          0.4678298800436205,
+          0.7334763948497854
+        ],
+        "f1_by_class": [
+          0.5179595532749773,
+          0.6815553339980059
+        ],
+        "confusion_matrix": [
+          [
+            858,
+            976
+          ],
+          [
+            621,
+            1709
+          ]
+        ]
+      }
+    }
+  }
+}
