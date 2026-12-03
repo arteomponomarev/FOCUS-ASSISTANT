@@ -1,8 +1,15 @@
 -- This query only emits a migration identifier after the minimum runtime boundary checks pass.
 \set ON_ERROR_STOP on
+\if :{?expected_database}
+\else
+\set expected_database focus_production
+\endif
+SELECT set_config('focus.expected_database', :'expected_database', false)
+    AS configured_database \gset
+
 DO $$
 BEGIN
-    IF current_database() <> 'focus_production' OR current_user <> 'focus_runtime'
+    IF current_database() <> current_setting('focus.expected_database') OR current_user <> 'focus_runtime'
        OR EXISTS (SELECT FROM pg_roles WHERE rolname = current_user
                   AND (rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls OR rolreplication))
        OR pg_has_role(current_user, 'focus_migrate', 'MEMBER')

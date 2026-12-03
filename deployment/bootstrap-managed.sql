@@ -1,8 +1,15 @@
 -- Run on the dedicated database as its provider administrator after creating the two login roles.
 \set ON_ERROR_STOP on
+\if :{?expected_database}
+\else
+\set expected_database focus_production
+\endif
+SELECT set_config('focus.expected_database', :'expected_database', false)
+    AS configured_database \gset
+
 DO $$
 BEGIN
-    IF current_database() <> 'focus_production'
+    IF current_database() <> current_setting('focus.expected_database')
        OR to_regrole('focus_migrate') IS NULL OR to_regrole('focus_runtime') IS NULL
        OR EXISTS (SELECT FROM pg_roles WHERE rolname IN ('focus_migrate', 'focus_runtime')
                   AND (rolsuper OR rolbypassrls OR rolreplication OR NOT rolcanlogin))
@@ -29,8 +36,8 @@ BEGIN
         END IF;
     END LOOP;
 END $$;
-REVOKE ALL ON DATABASE focus_production FROM PUBLIC, focus_runtime, focus_migrate;
-GRANT CONNECT ON DATABASE focus_production TO focus_migrate, focus_runtime;
+REVOKE ALL ON DATABASE :"expected_database" FROM PUBLIC, focus_runtime, focus_migrate;
+GRANT CONNECT ON DATABASE :"expected_database" TO focus_migrate, focus_runtime;
 REVOKE ALL ON SCHEMA public FROM PUBLIC, focus_runtime, focus_migrate;
 GRANT USAGE, CREATE ON SCHEMA public TO focus_migrate;
 GRANT USAGE ON SCHEMA public TO focus_runtime;
