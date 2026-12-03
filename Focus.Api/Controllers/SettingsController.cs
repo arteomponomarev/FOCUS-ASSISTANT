@@ -14,7 +14,8 @@ namespace Focus.Api.Controllers;
 [ProducesResponseType<ProblemDetails>(401)]
 [ProducesResponseType<ProblemDetails>(404)]
 [ProducesResponseType<ProblemDetails>(500)]
-public sealed class SettingsController(SettingsService settings, IOptions<HttpApiOptions> options) : ControllerBase
+public sealed class SettingsController(SettingsService settings, AvatarPreferenceCache avatarCache,
+    IOptions<HttpApiOptions> options) : ControllerBase
 {
     [HttpGet("pomodoro")]
     [ProducesResponseType<PomodoroSettings>(200)]
@@ -27,12 +28,16 @@ public sealed class SettingsController(SettingsService settings, IOptions<HttpAp
 
     [HttpGet("avatar")]
     [ProducesResponseType<AvatarSettings>(200)]
-    public Task<AvatarSettings> GetAvatar(CancellationToken ct) => settings.GetAvatarAsync(User.UserId(), ct);
+    public Task<AvatarSettings> GetAvatar(CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "private, no-store";
+        return avatarCache.ReadAsync(User.UserId(), settings, ct);
+    }
 
     [HttpPut("avatar")]
     [ProducesResponseType<AvatarSettings>(200)]
     public Task<AvatarSettings> SetAvatar(AvatarSettings request, CancellationToken ct) =>
-        settings.SetAvatarAsync(User.UserId(), request, ct);
+        avatarCache.WriteAsync(User.UserId(), request, settings, ct);
 
     [HttpGet("work-profiles")]
     [ProducesResponseType<Page<WorkProfileResponse>>(200)]

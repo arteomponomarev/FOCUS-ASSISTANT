@@ -34,6 +34,7 @@ builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<TelemetryService>();
 builder.Services.AddScoped<VisionResearch>();
 builder.Services.AddScoped<SettingsService>();
+builder.Services.AddSingleton<AvatarPreferenceCache>();
 builder.Services.AddScoped<AnalyticsService>();
 builder.Services.AddSingleton<FocusClassifier>();
 
