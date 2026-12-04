@@ -25,6 +25,7 @@ Treat these estimates, observed signals and self-reported ratings as separate me
 | Criterion | Entry point | Scope |
 | --- | --- | --- |
 | Cloud | [Cloud evidence](docs/submission/stage4-cloud.md) and [Render runbook](docs/deployment/render.md) | [Live public deployment](https://focus-assistant-5rnu.onrender.com) with Render-managed PostgreSQL. |
+| CI/CD | [CI/CD evidence](docs/submission/stage4-cicd.md) | Exact-SHA CI, deployment controls, public smoke results and GitHub CD status. |
 | Machine Learning | [ML evidence](docs/submission/stage4-machine-learning.md) and [experiment report](docs/ml/stage4-ml-report.md) | Offline model trained on OULAD to predict module outcomes from early VLE activity. Includes held-out results, JSON inference and reproduction. |
 | Backend defense | [Expert feedback remediation](docs/submission/backend-expert-feedback-remediation.md) | Per-account caching and deploy automation, with evidence and outstanding public checks. |
 

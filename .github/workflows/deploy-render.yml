@@ -27,7 +27,7 @@ jobs:
     environment: production-render
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -37,32 +37,65 @@ jobs:
           SOURCE_SHA: ${{ inputs.source_sha }}
         run: |
           set -euo pipefail
-          [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
-          git merge-base --is-ancestor "$SOURCE_SHA" "$GITHUB_SHA"
-          git cat-file -e "$SOURCE_SHA:deployment/render.Dockerfile"
+          if [[ ! "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]; then
+            echo '::error::source_sha must be a full lowercase Git SHA.'
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$SOURCE_SHA" "$GITHUB_SHA"; then
+            echo '::error::The requested commit is outside the dispatched main history.'
+            exit 1
+          fi
+          if ! git cat-file -e "$SOURCE_SHA:deployment/render.Dockerfile"; then
+            echo '::error::The requested commit has no Render Dockerfile.'
+            exit 1
+          fi
           bash deployment/check-release-ci.sh "$SOURCE_SHA"
       - name: Deploy reviewed source and confirm Render revision
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          PUBLIC_HOST: ${{ vars.RENDER_PUBLIC_HOST }}
           SOURCE_SHA: ${{ inputs.source_sha }}
         run: |
           set -euo pipefail
-          test -n "$RENDER_API_KEY"
-          [[ "$SERVICE_ID" =~ ^srv-[a-zA-Z0-9]+$ ]]
+          if [[ -z "$RENDER_API_KEY" ]]; then
+            echo '::error::Configure RENDER_API_KEY in the production-render environment.'
+            exit 1
+          fi
+          if [[ ! "$SERVICE_ID" =~ ^srv-[a-zA-Z0-9]+$ || ! "$PUBLIC_HOST" =~ ^[a-z0-9][a-z0-9-]*\.onrender\.com$ ]]; then
+            echo '::error::Verify RENDER_SERVICE_ID and RENDER_PUBLIC_HOST before deploying.'
+            exit 1
+          fi
+          render_api() {
+            printf 'Authorization: Bearer %s\n' "$RENDER_API_KEY" |
+              curl --fail --silent --show-error --proto '=https' --header @- "$@"
+          }
           endpoint="https://api.render.com/v1/services/$SERVICE_ID/deploys"
           request=$(jq -nc --arg sha "$SOURCE_SHA" '{commitId:$sha}')
-          new_deploy=$(curl --fail --silent --show-error --max-time 25 -X POST "$endpoint" \
-            -H "Authorization: Bearer $RENDER_API_KEY" -H 'Content-Type: application/json' --data "$request")
-          id=$(jq -er '.id | select(test("^dep-[A-Za-z0-9]+$"))' <<< "$new_deploy")
+          if ! new_deploy=$(render_api --max-time 25 -X POST "$endpoint" \
+            -H 'Content-Type: application/json' --data "$request"); then
+            echo '::error::Render rejected the deploy request or could not be reached. Check the key, service ID and Render deploy history.'
+            exit 1
+          fi
+          if ! id=$(jq -er '.id | select(test("^dep-[A-Za-z0-9]+$"))' <<< "$new_deploy"); then
+            echo '::error::Render did not return a valid deployment ID.'
+            exit 1
+          fi
+          printf 'Render deploy: %s\nGit SHA: %s\nAccepted UTC: %s\n' "$id" "$SOURCE_SHA" "$(date -u +%FT%TZ)" > render-evidence.txt
+          echo "Render accepted deploy $id."
           for attempt in {1..120}; do
-            result=$(curl --fail --silent --show-error --max-time 20 "$endpoint/$id" \
-              -H "Authorization: Bearer $RENDER_API_KEY")
-            status=$(jq -er .status <<< "$result")
+            if ! result=$(render_api --max-time 20 "$endpoint/$id"); then
+              echo "::error::Could not read the status of Render deploy $id. Check the Render dashboard before retrying."
+              exit 1
+            fi
+            status=$(jq -er '.status | select(test("^[a-z_]+$"))' <<< "$result")
             case "$status" in
               live)
-                [[ "$(jq -er .commit.id <<< "$result")" == "$SOURCE_SHA" ]]
-                printf 'Render deploy: %s\nGit SHA: %s\nUTC: %s\n' "$id" "$SOURCE_SHA" "$(date -u +%FT%TZ)" > render-evidence.txt
+                if [[ "$(jq -er .commit.id <<< "$result")" != "$SOURCE_SHA" ]]; then
+                  echo "::error::Render deploy $id became LIVE on an unexpected commit."
+                  exit 1
+                fi
+                printf 'Render status: LIVE\nVerified UTC: %s\n' "$(date -u +%FT%TZ)" >> render-evidence.txt
                 exit 0
                 ;;
               *failed*|*canceled*|*cancelled*|deactivated)
@@ -82,13 +115,25 @@ jobs:
           set -euo pipefail
           [[ "$PUBLIC_HOST" =~ ^[a-z0-9][a-z0-9-]*\.onrender\.com$ ]]
           origin="https://$PUBLIC_HOST"
-          [[ "$(curl --fail --silent --show-error --proto '=https' --max-time 30 "$origin/health/release")" == "$SOURCE_SHA" ]]
+          if [[ "$(curl --fail --silent --show-error --proto '=https' --max-time 30 "$origin/health/release")" != "$SOURCE_SHA" ]]; then
+            echo '::error::The public release endpoint did not return the reviewed SHA.'
+            exit 1
+          fi
           curl --fail --silent --show-error --proto '=https' --max-time 30 "$origin/" -o "$RUNNER_TEMP/focus-index.html"
-          grep -q '<title>Focus Assistant</title>' "$RUNNER_TEMP/focus-index.html"
+          if ! grep -q '<title>Focus Assistant</title>' "$RUNNER_TEMP/focus-index.html"; then
+            echo '::error::The expected Focus Assistant SPA did not load.'
+            exit 1
+          fi
+          auth_status=$(curl --silent --show-error --proto '=https' --max-time 30 \
+            -o /dev/null -w '%{http_code}' "$origin/api/v1/sessions")
+          if [[ "$auth_status" != 401 ]]; then
+            echo '::error::Unauthenticated session access did not return HTTP 401.'
+            exit 1
+          fi
           python -B scripts/smoke-managed.py single "$origin" --vision | tee -a render-evidence.txt
           printf 'Verified HTTPS origin: %s\n' "$origin" | tee -a render-evidence.txt
           cat render-evidence.txt >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: render-deployment-evidence
