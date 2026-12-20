@@ -4,6 +4,11 @@ The Unity companion runs alongside the React client. It pairs to one owned
 session through an authenticated Windows Agent and reacts to the latest
 processed Focus Engine estimate. It can also run without activity collection.
 
+For user-facing startup, use [Focus.Desktop](../docs/desktop/README.md) with
+the prepared Windows Player. The desktop app opens the Player for the selected
+session after the local pipe is ready. The terminal pairing below is useful for
+testing Avatar independently.
+
 ## Build a Windows x64 Player
 
 Use Unity **6000.6.2f1** with Windows Standalone support, an active Unity license,
@@ -61,15 +66,18 @@ or automation account is missing an entitlement.
 
    Use the configured HTTPS origins for remote API or browser access. The
    paired Agent and Unity Player must run under the same Windows account.
-4. Use **Start**, **Pause** or **Resume** in the panel. **Finish in browser**
+4. Open **Full** for **Start**, **Pause**, **Resume**, or **Open Desktop** when
+   the Player was started by the WPF app. **Finish in browser**
    opens the owned session detail in the web client for ratings, goal outcomes
-   and confirmation. **Minimize** dismisses controls, **Hide** dismisses the
-   companion until the displayed recovery shortcut, and **Exit** closes the
-   Player. Drag the panel by its title. The Player tries **Ctrl + Alt + F9**,
-   then **Ctrl + Alt + F10**, then **Ctrl + Alt + F8**. If all three shortcuts
-   are unavailable, the window keeps the standard Windows frame and disables
-   hiding and click-through. **Settings** offers a local Reduce motion switch
-   and a link to the account's Assistant settings.
+   and confirmation. The collapse button opens **Compact**. **Mini** switches
+   to an avatar and timer, and **Full** or **Open** restores the detailed panel.
+   Drag the title or timer area to reposition the native window. **Hide**
+   hides the Player until it is restored through Desktop or the recovery shortcut.
+   The Player tries **Ctrl + Alt + F9**, then **Ctrl + Alt + F10**, then
+   **Ctrl + Alt + F8**. If no hotkey is available, the window retains its system
+   close affordance. **Settings** provides Reduce motion, Always on top and the
+   account appearance link. The Player stores layout and coordinates locally.
+   Session state and the timer stay in the same process when layouts change.
    Ctrl+C in the Agent terminal stops its local bridge
    and any authorized recording. Exit both and repeat pairing to use another
    session.

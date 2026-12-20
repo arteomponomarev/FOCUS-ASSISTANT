@@ -174,7 +174,7 @@ public sealed class AvatarWorkflowTests(ITestOutputHelper output)
         Assert.All(fields.RootElement.EnumerateObject(), field =>
             Assert.Contains(field.Name, new[] { "version", "sessionId", "result", "status", "estimate",
                 "ruleVersion", "goal", "visibility", "intensity", "telemetryAllowed", "hasTiming", "activeSeconds", "plannedSeconds",
-                "cameraState" }));
+                "cameraState", "themeBackground", "themeSurface", "themeText", "themeAccent", "showRequest" }));
         return data;
     }
 }

@@ -10,6 +10,20 @@ test('saves backend settings, exports real data and deletes the isolated test ac
   const login = await signIn(page, account)
   await nav(page, 'Settings').click()
   const tabs = page.getByRole('navigation', { name: 'Settings sections' })
+  await expect(page.getByRole('link', { name: 'Download for Windows' })).toBeVisible()
+  await tabs.getByRole('link', { name: 'Appearance' }).click()
+  const themes = page.getByRole('group', { name: 'Theme', exact: true })
+  const saveTheme = page.getByRole('button', { name: 'Save theme' })
+  await expect(themes.getByRole('radio')).toHaveCount(5)
+  await expect(themes.getByRole('radio', { name: 'Light' })).toBeChecked()
+  await themes.getByRole('radio', { name: 'Dark' }).check()
+  await saveTheme.click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await themes.getByRole('radio', { name: 'Ocean' }).check()
+  await expect(page.locator('.appearance-preview')).toHaveCSS('color', 'rgb(234, 246, 255)')
+  await saveTheme.click()
+  await expect(page.locator('html')).toHaveCSS('color', 'rgb(234, 246, 255)')
+
   await tabs.getByRole('link', { name: 'Work profiles' }).click()
   await page.getByRole('button', { name: 'New profile' }).click()
   const profile = page.getByRole('dialog')
@@ -42,6 +56,12 @@ test('saves backend settings, exports real data and deletes the isolated test ac
 
   const credentials: { accessToken: string } = await login.json()
   const headers = { Authorization: 'Bearer ' + credentials.accessToken }
+  const appearance = await request.get('/api/v1/settings/appearance', { headers })
+  expect(await appearance.json()).toMatchObject({
+    mode: 'Custom',
+    custom: { text: '#EAF6FF' },
+    revision: 2,
+  })
   const saved = await request.get('/api/v1/settings/pomodoro', { headers })
   expect(await saved.json()).toMatchObject({ focusMinutes: 35 })
   const privacy = await request.get('/api/v1/settings/privacy', { headers })

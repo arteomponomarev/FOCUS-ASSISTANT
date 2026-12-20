@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Focus.Avatar/Assets/Runtime/Animation/AvatarAnimator.cs" Link="AvatarAnimator.cs" />
+    <Compile Include="../Focus.Avatar/Assets/Runtime/SessionController.cs" Link="AvatarSessionController.cs" />
     <ProjectReference Include="../Focus.Agent/Focus.Agent.csproj" />
     <ProjectReference Include="../Focus.Application/Focus.Application.csproj" />
     <ProjectReference Include="../Focus.Domain/Focus.Domain.csproj" />

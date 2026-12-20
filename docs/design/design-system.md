@@ -17,3 +17,13 @@ The implementation source is [base.css](../../Focus.Web/src/styles/base.css), [w
 System sans-serif typography uses a 1 rem body, responsive 1.8–3 rem page headings and 1.1–1.35 rem section headings. Shared cards use 1.125 rem radii. Main gutters vary from .875 to 2 rem. Interactive controls use a 2.75 rem minimum size, and focus/disabled/hover/loading/error states share the corresponding tokens.
 
 Desktop uses a labeled sidebar. Tablet uses a condensed sidebar and flexible content grids. Mobile uses bottom navigation and stacked session cards. Grid tracks are shrinkable, charts provide numeric values, and labels accompany semantic colors. Reduced-motion preferences shorten transitions and animations.
+
+## Shared account appearance
+
+The four base colors come from the light/dark presets in [ThemeColors.cs](../../Focus.Avatar/Assets/Runtime/Appearance/ThemeColors.cs) for .NET and Avatar and the matching [web palette](../../Focus.Web/src/app/appearance.ts). Web projects those colors through CSS variables. WPF projects them through its resource dictionary, including foregrounds and form surfaces. Avatar builds its panel from the palette carried in a local snapshot. Character artwork keeps its own colors.
+
+The Web and Desktop pickers offer Light, Dark, Ocean, Forest and Sand. The three colored presets use the existing palette DTO, so older API versions that support account appearance can save and synchronize these themes. An existing user-defined palette remains visible until its owner chooses a preset. Normal text must reach 4.5:1 against both backgrounds, and the accent must reach 3:1. Primary button text chooses white or black for contrast against the accent. The Windows overlay transparency key `#FF00FF` is reserved.
+
+The account theme is current after a successful read or write. The browser polls every ten seconds and Desktop polls after sign-in. Avatar receives the Desktop palette on its next local snapshot. The application preserves the current palette during read failures and loads it from the account again after a restart. PUT uses a revision to reject a stale edit with HTTP 409. Clients do not write when background data arrives.
+
+The native Avatar modes use logical sizes of 400 × 478, 290 × 104 and 168 × 60. The same timer and session model drive all three. Window position and always-on-top preference are machine-local. Changes to appearance never instruct the collectors or Player to restart.

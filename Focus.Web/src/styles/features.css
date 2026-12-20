@@ -128,7 +128,7 @@
   align-items: center;
   min-height: 2.75rem;
   cursor: pointer;
-  color: var(--primary);
+  color: var(--link, var(--primary));
   font-weight: 650;
 }
 .chart-summary::before {
@@ -173,7 +173,7 @@ details[open] .chart-summary::before {
   font-size: 0.875rem;
   font-weight: 680;
   overflow-wrap: anywhere;
-  color: var(--primary);
+  color: var(--link, var(--primary));
   background: var(--surface-alt);
 }
 .badge[data-state='Completed'],
@@ -360,4 +360,106 @@ progress::-moz-progress-bar {
   .pagination {
     justify-content: center;
   }
+}
+.workspace-tools,
+.download-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.download-layout {
+  margin: 0 auto;
+  padding: var(--space);
+  max-width: 62rem;
+}
+
+.download-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: var(--space);
+}
+
+.download-card {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1rem, 4vw, 2.5rem);
+}
+
+.download-card code {
+  overflow-wrap: anywhere;
+}
+
+.theme-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.theme-fieldset legend {
+  margin-bottom: 0.375rem;
+  font-weight: 600;
+}
+
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.5rem;
+}
+
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 1px solid var(--control-border);
+  border-radius: 0.625rem;
+  cursor: pointer;
+}
+
+.theme-option input {
+  flex: 0 0 auto;
+  accent-color: var(--primary);
+  margin: 0;
+}
+
+.theme-swatch {
+  width: 1.75rem;
+  height: 1.125rem;
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+  border: 1px solid var(--primary);
+  border-radius: 0.25rem;
+  background: linear-gradient(110deg, var(--canvas) 45%, var(--primary) 46%);
+}
+
+.appearance-preview {
+  color: var(--text);
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+
+.appearance-preview > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  background: var(--surface);
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+}
+
+.appearance-action {
+  background: var(--primary);
+  color: var(--on-primary);
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.5rem;
 }

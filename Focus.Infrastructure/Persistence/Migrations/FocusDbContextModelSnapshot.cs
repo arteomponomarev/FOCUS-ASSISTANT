@@ -296,6 +296,28 @@ namespace Focus.Infrastructure.Persistence.Migrations
                     b.Property<int>("ShortBreakMinutes")
                         .HasColumnType("integer");
 
+                    b.Property<string>("ThemeAccent")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
+                    b.Property<string>("ThemeBackground")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
+                    b.Property<int>("ThemeMode")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ThemeRevision")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ThemeSurface")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
+                    b.Property<string>("ThemeText")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
                     b.Property<int>("Visibility")
                         .HasColumnType("integer");
 

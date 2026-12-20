@@ -11,6 +11,7 @@ COPY global.json Directory.Build.props ./
 COPY Focus.Api/ Focus.Api/
 COPY Focus.Application/ Focus.Application/
 COPY Focus.Domain/ Focus.Domain/
+COPY Focus.Avatar/Assets/Runtime/Appearance/ThemeColors.cs Focus.Avatar/Assets/Runtime/Appearance/
 COPY Focus.Engine/ Focus.Engine/
 COPY Focus.Infrastructure/ Focus.Infrastructure/
 RUN dotnet restore Focus.Api/Focus.Api.csproj --locked-mode \

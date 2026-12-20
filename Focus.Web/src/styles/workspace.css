@@ -54,7 +54,7 @@
 .main-navigation a:hover,
 .main-navigation a[aria-current='page'] {
   background: var(--surface-alt);
-  color: var(--primary);
+  color: var(--link, var(--primary));
 }
 .sidebar-foot {
   margin-top: auto;
@@ -77,7 +77,7 @@
   height: 2.4rem;
   flex: none;
   background: var(--surface-alt);
-  color: var(--primary);
+  color: var(--link, var(--primary));
   font-weight: 760;
   border-radius: 50%;
 }

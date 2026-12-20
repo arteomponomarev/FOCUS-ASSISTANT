@@ -57,7 +57,8 @@ internal static class OpenApiDocumentation
         var inapplicableStatus = id switch
         {
             "AuthRegister" => "401",
-            "SessionsList" or "SettingsGetPomodoro" or "SettingsGetAvatar" or "SettingsGetProfiles" => "404",
+            "SessionsList" or "SettingsGetPomodoro" or "SettingsGetAvatar" or "SettingsGetProfiles" or
+                "SettingsGetAppearance" or "SettingsSetAppearance" => "404",
             _ => null
         };
         if (inapplicableStatus is not null)

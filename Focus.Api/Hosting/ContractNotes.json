@@ -1,5 +1,7 @@
 {
   "operations": {
+    "SettingsGetAppearance": "Returns the saved account-wide theme and its revision. An account without a saved theme starts in Light mode at revision 0. Clients may retain the last successful response during a network failure.",
+    "SettingsSetAppearance": "Replaces the theme for the current account. Send the revision from the most recent GET. A stale revision returns 409 and the client should reload before saving again. Custom requires four opaque #RRGGBB colors, text contrast of at least 4.5:1 and accent contrast of at least 3:1 against both background and surface. For Light or Dark, send null for custom.",
     "AnalyticsSummary": "Returns one aggregate bucket over a half-open range. An omitted range defaults to recent data. Reported ratings and heuristic state durations are distinct fields.",
     "AnalyticsStatistics": "Groups observed metrics by calendar day, ISO week or month in the requested IANA zone. Each bucket exposes UTC boundaries, including daylight-saving transitions.",
     "AnalyticsResearch": "Returns paged per-session observed metrics, estimated state durations and self-reports. A missing rating remains null.",
@@ -140,6 +142,27 @@
     }
   },
   "schemas": {
+    "AppearanceSettings": {
+      "description": "Account-wide theme selection and optimistic concurrency revision.",
+      "fields": {
+        "mode": "Light or Dark uses a standard palette. Custom uses the supplied palette.",
+        "custom": "Custom palette for Custom mode, null for either standard mode.",
+        "revision": "Read the revision before saving. Each successful replacement increments this number."
+      }
+    },
+    "CustomTheme": {
+      "description": "Four opaque colors written as #RRGGBB.",
+      "fields": {
+        "background": "Main application background.",
+        "surface": "Cards, menus and form surfaces.",
+        "text": "Primary text on background and surfaces.",
+        "accent": "Primary controls and focus indicators."
+      }
+    },
+    "ThemeMode": {
+      "description": "Light, Dark, or a validated Custom palette.",
+      "fields": {}
+    },
     "AccessTokenResponse": {
       "description": "Opaque bearer credentials issued by ASP.NET Core on login or token rotation.",
       "fields": {
@@ -411,6 +434,7 @@
         "profile": "Public attributes of the account making the export.",
         "privacy": "Current account consent settings.",
         "pomodoro": "Current schedule settings.",
+        "appearance": "Current account theme and revision.",
         "avatar": "Current avatar preferences.",
         "workProfilesPath": "Relative URL for the pageable list of owned work profiles.",
         "sessionsPath": "Relative URL for the pageable list of owned sessions."

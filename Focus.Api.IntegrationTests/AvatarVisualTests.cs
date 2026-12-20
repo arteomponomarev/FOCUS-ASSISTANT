@@ -1,5 +1,6 @@
 using Focus.Agent.Sync;
 using Focus.Avatar.Protocol;
+using Focus.Domain.Entities;
 using Xunit.Abstractions;
 
 namespace Focus.Api.IntegrationTests;
@@ -64,6 +65,16 @@ public sealed class AvatarVisualTests(ITestOutputHelper output)
             reply.hasTiming = true;
             reply.activeSeconds = 642;
             reply.plannedSeconds = 1500;
+            var palette = phase switch
+            {
+                "Focused" => new AppearanceSettings(ThemeMode.Dark, null, 1).Palette(),
+                "Distracted" => new CustomTheme("#10201B", "#18362A", "#F5FCF7", "#A5E8B7"),
+                _ => AppearanceSettings.Default.Palette()
+            };
+            reply.themeBackground = palette.Background;
+            reply.themeSurface = palette.Surface;
+            reply.themeText = palette.Text;
+            reply.themeAccent = palette.Accent;
             return reply;
         }
 

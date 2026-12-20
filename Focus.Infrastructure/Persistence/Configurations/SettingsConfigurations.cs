@@ -12,6 +12,10 @@ internal sealed class PreferencesConfiguration : IEntityTypeConfiguration<UserPr
         builder.HasKey(x => x.UserId);
         builder.HasOne<User>().WithOne().HasForeignKey<UserPreferences>(x => x.UserId);
         builder.Property(x => x.AvatarId).HasMaxLength(80);
+        builder.Property(x => x.ThemeBackground).HasMaxLength(7);
+        builder.Property(x => x.ThemeSurface).HasMaxLength(7);
+        builder.Property(x => x.ThemeText).HasMaxLength(7);
+        builder.Property(x => x.ThemeAccent).HasMaxLength(7);
     }
 }
 

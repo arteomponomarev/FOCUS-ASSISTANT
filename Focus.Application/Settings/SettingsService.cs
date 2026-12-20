@@ -1,4 +1,5 @@
 using Focus.Application.Common;
+using Focus.Appearance;
 using Focus.Domain.Entities;
 using Focus.Domain.Enums;
 
@@ -25,6 +26,32 @@ public sealed class SettingsService(ISettingsStore store)
 
     public async Task<AvatarSettings> GetAvatarAsync(Guid owner, CancellationToken ct) =>
         (await store.GetPreferencesAsync(owner, ct))?.GetAvatar() ?? AvatarSettings.Default;
+
+    public async Task<AppearanceSettings> GetAppearanceAsync(Guid owner, CancellationToken ct) =>
+        (await store.GetPreferencesAsync(owner, ct))?.GetAppearance() ?? AppearanceSettings.Default;
+
+    public async Task<AppearanceSettings> SetAppearanceAsync(Guid owner, AppearanceSettings input, CancellationToken ct)
+    {
+        var custom = input.Custom;
+        if (!Enum.IsDefined(input.Mode) || input.Revision < 0 ||
+            (input.Mode == ThemeMode.Custom
+                ? custom is null || !ThemeColors.IsReadable(custom.Background, custom.Surface, custom.Text, custom.Accent)
+                : custom is not null))
+            throw new UseCaseException(Failure.Invalid, "Choose a standard theme or provide four valid colors with sufficient contrast.");
+
+        if (custom is not null)
+            custom = new(custom.Background.ToUpperInvariant(), custom.Surface.ToUpperInvariant(),
+                custom.Text.ToUpperInvariant(), custom.Accent.ToUpperInvariant());
+
+        var saved = input;
+        await store.UpdatePreferencesAsync(owner, preferences =>
+        {
+            if (preferences.ThemeRevision != input.Revision)
+                throw new UseCaseException(Failure.Conflict, "Appearance was changed on another client. Reload before saving.");
+            saved = preferences.SetAppearance(input.Mode, custom);
+        }, ct);
+        return saved;
+    }
 
     public async Task<AvatarSettings> SetAvatarAsync(Guid owner, AvatarSettings input, CancellationToken ct)
     {

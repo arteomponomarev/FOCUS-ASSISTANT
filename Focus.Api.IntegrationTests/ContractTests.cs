@@ -24,7 +24,7 @@ public sealed class ContractTests
         Assert.Equal("integer", duration["type"]!.GetValue<string>());
         Assert.Equal("string", generated["components"]!["schemas"]!["ProblemDetails"]!["properties"]!["traceId"]!["type"]!.GetValue<string>());
         Assert.True(paths.ContainsKey("/api/v1/sessions/{id}/activity/batch"));
-        Assert.Equal(42, paths.Sum(path => path.Value!.AsObject().Count));
+        Assert.Equal(44, paths.Sum(path => path.Value!.AsObject().Count));
         Assert.NotNull(paths["/api/v1/sessions/{id}/vision"]!["get"]!["security"]);
         Assert.NotNull(paths["/api/v1/sessions"]!["post"]!["responses"]!["415"]?["content"]?["application/problem+json"]);
         Assert.NotNull(paths["/api/v1/sessions"]!["post"]!["responses"]!["415"]?["content"]?["application/problem+json"]?["example"]);
@@ -91,7 +91,7 @@ public sealed class ContractTests
 
         var spec = JsonNode.Parse(await client.GetStringAsync(document))!;
         Assert.Equal("3.1.1", spec["openapi"]!.GetValue<string>());
-        Assert.Equal(42, spec["paths"]!.AsObject().Sum(path => path.Value!.AsObject().Count));
+        Assert.Equal(44, spec["paths"]!.AsObject().Sum(path => path.Value!.AsObject().Count));
         Assert.Equal("bearer", spec["components"]!["securitySchemes"]!["Bearer"]!["scheme"]!.GetValue<string>());
         using var protectedOperation = await client.GetAsync("/api/v1/auth/me");
         Assert.Equal(HttpStatusCode.Unauthorized, protectedOperation.StatusCode);

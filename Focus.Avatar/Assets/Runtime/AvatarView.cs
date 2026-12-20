@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Focus.Appearance;
 using Focus.Avatar.Animation;
 using Focus.Avatar.Protocol;
 using UnityEngine;
@@ -11,34 +12,48 @@ namespace Focus.Avatar
     {
         public const float Width = 400;
         public const float Height = 478;
-        public static readonly Rect DragArea = new Rect(23, 18, 199, 52);
-        private static readonly Color Panel = new Color32(23, 20, 33, 255);
-        private static readonly Color Surface = new Color32(33, 29, 49, 255);
-        private static readonly Color Raised = new Color32(48, 40, 66, 255);
-        private static readonly Color Outline = new Color32(68, 57, 87, 255);
-        private static readonly Color Text = new Color32(240, 237, 247, 255);
-        private static readonly Color Muted = new Color32(191, 182, 211, 255);
-        private static readonly Color Lavender = new Color32(206, 188, 255, 255);
-        private static readonly Color OnPrimary = new Color32(36, 19, 74, 255);
-        private static readonly Color Mint = new Color32(172, 244, 200, 255);
-        private static readonly Color Amber = new Color32(255, 220, 146, 255);
-        private static readonly Color Lime = new Color32(233, 253, 154, 255);
+        private Color Panel, Surface, Raised, Outline, Text, Muted, Lavender, OnPrimary, Mint, Amber;
         private readonly OrbitCharacter orbit = new OrbitCharacter();
-        private readonly Texture2D frame = KeyedFrame(384, 462, 20, Panel, Outline);
+        private Texture2D frame;
+        private (string Background, string Surface, string Text, string Accent)? palette;
+        private AvatarLayout? previousLayout;
         private readonly List<int> tabStops = new List<int>(10);
         private Font font;
-        private GUIStyle caption, strong, heading, timer, center, goal;
+        private GUIStyle caption, strong, heading, timer, center, goal, smallTimer;
         private string action;
 
-        public static float Scale => Mathf.Min(Screen.width / Width, Screen.height / Height);
-        public static Vector2 Offset => new Vector2((Screen.width - Width * Scale) / 2, (Screen.height - Height * Scale) / 2);
-
-        public string Draw(SessionController session, AvatarPose pose, AvatarMood mood, bool panel, string shortcut,
-            bool transparent, bool hasWeb, bool settings, bool reduceMotion, bool systemMotion)
+        public static Rect DragArea(AvatarLayout layout) => layout switch
         {
+            AvatarLayout.Compact => new Rect(7, 7, 155, 90),
+            AvatarLayout.Minimal => new Rect(6, 6, 115, 48),
+            _ => new Rect(23, 18, 199, 52)
+        };
+        public static float Scale(AvatarLayout layout)
+        {
+            var size = AvatarLayouts.Size(layout);
+            return Mathf.Min((float)Screen.width / size.Width, (float)Screen.height / size.Height);
+        }
+
+        public static Vector2 Offset(AvatarLayout layout)
+        {
+            var size = AvatarLayouts.Size(layout);
+            var scale = Scale(layout);
+            return new Vector2((Screen.width - size.Width * scale) / 2, (Screen.height - size.Height * scale) / 2);
+        }
+
+        public string Draw(SessionController session, AvatarPose pose, AvatarMood mood, AvatarLayout layout, string shortcut,
+            bool transparent, bool hasWeb, bool settings, bool reduceMotion, bool systemMotion, bool alwaysOnTop)
+        {
+            ApplyPalette(session.Snapshot);
             PrepareStyles();
             action = "";
-            if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Tab && panel)
+            if (previousLayout != layout)
+            {
+                previousLayout = layout;
+                GUIUtility.keyboardControl = 0;
+                tabStops.Clear();
+            }
+            if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Tab)
                 MoveFocus(Event.current.shift ? -1 : 1);
             tabStops.Clear();
 
@@ -46,21 +61,76 @@ namespace Focus.Avatar
                 Card(new Rect(0, 0, Screen.width, Screen.height), Panel);
 
             var matrix = GUI.matrix;
-            GUI.matrix = matrix * Matrix4x4.TRS(Offset, Quaternion.identity, Vector3.one * Scale);
-            if (panel)
+            GUI.matrix = matrix * Matrix4x4.TRS(Offset(layout), Quaternion.identity, Vector3.one * Scale(layout));
+            if (layout == AvatarLayout.Full)
             {
                 PanelFrame(session, shortcut);
                 if (settings)
-                    Preferences(hasWeb, reduceMotion, systemMotion);
+                    Preferences(hasWeb, reduceMotion, systemMotion, alwaysOnTop);
                 else
                     SessionPanel(session, pose, mood, shortcut, hasWeb);
             }
-            else if (Event.current.type == EventType.Repaint)
-            {
-                orbit.Render(new Rect(249, 303, 132, 132), pose, mood, true);
-            }
+            else
+                SmallPanel(session, pose, mood, layout);
             GUI.matrix = matrix;
             return action;
+        }
+
+        private void ApplyPalette(AvatarMessage snapshot)
+        {
+            var colors = (snapshot.themeBackground, snapshot.themeSurface, snapshot.themeText, snapshot.themeAccent);
+            if (string.IsNullOrEmpty(colors.themeBackground))
+            {
+                if (palette.HasValue)
+                    return;
+                colors = (ThemeColors.LightBackground, ThemeColors.LightSurface, ThemeColors.LightText, ThemeColors.LightAccent);
+            }
+            if (palette == colors)
+                return;
+            palette = colors;
+            Panel = Parse(colors.Item1);
+            Surface = Parse(colors.Item2);
+            Text = Parse(colors.Item3);
+            Lavender = Parse(colors.Item4);
+            OnPrimary = Parse(ThemeColors.OnAccent(colors.Item4));
+            Muted = Text;
+            Raised = Surface;
+            Outline = Lavender;
+            Mint = StatusColor(ThemeColors.IsDark(colors.Item1) ? "#ACF4C8" : "#1A654B", colors.Item1, colors.Item2);
+            Amber = StatusColor(ThemeColors.IsDark(colors.Item1) ? "#FFDC92" : "#805211", colors.Item1, colors.Item2);
+            if (frame != null)
+                UnityEngine.Object.Destroy(frame);
+            frame = KeyedFrame(384, 462, 20, Panel, Outline);
+        }
+
+        private Color StatusColor(string color, string background, string surface) =>
+            ThemeColors.Contrast(color, background) >= 4.5 && ThemeColors.Contrast(color, surface) >= 4.5 ? Parse(color) : Text;
+
+        private static Color Parse(string color) => ColorUtility.TryParseHtmlString(color, out var value) ? value : Color.white;
+
+        private void SmallPanel(SessionController session, AvatarPose pose, AvatarMood mood, AvatarLayout layout)
+        {
+            var minimal = layout == AvatarLayout.Minimal;
+            var size = AvatarLayouts.Size(layout);
+            Card(new Rect(4, 4, size.Width - 8, size.Height - 8), Outline, 13);
+            Card(new Rect(5, 5, size.Width - 10, size.Height - 10), Panel, 12);
+            var state = session.Snapshot;
+            var character = minimal ? new Rect(10, 7, 46, 46) : new Rect(9, 12, 72, 72);
+            if (Event.current.type == EventType.Repaint)
+                orbit.Render(character, pose, mood, false);
+            Label(minimal ? new Rect(56, 9, 69, 42) : new Rect(84, 15, 96, 38),
+                state.hasTiming ? Duration(session.ActiveSeconds(Time.realtimeSinceStartup)) : "—", smallTimer, Text);
+            if (minimal)
+            {
+                Control(new Rect(121, 11, 39, 38), "Open", "full", true);
+                return;
+            }
+            Label(new Rect(84, 55, 96, 29), state.estimate.Length == 0 ? state.status : state.estimate, caption, Text);
+            var verb = SessionVerb(state.status);
+            Control(new Rect(173, 12, 105, 36), session.Busy ? "Sending…" : CommandLabel(verb), verb,
+                verb.Length > 0 && session.CanCommand(verb), true);
+            Control(new Rect(173, 55, 51, 35), "Full", "full", true);
+            Control(new Rect(230, 55, 48, 35), "Mini", "minimal", true);
         }
 
         private void PanelFrame(SessionController session, string shortcut)
@@ -72,7 +142,7 @@ namespace Focus.Avatar
 
             var state = session.Snapshot.result == "ok" ? "Agent online" : session.AgentReachable ? "API unavailable" : "Agent offline";
             Chip(new Rect(238, 32, 104, 23), state, state == "Agent online" ? Mint : Amber, Surface, true);
-            Control(new Rect(348, 27, 28, 32), "Minimize panel", "close-panel", shortcut.Length != 0, icon: true);
+            Control(new Rect(348, 27, 28, 32), "Compact view", "close-panel", true, icon: true);
         }
 
         private void SessionPanel(SessionController session, AvatarPose pose, AvatarMood mood, string shortcut, bool hasWeb)
@@ -115,18 +185,16 @@ namespace Focus.Avatar
             Card(new Rect(24, 256, 352, 55), Surface, 11);
             Label(new Rect(36, 261, 326, 45), GoalText(state.goal), goal, state.goal.Length == 0 ? Muted : Text);
 
-            var verb = state.status switch
-            {
-                "Planned" => AvatarProtocol.Start,
-                "Active" => AvatarProtocol.Pause,
-                "Paused" => AvatarProtocol.Resume,
-                _ => ""
-            };
-            var command = verb.Length > 0 ? char.ToUpperInvariant(verb[0]) + verb.Substring(1) : "Start";
-            Control(new Rect(24, 323, 171, 40), session.Busy ? "Sending…" : command, verb,
+            var verb = SessionVerb(state.status);
+            var command = CommandLabel(verb);
+            Control(new Rect(24, 323, session.HasDesktop ? 102 : 171, 40), session.Busy ? "Sending…" : command, verb,
                 verb.Length > 0 && session.CanCommand(verb), true);
-            Control(new Rect(205, 323, 171, 40), "Finish in browser ↗", "finish",
+            Control(session.HasDesktop ? new Rect(132, 323, 115, 40) : new Rect(205, 323, 171, 40),
+                session.HasDesktop ? "Finish in web ↗" : "Finish in browser ↗", "finish",
                 hasWeb && state.status is "Active" or "Paused");
+            if (session.HasDesktop)
+                Control(new Rect(253, 323, 123, 40), "Open Desktop", AvatarProtocol.OpenDesktop,
+                    session.CanCommand(AvatarProtocol.OpenDesktop));
 
             var cameraLabel = state.result != "ok" ? "status unknown" : state.cameraState switch
             {
@@ -147,11 +215,22 @@ namespace Focus.Avatar
             Label(new Rect(26, 397, 348, 18), footer, caption, Muted);
             Control(new Rect(24, 425, 101, 28), "Dashboard", "dashboard", hasWeb);
             Control(new Rect(132, 425, 86, 28), "Settings", "settings", true);
-            Control(new Rect(225, 425, 72, 28), "Hide", "hide", shortcut.Length != 0);
+            Control(new Rect(225, 425, 72, 28), "Hide", "hide", shortcut.Length != 0 || session.HasDesktop);
             Control(new Rect(304, 425, 72, 28), "Exit", "exit", true);
         }
 
-        private void Preferences(bool hasWeb, bool reduced, bool systemMotion)
+        private static string SessionVerb(string status) => status switch
+        {
+            "Planned" => AvatarProtocol.Start,
+            "Active" => AvatarProtocol.Pause,
+            "Paused" => AvatarProtocol.Resume,
+            _ => ""
+        };
+
+        private static string CommandLabel(string verb) =>
+            verb.Length > 0 ? char.ToUpperInvariant(verb[0]) + verb.Substring(1) : "Start";
+
+        private void Preferences(bool hasWeb, bool reduced, bool systemMotion, bool alwaysOnTop)
         {
             Label(new Rect(24, 79, 352, 35), "Desktop settings", heading, Text);
             Card(new Rect(24, 126, 352, 105), Surface, 15);
@@ -161,6 +240,7 @@ namespace Focus.Avatar
                 : "Windows has disabled animation effects.", goal, Muted);
             Control(new Rect(305, 135, 53, 29), reduced || !systemMotion ? "On" : "Off", "motion", systemMotion);
             Control(new Rect(24, 244, 352, 40), "Account appearance in browser ↗", "web-settings", hasWeb);
+            Control(new Rect(24, 291, 352, 40), alwaysOnTop ? "Always on top · On" : "Always on top · Off", "topmost", true);
             Control(new Rect(24, 425, 108, 28), "Back to session", "settings", true);
             Control(new Rect(304, 425, 72, 28), "Exit", "exit", true);
         }
@@ -202,10 +282,10 @@ namespace Focus.Avatar
                     break;
                 case EventType.Repaint:
                     var color = !enabled ? Surface : primary
-                        ? pressed ? Muted : hovered ? Color.white : Lavender
-                        : pressed ? Outline : hovered ? Raised : Surface;
+                        ? Lavender
+                        : hovered || pressed ? Raised : Surface;
                     if (focused && enabled)
-                        Card(new Rect(rect.x - 2, rect.y - 2, rect.width + 4, rect.height + 4), Lime, 11);
+                        Card(new Rect(rect.x - 2, rect.y - 2, rect.width + 4, rect.height + 4), Lavender, 11);
                     Card(rect, color, 9);
                     if (icon)
                         Card(new Rect(rect.center.x - 6, rect.center.y, 12, 2), enabled ? Text : Muted, 1);
@@ -226,12 +306,12 @@ namespace Focus.Avatar
             Event.current.Use();
         }
 
-        private static Color EstimateTone(string estimate) => estimate switch
+        private Color EstimateTone(string estimate) => estimate switch
         {
             "Focused" => Mint,
             "Distracted" => Amber,
             "" => Muted,
-            _ => Lavender
+            _ => Text
         };
 
         private static string GoalText(string value)
@@ -270,6 +350,7 @@ namespace Focus.Avatar
             strong = Style(15, FontStyle.Bold);
             heading = Style(18, FontStyle.Bold);
             timer = Style(43, FontStyle.Bold);
+            smallTimer = Style(20, FontStyle.Bold);
             caption = Style(12, FontStyle.Normal);
             center = Style(13, FontStyle.Bold, TextAnchor.MiddleCenter);
             goal = Style(14, FontStyle.Normal);

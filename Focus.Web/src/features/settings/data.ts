@@ -26,6 +26,19 @@ export const profiles = {
 
 const settingsApi = focusApi.injectEndpoints({
   endpoints: (build) => ({
+    appearance: build.query<Model['AppearanceSettings'], void>({
+      queryFn: queryRequest((_, signal) =>
+        read(api.GET('/api/v1/settings/appearance', { signal })),
+      ),
+      providesTags: [{ type: 'Settings', id: 'appearance' }],
+    }),
+    saveAppearance: build.mutation<Model['AppearanceSettings'], Model['AppearanceSettings']>({
+      queryFn: mutationRequest((body, signal) =>
+        read(api.PUT('/api/v1/settings/appearance', { body, signal })),
+      ),
+      invalidatesTags: (_data, error) =>
+        !error || error.status === 409 ? [{ type: 'Settings', id: 'appearance' }] : [],
+    }),
     workProfiles: build.query<Model['PageOfWorkProfileResponse'], number>({
       queryFn: queryRequest(profiles.list),
       providesTags: ['WorkProfiles'],
@@ -95,6 +108,8 @@ const settingsApi = focusApi.injectEndpoints({
 })
 
 export const {
+  useAppearanceQuery,
+  useSaveAppearanceMutation,
   useWorkProfilesQuery,
   useWorkProfilePickerInfiniteQuery,
   useSaveWorkProfileMutation,

@@ -19,6 +19,7 @@ internal sealed class AgentApi(HttpClient http, TimeProvider clock) : IAgentEndp
     private readonly SemaphoreSlim _refreshLock = new(1);
     private Credentials? _credentials;
     internal Func<string>? CameraStatus { get; set; }
+    internal Action<string>? RefreshTokenChanged { get; set; }
 
     public static Uri ParseOrigin(string value)
     {
@@ -29,11 +30,14 @@ internal sealed class AgentApi(HttpClient http, TimeProvider clock) : IAgentEndp
         return uri;
     }
 
-    public async Task<Account> SignInAsync(string email, string password, CancellationToken ct)
+    public Task<Account> SignInAsync(string email, string password, CancellationToken ct) =>
+        SignInAsync<Account>(email, password, ct);
+
+    internal async Task<T> SignInAsync<T>(string email, string password, CancellationToken ct)
     {
         using var reply = await http.PostAsJsonAsync("api/v1/auth/login", new { email, password }, Json, ct);
-        _credentials = await ReadAsync<Credentials>(reply, ct);
-        return await GetAsync<Account>("api/v1/auth/me", ct);
+        SetCredentials(await ReadAsync<Credentials>(reply, ct));
+        return await GetAsync<T>("api/v1/auth/me", ct);
     }
 
     public async Task<Authority> CheckAsync(Guid session, CancellationToken ct)
@@ -116,10 +120,28 @@ internal sealed class AgentApi(HttpClient http, TimeProvider clock) : IAgentEndp
         }
     }
 
-    private async Task<T> GetAsync<T>(string route, CancellationToken ct)
+    internal async Task<T> GetAsync<T>(string route, CancellationToken ct)
     {
         using var reply = await SendAsync(HttpMethod.Get, route, null, ct);
         return await ReadAsync<T>(reply, ct);
+    }
+
+    internal async Task<T> WriteAsync<T>(HttpMethod method, string route, object? body, CancellationToken ct)
+    {
+        using var reply = await SendAsync(method, route, body, ct);
+        return await ReadAsync<T>(reply, ct);
+    }
+
+    internal async Task RestoreAsync(string refreshToken, CancellationToken ct)
+    {
+        using var reply = await http.PostAsJsonAsync("api/v1/auth/refresh", new { refreshToken }, Json, ct);
+        SetCredentials(await ReadAsync<Credentials>(reply, ct));
+    }
+
+    private void SetCredentials(Credentials credentials)
+    {
+        _credentials = credentials;
+        RefreshTokenChanged?.Invoke(credentials.RefreshToken);
     }
 
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string route, object? body, CancellationToken ct)
@@ -135,9 +157,7 @@ internal sealed class AgentApi(HttpClient http, TimeProvider clock) : IAgentEndp
         {
             if (ReferenceEquals(_credentials, credentials))
             {
-                using var reply = await http.PostAsJsonAsync("api/v1/auth/refresh",
-                    new { refreshToken = credentials.RefreshToken }, Json, ct);
-                _credentials = await ReadAsync<Credentials>(reply, ct);
+                await RestoreAsync(credentials.RefreshToken, ct);
             }
 
             credentials = _credentials ?? throw new InvalidOperationException("The Agent login ended.");

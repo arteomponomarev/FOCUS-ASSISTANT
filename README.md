@@ -16,7 +16,7 @@ Treat these estimates, observed signals and self-reported ratings as separate me
 | Criterion | Implementation | Documentation | Tests / Evidence |
 | --- | --- | --- | --- |
 | Front-end | [React routes](Focus.Web/src/app/App.tsx), [feature pages](Focus.Web/src/features/), [shared UI](Focus.Web/src/ui/), [typed API](Focus.Web/src/api/) | [Architecture diagram](docs/frontend/architecture.md), [user flows](docs/frontend/navigation-and-user-flows.md), [technology decisions](docs/frontend/technology-decisions.md) | [Component and Playwright evidence](#front-end-evidence), [test commands](docs/frontend/testing.md) |
-| API Documentation | [OpenAPI 3.1.1 JSON](docs/api/openapi.json), [development Swagger UI](Focus.Api/Hosting/DevelopmentOpenApiUi.cs) | [API guide](docs/api/README.md), [Getting Started](docs/api/getting-started.md), [integration tutorial](docs/api/integration-tutorial.md) | [All 42 operations](docs/api/operation-coverage.md), [runtime contract tests](Focus.Api.IntegrationTests/ContractTests.cs) |
+| API Documentation | [OpenAPI 3.1.1 JSON](docs/api/openapi.json), [development Swagger UI](Focus.Api/Hosting/DevelopmentOpenApiUi.cs) | [API guide](docs/api/README.md), [Getting Started](docs/api/getting-started.md), [integration tutorial](docs/api/integration-tutorial.md) | [All 44 operations](docs/api/operation-coverage.md), [runtime contract tests](Focus.Api.IntegrationTests/ContractTests.cs) |
 | Adaptive UI | [Responsive styles](Focus.Web/src/styles/), [reusable components](Focus.Web/src/ui/primitives.tsx) | [Six-page design PDF](docs/design/focus-assistant-adaptive-ui.pdf), [design system](docs/design/design-system.md) | [Phone, tablet and desktop screenshots](#adaptive-ui-evidence), [responsive audit](docs/design/responsive-audit.md), [accessibility](docs/frontend/accessibility.md) |
 | Back-end | [ASP.NET Core API](Focus.Api/), [application](Focus.Application/), [domain](Focus.Domain/), [EF Core persistence](Focus.Infrastructure/) | [Layered architecture](docs/architecture/backend.md), [PostgreSQL schema and constraints](docs/database/oltp-verification.md), [API guide](docs/api/README.md) | [Coverage evidence](#back-end-evidence), [integration tests](Focus.Api.IntegrationTests/), [live deployment](https://focus-assistant-5rnu.onrender.com). |
 
@@ -49,6 +49,9 @@ Treat these estimates, observed signals and self-reported ratings as separate me
   exchanges session controls and snapshots with the Agent over local IPC.
   **Focus.Vision** uses a local Python/OpenCV workflow and the YuNet detector
   to derive optional observations. [System and request diagrams](docs/api/contract-guide.md#system-context)
+- **Focus.Desktop** is the WPF entry point for Windows. It signs in, manages
+  sessions and permission prompts, and hosts Agent with optional Vision and
+  the Unity Player. [Windows desktop guide](docs/desktop/README.md)
 
 ## Quick start
 
@@ -61,7 +64,16 @@ launcher, Agent, Avatar and their hardware walkthroughs target Windows. Python
 and the vision model are required only for optional camera processing. Unity
 Editor is required only to build the optional Windows Player.
 
-### Windows launcher
+### Windows desktop application
+
+Prepare the Windows folder with `scripts/build-desktop.ps1`, then open
+`Focus.Desktop.exe` from Explorer. The app can connect to Render or a local API.
+The portable ZIP includes the runtime, Agent, Avatar and Vision. The website's
+**Download for Windows** entry displays published stable desktop releases.
+See the [build, use and demo guide](docs/desktop/README.md) and
+[distribution procedure](docs/desktop/distribution.md).
+
+### Local API and Web launcher
 
 From the repository root in PowerShell, with PostgreSQL running:
 
@@ -131,8 +143,8 @@ login. See the [Try it out walkthrough](docs/api/getting-started.md#try-the-api-
 
 ## API Documentation evidence
 
-[Stored OpenAPI 3.1.1](docs/api/openapi.json) contains 42 operations, 16 applicable
-request examples, 37 successful JSON response examples, and 194 Problem Details
+[Stored OpenAPI 3.1.1](docs/api/openapi.json) contains 44 operations, 17 applicable
+request examples, 39 successful JSON response examples, and 202 Problem Details
 examples. Five `204` responses are bodyless. See the [coverage table](docs/api/operation-coverage.md),
 [Getting Started](docs/api/getting-started.md), [step-by-step tutorial](docs/api/integration-tutorial.md),
 and [schema and runtime parity tests](Focus.Api.IntegrationTests/ContractTests.cs).

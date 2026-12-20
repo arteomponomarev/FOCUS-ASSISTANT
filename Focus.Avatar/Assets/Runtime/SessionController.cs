@@ -4,15 +4,18 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Focus.Avatar.Protocol;
-using UnityEngine;
+#nullable enable
 
 namespace Focus.Avatar
 {
     internal sealed class SessionController : IDisposable
     {
         private readonly CancellationTokenSource stop = new CancellationTokenSource();
-        private Task<string> pending;
-        private string verb;
+        private readonly Func<Guid, string, CancellationToken, Task<string>> exchange;
+        private readonly Func<string, AvatarMessage?> readMessage;
+        private Task<string>? pending;
+        private string verb = "";
+        private string? queuedAction;
         private float nextAttempt;
         private int failures;
         private float celebrationEnds;
@@ -23,54 +26,82 @@ namespace Focus.Avatar
         public Guid Session { get; }
         public AvatarMessage Snapshot { get; private set; }
         public string Feedback { get; private set; }
-        public bool Busy => pending != null && verb != AvatarProtocol.Snapshot;
+        public bool Busy => queuedAction != null || (pending != null && verb != AvatarProtocol.Snapshot);
+        public bool HasDesktop { get; }
         public bool AgentReachable { get; private set; }
+        public int ShowRequest { get; private set; }
         public bool Celebrating(float now) => now < celebrationEnds;
         public double ActiveSeconds(float now) => AvatarPresentation.ActiveSeconds(Snapshot, now - snapshotAt);
         public AvatarMood Mood(float now) => AvatarPresentation.Mood(Snapshot, Celebrating(now),
             continuousIdle ? now - idleSince : 0);
 
-        public SessionController(Guid session)
+        public SessionController(Guid session, bool hasDesktop, Func<Guid, string, CancellationToken, Task<string>> exchange,
+            Func<string, AvatarMessage?> readMessage)
         {
             Session = session;
+            HasDesktop = hasDesktop;
+            this.exchange = exchange;
+            this.readMessage = readMessage;
             Snapshot = AvatarMessage.Reply(session, "offline");
             Feedback = session == Guid.Empty ? "Pair with a session to connect." : "Connecting to Agent…";
         }
 
         public void Tick(float now)
         {
-            if (pending != null && pending.IsCompleted)
-                Receive(now);
-            if (Session != Guid.Empty && pending == null && now >= nextAttempt)
+            if (pending is { IsCompleted: true } completed)
+                Receive(now, completed);
+            if (pending != null || Session == Guid.Empty)
+                return;
+            if (queuedAction is { } action)
+            {
+                queuedAction = null;
+                if (Allows(action))
+                {
+                    Send(action);
+                    return;
+                }
+                Feedback = "Session changed. Check the latest status.";
+            }
+            if (now >= nextAttempt)
                 Send(AvatarProtocol.Snapshot);
         }
 
         public void Command(string action)
         {
-            if (pending != null || !AvatarProtocol.CanSend(action, Snapshot.status))
+            if (!CanCommand(action))
                 return;
-            Feedback = "Sending to API…";
-            Send(action);
+            Feedback = action == AvatarProtocol.OpenDesktop ? "Opening Focus Assistant…" : "Sending to API…";
+            if (pending == null)
+                Send(action);
+            else
+                queuedAction = action;
         }
 
-        public bool CanCommand(string action) => pending == null && AvatarProtocol.CanSend(action, Snapshot.status);
+        public bool CanCommand(string action) => Session != Guid.Empty && !Busy && Allows(action);
+
+        private bool Allows(string action) => action == AvatarProtocol.OpenDesktop
+            ? HasDesktop
+            : AvatarProtocol.CanSend(action, Snapshot.status);
+
         private void Send(string action)
         {
             verb = action;
-            pending = AvatarConnection.ExchangeAsync(Session, action, stop.Token);
+            pending = exchange(Session, action, stop.Token);
         }
 
-        private void Receive(float now)
+        private void Receive(float now, Task<string> completed)
         {
             try
             {
-                var reply = JsonUtility.FromJson<AvatarMessage>(pending.GetAwaiter().GetResult());
+                var reply = readMessage(completed.GetAwaiter().GetResult());
                 if (reply == null || !reply.IsValid(Session) ||
                     (verb == AvatarProtocol.Snapshot && reply.result == "accepted") ||
                     (verb != AvatarProtocol.Snapshot && reply.result == "ok"))
                     throw new InvalidDataException();
 
                 AgentReachable = true;
+                if (verb == AvatarProtocol.Snapshot)
+                    ShowRequest = reply.showRequest;
                 if (reply.result == "ok")
                 {
                     if (AvatarPresentation.ShouldCelebrate(Snapshot.status, reply.status))
@@ -86,17 +117,22 @@ namespace Focus.Avatar
                 }
                 else if (verb != AvatarProtocol.Snapshot)
                 {
-                    Feedback = Message(reply.result);
+                    Feedback = verb == AvatarProtocol.OpenDesktop && reply.result == "accepted"
+                        ? "Focus Assistant opened." : Message(reply.result);
                     nextAttempt = now;
                 }
                 else
                 {
                     Disconnect(now, Message(reply.result));
+                    Snapshot.themeBackground = reply.themeBackground;
+                    Snapshot.themeSurface = reply.themeSurface;
+                    Snapshot.themeText = reply.themeText;
+                    Snapshot.themeAccent = reply.themeAccent;
                 }
                 if (reply.result == "ok" && (Feedback == "Connecting to Agent…" || Feedback.StartsWith("Connection")))
                     Feedback = "";
             }
-            catch (Exception error) when (error is IOException or TimeoutException or UnauthorizedAccessException or
+            catch (Exception error) when (error is IOException or InvalidDataException or TimeoutException or UnauthorizedAccessException or
                 ArgumentException or OperationCanceledException or Win32Exception or NotSupportedException)
             {
                 AgentReachable = false;

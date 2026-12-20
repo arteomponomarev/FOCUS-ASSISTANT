@@ -1,8 +1,8 @@
 :root {
   color-scheme: light;
   font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-  color: #231d35;
-  background: #f6f5fa;
+  color: var(--text);
+  background: var(--canvas);
   --canvas: #f6f5fa;
   --surface: #fff;
   --surface-alt: #eeebf6;
@@ -33,8 +33,6 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  color: #f0edf7;
-  background: #171421;
   --canvas: #171421;
   --surface: #211d31;
   --surface-alt: #302842;
@@ -95,7 +93,7 @@ h3 {
   font-weight: 700;
 }
 a {
-  color: var(--primary);
+  color: var(--link, var(--primary));
   text-underline-offset: 0.22em;
 }
 button,
@@ -359,7 +357,7 @@ fieldset {
   width: 2.7rem;
   height: 2.7rem;
   border-radius: 0.78rem;
-  color: var(--primary);
+  color: var(--link, var(--primary));
   background: var(--surface-alt);
 }
 .busy {

@@ -1,26 +1,35 @@
 # API contract guide
 
-Start with [Getting Started](getting-started.md), then follow the [integration tutorial](integration-tutorial.md). Use [OpenAPI 3.1.1](openapi.json) to look up schemas, allowed values, authentication and request and response examples. The [generated coverage index](operation-coverage.md) maps all 42 application operations. Operational routes /health/live and /health/ready are separate. /openapi/v1.json is enabled in Development and Contract. The versioned JSON is suitable for offline review.
+Start with [Getting Started](getting-started.md), then follow the [integration tutorial](integration-tutorial.md). Use [OpenAPI 3.1.1](openapi.json) to look up schemas, allowed values, authentication and request and response examples. The [generated coverage index](operation-coverage.md) maps all 44 application operations. Operational routes /health/live and /health/ready are separate. /openapi/v1.json is enabled in Development and Contract. The versioned JSON is suitable for offline review.
 
 ## System context
 
 ```mermaid
 flowchart LR
     Person["Reviewer or user"] --> Web["React SPA"]
-    Person --> Agent["Windows Agent opt-in"]
+    Person --> Desktop["WPF Windows client"]
+    Desktop -->|"Sessions, consent and appearance"| API["ASP.NET Core v1"]
+    Desktop -->|"Hosts in the same process"| Agent["Windows Agent opt-in"]
     Agent --> Vision["Optional on-device Vision"]
-    Web -->|"JSON + Bearer"| API["ASP.NET Core v1"]
+    Web -->|"JSON + Bearer"| API
     Agent -->|"Idempotent aggregate batches"| API
     API --> Services["Accounts, sessions, settings and research"]
     Services --> Store["EF Core + PostgreSQL"]
     Services --> Engine["Rule-based estimates"]
     API --> Agent
-    Agent -->|"Processed state over local IPC"| Avatar["Unity overlay"]
+    Agent -->|"State and palette over local IPC"| Avatar["Unity overlay"]
 ```
+
+The [Windows desktop guide](../desktop/README.md) describes the local Avatar and Vision
+protocols and session workflow. The WPF client calls this versioned HTTP API.
 
 ## Auth and ownership
 
-Register, log in, use the returned access token, and replace both credentials after a successful [refresh](authentication.md). OpenAPI marks three anonymous operations and 39 Bearer-protected operations. Settings, results and telemetry are scoped to the identity attached to the validated credential. Using a foreign session, profile or goal identifier returns 404. Keep secrets out of URLs, logs and examples. Credential strings used in the checked-in examples are illustrative placeholders. Generate your own disposable values.
+Register, log in, use the returned access token, and replace both credentials after a successful [refresh](authentication.md). OpenAPI marks three anonymous operations and 41 Bearer-protected operations. Settings, results and telemetry are scoped to the identity attached to the validated credential. Using a foreign session, profile or goal identifier returns 404. Keep secrets out of URLs, logs and examples. Credential strings used in the checked-in examples are illustrative placeholders. Generate your own disposable values.
+
+## Account appearance
+
+Read `GET /api/v1/settings/appearance` and submit the selected mode and returned revision to `PUT /api/v1/settings/appearance`. Standard themes use `custom: null`. A stale write returns 409 and the editor must reload the account theme before saving. For a rejected custom palette, check both surfaces against the text and accent using the contrast rules in the [design system](../design/design-system.md). The account export includes the current theme. Avatar window coordinates stay outside the API.
 
 ## Collection queries and dates
 

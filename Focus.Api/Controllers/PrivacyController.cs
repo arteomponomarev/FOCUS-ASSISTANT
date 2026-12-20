@@ -33,6 +33,7 @@ public sealed class PrivacyController(AccountService accounts, SettingsService s
         Response.Headers.CacheControl = "no-store";
         return new PrivateExport(await accounts.GetProfileAsync(owner, ct), await accounts.GetPrivacyAsync(owner, ct),
             await settings.GetPomodoroAsync(owner, ct), await settings.GetAvatarAsync(owner, ct),
+            await settings.GetAppearanceAsync(owner, ct),
             "/api/v1/settings/work-profiles", "/api/v1/sessions");
     }
 
@@ -50,4 +51,4 @@ public sealed class PrivacyController(AccountService accounts, SettingsService s
 public sealed record PrivacyUpdate(bool? TelemetryEnabled = null, bool? CameraEnabled = null, bool? VisionExperimental = null);
 public sealed record DeleteAccountRequest([Required, StringLength(128)] string Password);
 public sealed record PrivateExport(Profile Profile, PrivacySettings Privacy, PomodoroSettings Pomodoro,
-    AvatarSettings Avatar, string WorkProfilesPath, string SessionsPath);
+    AvatarSettings Avatar, AppearanceSettings Appearance, string WorkProfilesPath, string SessionsPath);

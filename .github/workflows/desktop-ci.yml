@@ -1,0 +1,31 @@
+name: Windows Desktop CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Focus.Desktop.Tests --locked-mode '-p:WarningsAsErrors=NU1901%3BNU1902%3BNU1903%3BNU1904'
+      - run: dotnet build Focus.Desktop.Tests -c Release --no-restore -warnaserror
+      - run: dotnet test Focus.Desktop.Tests -c Release --no-build --logger trx
+      - run: dotnet format Focus.Desktop.Tests --no-restore --verify-no-changes
+      - run: dotnet publish Focus.Desktop -c Release --no-restore -o artifacts/desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: focus-desktop-windows
+          path: artifacts/desktop/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: focus-desktop-test-results
+          path: Focus.Desktop.Tests/TestResults/*.trx

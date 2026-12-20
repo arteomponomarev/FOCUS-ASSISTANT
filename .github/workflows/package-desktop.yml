@@ -1,0 +1,65 @@
+name: Prepare Windows desktop release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Numeric release version (major.minor.patch)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Windows, X64, focus-unity]
+    environment: desktop-packaging
+    timeout-minutes: 30
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+      UNITY_EDITOR: ${{ vars.UNITY_EDITOR }}
+      VC_RUNTIME_DIRECTORY: ${{ vars.VC_RUNTIME_DIRECTORY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test Desktop and the Avatar state controller
+        shell: pwsh
+        run: |
+          dotnet restore Focus.Desktop.Tests --locked-mode
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet test Focus.Desktop.Tests -c Release --no-restore
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet test Focus.Backend.Tests -c Release -p:RestoreLockedMode=true --filter FullyQualifiedName~AvatarSessionControllerTests
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build Windows Player and prepare the portable ZIP
+        shell: pwsh
+        run: |
+          if ($env:RELEASE_VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid release version.' }
+          if (!$env:UNITY_EDITOR -or !(Test-Path -LiteralPath $env:UNITY_EDITOR -PathType Leaf)) { throw 'Configure UNITY_EDITOR on the licensed Windows runner.' }
+          $scratch = Join-Path (Get-Location).Path "artifacts/unity-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $project = Join-Path $scratch 'Focus.Avatar'
+          $null = New-Item -ItemType Directory -Path $project
+          foreach ($item in 'Assets','Packages','ProjectSettings') {
+            Copy-Item -LiteralPath (Join-Path 'Focus.Avatar' $item) -Destination $project -Recurse
+          }
+          $log = Join-Path $scratch 'unity.log'
+          $arguments = '-batchmode -quit -buildTarget Win64 -projectPath "{0}" -executeMethod Focus.Avatar.Editor.AvatarBuild.BuildWindows -logFile "{1}"' -f $project, $log
+          $editor = Start-Process -FilePath $env:UNITY_EDITOR -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru
+          if ($editor.ExitCode -ne 0) { Get-Content -LiteralPath $log -Tail 30; throw 'Unity build failed.' }
+          ./Focus.Vision/install-model.ps1
+          $output = "artifacts/desktop-release-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          ./scripts/package-desktop-release.ps1 -Version $env:RELEASE_VERSION -AvatarFolder (Join-Path $scratch 'artifacts/avatar-win64') -VCRuntimeFolder $env:VC_RUNTIME_DIRECTORY -Output $output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-portable-${{ inputs.version }}
+          path: |
+            artifacts/desktop-release-${{ github.run_id }}-${{ github.run_attempt }}/*.zip
+            artifacts/desktop-release-${{ github.run_id }}-${{ github.run_attempt }}/*.sha256
+          if-no-files-found: error

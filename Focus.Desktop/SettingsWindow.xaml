@@ -1,0 +1,58 @@
+<Window x:Class="Focus.Desktop.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Настройки · Focus Assistant" Width="590" Height="685" MinWidth="460" MinHeight="410"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <DockPanel Margin="18">
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock x:Name="Error" Foreground="{DynamicResource Attention}" AutomationProperties.LiveSetting="Polite"/>
+            <WrapPanel HorizontalAlignment="Right">
+                <Button Content="Отмена" IsCancel="True"/>
+                <Button Content="Сохранить" Style="{StaticResource Primary}" IsDefault="True" Click="Save_Click"/>
+            </WrapPanel>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,10,5">
+                <TextBlock Text="Подключение" Style="{StaticResource Section}"/>
+                <StackPanel x:Name="ServerControls">
+                    <WrapPanel>
+                        <Button Content="Render" Click="Cloud_Click"/>
+                        <Button Content="Локальный сервер" Click="Local_Click"/>
+                    </WrapPanel>
+                    <TextBlock Text="Адрес API"/>
+                    <TextBox x:Name="ApiAddress" AutomationProperties.Name="Адрес API"/>
+                </StackPanel>
+                <TextBlock x:Name="ServerHint" Text="Для смены API сначала выйдите из аккаунта." Foreground="{DynamicResource Muted}" Visibility="Collapsed"/>
+                <TextBlock Text="Адрес веб-приложения"/>
+                <TextBox x:Name="WebAddress" AutomationProperties.Name="Адрес веб-приложения"/>
+                <CheckBox x:Name="Minimize" Content="При сворачивании или закрытии оставаться в системном трее"/>
+                <TextBlock Text="Unity Avatar" Style="{StaticResource Section}" Margin="0,12,0,5"/>
+                <CheckBox x:Name="ShowPlayer" Content="Открывать Avatar при подключении к сессии"/>
+                <TextBlock Text="Папка с FocusAvatar.exe · пусто для папки Avatar рядом с приложением"/>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Выбрать" Click="PickAvatar_Click" Margin="8,4,0,8"/>
+                    <TextBox x:Name="AvatarFolder" AutomationProperties.Name="Папка Avatar"/>
+                </DockPanel>
+                <StackPanel x:Name="AvatarOptions">
+                    <TextBlock Text="Видимость в аккаунте"/>
+                    <ComboBox x:Name="AvatarVisibilityBox" DisplayMemberPath="Label" SelectedValuePath="Value" AutomationProperties.Name="Видимость аватара"/>
+                    <TextBlock Text="Интенсивность реакций"/>
+                    <ComboBox x:Name="IntensityBox" DisplayMemberPath="Label" SelectedValuePath="Value" AutomationProperties.Name="Интенсивность реакций"/>
+                </StackPanel>
+                <TextBlock Text="Vision" Style="{StaticResource Section}" Margin="0,12,0,5"/>
+                <TextBlock Text="Папка с vision.py · пусто для папки Vision рядом с приложением"/>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Выбрать" Click="PickVision_Click" Margin="8,4,0,8"/>
+                    <TextBox x:Name="VisionFolder" AutomationProperties.Name="Папка Vision"/>
+                </DockPanel>
+                <TextBlock Text="Python с зависимостями Vision · пусто для .venv внутри папки Vision"/>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Выбрать" Click="PickPython_Click" Margin="8,4,0,8"/>
+                    <TextBox x:Name="PythonPath" AutomationProperties.Name="Путь к Python"/>
+                </DockPanel>
+                <TextBlock Text="Индекс камеры"/>
+                <TextBox x:Name="Camera" MaxLength="2" Width="65" HorizontalAlignment="Left" AutomationProperties.Name="Индекс камеры"/>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

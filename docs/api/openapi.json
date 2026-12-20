@@ -2681,6 +2681,11 @@
                     "intensity": "Quiet",
                     "avatarId": null
                   },
+                  "appearance": {
+                    "mode": "Light",
+                    "custom": null,
+                    "revision": 0
+                  },
                   "workProfilesPath": "/api/v1/settings/work-profiles",
                   "sessionsPath": "/api/v1/sessions"
                 }
@@ -6249,6 +6254,243 @@
         ]
       }
     },
+    "/api/v1/settings/appearance": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Read the account theme and its revision.",
+        "description": "Returns the saved account-wide theme and its revision. An account without a saved theme starts in Light mode at revision 0. Clients may retain the last successful response during a network failure. Requires a Bearer access token. Owned resources are scoped to the authenticated account.",
+        "operationId": "SettingsGetAppearance",
+        "responses": {
+          "400": {
+            "description": "Correct malformed JSON, invalid field values or parameters. In production use HTTPS.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "title": "Bad Request",
+                  "status": 400,
+                  "traceId": "00000000000000000000000000000001"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Log in again or use a current token. When changing credentials, verify the supplied password.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "title": "Unauthorized",
+                  "status": 401,
+                  "traceId": "00000000000000000000000000000001"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Retry later and give the request correlation ID to support if the failure persists.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "title": "Internal Server Error",
+                  "status": 500,
+                  "traceId": "00000000000000000000000000000001"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppearanceSettings"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppearanceSettings"
+                },
+                "example": {
+                  "mode": "Light",
+                  "custom": null,
+                  "revision": 0
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppearanceSettings"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Replace the account theme using its latest revision.",
+        "description": "Replaces the theme for the current account. Send the revision from the most recent GET. A stale revision returns 409 and the client should reload before saving again. Custom requires four opaque #RRGGBB colors, text contrast of at least 4.5:1 and accent contrast of at least 3:1 against both background and surface. For Light or Dark, send null for custom. Requires a Bearer access token. Owned resources are scoped to the authenticated account.",
+        "operationId": "SettingsSetAppearance",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppearanceSettings"
+              },
+              "example": {
+                "mode": "Custom",
+                "custom": {
+                  "background": "#171421",
+                  "surface": "#211D31",
+                  "text": "#F0EDF7",
+                  "accent": "#CEBCFF"
+                },
+                "revision": 0
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppearanceSettings"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppearanceSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Correct malformed JSON, invalid field values or parameters. In production use HTTPS.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "title": "Bad Request",
+                  "status": 400,
+                  "traceId": "00000000000000000000000000000001"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Log in again or use a current token. When changing credentials, verify the supplied password.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "title": "Unauthorized",
+                  "status": 401,
+                  "traceId": "00000000000000000000000000000001"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Retry later and give the request correlation ID to support if the failure persists.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "title": "Internal Server Error",
+                  "status": 500,
+                  "traceId": "00000000000000000000000000000001"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppearanceSettings"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppearanceSettings"
+                },
+                "example": {
+                  "mode": "Custom",
+                  "custom": {
+                    "background": "#171421",
+                    "surface": "#211D31",
+                    "text": "#F0EDF7",
+                    "accent": "#CEBCFF"
+                  },
+                  "revision": 1
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppearanceSettings"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Read the latest resource state, fix the conflicting transition or resend the identical event payload.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "Appearance was changed on another client. Reload before saving."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Send JSON with Content-Type: application/json.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "title": "Unsupported Media Type",
+                  "status": 415,
+                  "traceId": "00000000000000000000000000000001"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/settings/work-profiles": {
       "get": {
         "tags": [
@@ -7148,6 +7390,42 @@
         "additionalProperties": false,
         "description": "Calendar-bucket analytics in the selected time zone."
       },
+      "AppearanceSettings": {
+        "required": [
+          "mode",
+          "custom",
+          "revision"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ThemeMode"
+              }
+            ],
+            "description": "Light or Dark uses a standard palette. Custom uses the supplied palette."
+          },
+          "custom": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CustomTheme"
+              }
+            ],
+            "description": "Custom palette for Custom mode, null for either standard mode."
+          },
+          "revision": {
+            "type": "integer",
+            "description": "Read the revision before saving. Each successful replacement increments this number.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Account-wide theme selection and optimistic concurrency revision."
+      },
       "AvatarSettings": {
         "required": [
           "visibility",
@@ -7346,6 +7624,35 @@
         },
         "additionalProperties": false,
         "description": "Snapshot of the session, goals and latest available estimate for desktop consumers."
+      },
+      "CustomTheme": {
+        "required": [
+          "background",
+          "surface",
+          "text",
+          "accent"
+        ],
+        "type": "object",
+        "properties": {
+          "background": {
+            "type": "string",
+            "description": "Main application background."
+          },
+          "surface": {
+            "type": "string",
+            "description": "Cards, menus and form surfaces."
+          },
+          "text": {
+            "type": "string",
+            "description": "Primary text on background and surfaces."
+          },
+          "accent": {
+            "type": "string",
+            "description": "Primary controls and focus indicators."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Four opaque colors written as #RRGGBB."
       },
       "DeleteAccountRequest": {
         "required": [
@@ -7960,6 +8267,7 @@
           "privacy",
           "pomodoro",
           "avatar",
+          "appearance",
           "workProfilesPath",
           "sessionsPath"
         ],
@@ -7996,6 +8304,14 @@
               }
             ],
             "description": "Current avatar preferences."
+          },
+          "appearance": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AppearanceSettings"
+              }
+            ],
+            "description": "Current account theme and revision."
           },
           "workProfilesPath": {
             "type": "string",
@@ -8547,6 +8863,14 @@
           "Paused"
         ],
         "description": "Planned precedes the first start. Active permits work, Paused suspends it, Completed and Cancelled are terminal."
+      },
+      "ThemeMode": {
+        "enum": [
+          "Light",
+          "Dark",
+          "Custom"
+        ],
+        "description": "Light, Dark, or a validated Custom palette."
       },
       "TimelineEntry": {
         "required": [

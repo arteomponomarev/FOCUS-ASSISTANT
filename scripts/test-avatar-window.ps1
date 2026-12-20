@@ -4,6 +4,7 @@ param(
     [string]$Screenshot = 'artifacts/avatar-window.png',
     [ValidateRange(100, 150)][int]$ClientPercent = 100,
     [string]$SequenceDirectory,
+    [ValidateSet('Full','Compact','Minimal')][string]$Layout = 'Full',
     [switch]$CaptureOnly
 )
 
@@ -91,7 +92,7 @@ $playerPath = (Resolve-Path -LiteralPath $Player).Path
 $logPath = [IO.Path]::ChangeExtension([IO.Path]::GetFullPath($Screenshot), '.log')
 $width = [int](400 * $ClientPercent / 100)
 $height = [int](478 * $ClientPercent / 100)
-$arguments = '-focus-session {0} -logFile "{1}" -screen-width {2} -screen-height {3}' -f $SessionId.ToString('D'), $logPath, $width, $height
+$arguments = '-focus-session {0} -logFile "{1}" -screen-width {2} -screen-height {3} -focus-layout {4}' -f $SessionId.ToString('D'), $logPath, $width, $height, $Layout
 $process = Start-Process -FilePath $playerPath -ArgumentList $arguments -PassThru
 try {
     # Cache a process handle so Windows PowerShell can read the exit code after the window closes.
@@ -126,6 +127,12 @@ try {
         throw 'Player was not positioned within the monitor work area'
     }
     Start-Sleep -Milliseconds 1800
+    $dimensions = @{ Full = @(400, 478); Compact = @(290, 104); Minimal = @(168, 60) }[$Layout]
+    $dpiScale = [AvatarWindowSmoke]::GetDpiForWindow($window) / 96.0
+    if (($bounds.Right - $bounds.Left) -ne [Math]::Round($dimensions[0] * $dpiScale) -or
+        ($bounds.Bottom - $bounds.Top) -ne [Math]::Round($dimensions[1] * $dpiScale)) {
+        throw "Unexpected native window dimensions in $Layout mode."
+    }
     Save-WindowImage $bounds
     if ($CaptureOnly) {
         Send-WindowMessage 0x0010
@@ -167,17 +174,17 @@ try {
     $outside.Y = $bounds.Top + 2
     if ([AvatarWindowSmoke]::WindowFromPoint($outside) -eq $window) { throw 'Transparent pixels block desktop hits' }
 
-    Send-WindowMessage 0x0312 9021
-    Wait-Until { ([AvatarWindowSmoke]::ExStyle($window, -20).ToInt64() -band 0x08000020) -eq 0x08000020 } 'passive click-through'
-    if (-not [AvatarWindowSmoke]::IsWindowVisible($window)) { throw 'The paired visible companion did not stay on screen' }
-    $buddy = New-Object AvatarWindowSmoke+Point
-    $buddy.X = $bounds.Left + [int](($bounds.Right - $bounds.Left) * .79)
-    $buddy.Y = $bounds.Top + [int](($bounds.Bottom - $bounds.Top) * .79)
-    if ([AvatarWindowSmoke]::WindowFromPoint($buddy) -eq $window) { throw 'Passive companion intercepts mouse hit tests' }
-
-    Send-WindowMessage 0x0312 9021
-    Wait-Until { ([AvatarWindowSmoke]::ExStyle($window, -20).ToInt64() -band 0x08000020) -eq 0 } 'return to interactive mode'
-    Wait-Until { [AvatarWindowSmoke]::WindowFromPoint($inside) -eq $window } 'interactive panel hit test after redraw'
+    if ($Layout -eq 'Full') {
+        $compact = New-Object AvatarWindowSmoke+Rect
+        Send-WindowMessage 0x0312 9021
+        Wait-Until {
+            [AvatarWindowSmoke]::GetWindowRect($window, [ref]$compact) -and
+                ($compact.Right - $compact.Left) -eq [Math]::Round(290 * $dpiScale)
+        } 'compact native window'
+        if (-not [AvatarWindowSmoke]::IsWindowVisible($window)) { throw 'The compact companion did not stay on screen' }
+        Send-WindowMessage 0x0312 9021
+        Wait-Until { [AvatarWindowSmoke]::WindowFromPoint($inside) -eq $window } 'interactive panel hit test after redraw'
+    }
 
     Send-WindowMessage 0x0010
     if (-not $process.WaitForExit(7000)) { throw 'Player did not exit after WM_CLOSE' }

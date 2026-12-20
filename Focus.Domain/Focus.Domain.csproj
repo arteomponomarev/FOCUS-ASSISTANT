@@ -6,4 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Include="../Focus.Avatar/Assets/Runtime/Appearance/ThemeColors.cs" Link="Appearance/ThemeColors.cs" />
+  </ItemGroup>
 </Project>

@@ -68,6 +68,8 @@ def capture(base, operations):
     })
     call("SettingsGetAvatar")
     call("SettingsSetAvatar", body={"visibility": "OnlyWhenNeeded", "intensity": "Quiet", "avatarId": None})
+    appearance = call("SettingsGetAppearance")
+    call("SettingsSetAppearance", body={"mode": "Dark", "custom": None, "revision": appearance["revision"]})
     profile = {"name": "Documentation review", "description": "Writing and editing focus",
                "focusMinutes": 35, "breakMinutes": 5, "rules": [{"processName": "editor", "category": "Allowed"}]}
     profile_id = {"id": call("SettingsCreateProfile", 201, profile)["id"]}

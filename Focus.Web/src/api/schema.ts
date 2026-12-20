@@ -616,6 +616,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/appearance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the account theme and its revision.
+         * @description Returns the saved account-wide theme and its revision. An account without a saved theme starts in Light mode at revision 0. Clients may retain the last successful response during a network failure. Requires a Bearer access token. Owned resources are scoped to the authenticated account.
+         */
+        get: operations["SettingsGetAppearance"];
+        /**
+         * Replace the account theme using its latest revision.
+         * @description Replaces the theme for the current account. Send the revision from the most recent GET. A stale revision returns 409 and the client should reload before saving again. Custom requires four opaque #RRGGBB colors, text contrast of at least 4.5:1 and accent contrast of at least 3:1 against both background and surface. For Light or Dark, send null for custom. Requires a Bearer access token. Owned resources are scoped to the authenticated account.
+         */
+        put: operations["SettingsSetAppearance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/work-profiles": {
         parameters: {
             query?: never;
@@ -785,6 +809,18 @@ export interface components {
             /** @description Calendar bucket list including empty intervals where returned by the service. */
             buckets: components["schemas"]["ReportBucket"][];
         };
+        /** @description Account-wide theme selection and optimistic concurrency revision. */
+        AppearanceSettings: {
+            /** @description Light or Dark uses a standard palette. Custom uses the supplied palette. */
+            mode: components["schemas"]["ThemeMode"];
+            /** @description Custom palette for Custom mode, null for either standard mode. */
+            custom: null | components["schemas"]["CustomTheme"];
+            /**
+             * Format: int32
+             * @description Read the revision before saving. Each successful replacement increments this number.
+             */
+            revision: number;
+        };
         /** @description Saved visibility, notification intensity and optional avatar selection. */
         AvatarSettings: {
             /** @description Desktop avatar display policy. */
@@ -851,6 +887,17 @@ export interface components {
             latestEstimate: null | components["schemas"]["EstimateResponse"];
             /** @description Goals associated with this session. Creation accepts goal text; reads return objects. */
             goals: components["schemas"]["GoalResponse"][];
+        };
+        /** @description Four opaque colors written as #RRGGBB. */
+        CustomTheme: {
+            /** @description Main application background. */
+            background: string;
+            /** @description Cards, menus and form surfaces. */
+            surface: string;
+            /** @description Primary text on background and surfaces. */
+            text: string;
+            /** @description Primary controls and focus indicators. */
+            accent: string;
         };
         /** @description Password confirmation for deletion of the authenticated account. */
         DeleteAccountRequest: {
@@ -1174,6 +1221,8 @@ export interface components {
             pomodoro: components["schemas"]["PomodoroSettings"];
             /** @description Current avatar preferences. */
             avatar: components["schemas"]["AvatarSettings"];
+            /** @description Current account theme and revision. */
+            appearance: components["schemas"]["AppearanceSettings"];
             /** @description Relative URL for the pageable list of owned work profiles. */
             workProfilesPath: string;
             /** @description Relative URL for the pageable list of owned sessions. */
@@ -1459,6 +1508,11 @@ export interface components {
          * @enum {unknown}
          */
         SessionStatus: "Planned" | "Active" | "Completed" | "Cancelled" | "Paused";
+        /**
+         * @description Light, Dark, or a validated Custom palette.
+         * @enum {unknown}
+         */
+        ThemeMode: "Light" | "Dark" | "Custom";
         /** @description Chronological reference to an observation or estimate in a session. */
         TimelineEntry: {
             /**
@@ -4016,6 +4070,11 @@ export interface operations {
                      *         "visibility": "OnlyWhenNeeded",
                      *         "intensity": "Quiet",
                      *         "avatarId": null
+                     *       },
+                     *       "appearance": {
+                     *         "mode": "Light",
+                     *         "custom": null,
+                     *         "revision": 0
                      *       },
                      *       "workProfilesPath": "/api/v1/settings/work-profiles",
                      *       "sessionsPath": "/api/v1/sessions"
@@ -7058,6 +7117,215 @@ export interface operations {
                      *       "title": "Not Found",
                      *       "status": 404,
                      *       "traceId": "00000000000000000000000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Send JSON with Content-Type: application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Unsupported Media Type",
+                     *       "status": 415,
+                     *       "traceId": "00000000000000000000000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Retry later and give the request correlation ID to support if the failure persists. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Internal Server Error",
+                     *       "status": 500,
+                     *       "traceId": "00000000000000000000000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SettingsGetAppearance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["AppearanceSettings"];
+                    /**
+                     * @example {
+                     *       "mode": "Light",
+                     *       "custom": null,
+                     *       "revision": 0
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AppearanceSettings"];
+                    "text/json": components["schemas"]["AppearanceSettings"];
+                };
+            };
+            /** @description Correct malformed JSON, invalid field values or parameters. In production use HTTPS. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Bad Request",
+                     *       "status": 400,
+                     *       "traceId": "00000000000000000000000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Log in again or use a current token. When changing credentials, verify the supplied password. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "traceId": "00000000000000000000000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Retry later and give the request correlation ID to support if the failure persists. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Internal Server Error",
+                     *       "status": 500,
+                     *       "traceId": "00000000000000000000000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SettingsSetAppearance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "mode": "Custom",
+                 *       "custom": {
+                 *         "background": "#171421",
+                 *         "surface": "#211D31",
+                 *         "text": "#F0EDF7",
+                 *         "accent": "#CEBCFF"
+                 *       },
+                 *       "revision": 0
+                 *     }
+                 */
+                "application/json": components["schemas"]["AppearanceSettings"];
+                "text/json": components["schemas"]["AppearanceSettings"];
+                "application/*+json": components["schemas"]["AppearanceSettings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["AppearanceSettings"];
+                    /**
+                     * @example {
+                     *       "mode": "Custom",
+                     *       "custom": {
+                     *         "background": "#171421",
+                     *         "surface": "#211D31",
+                     *         "text": "#F0EDF7",
+                     *         "accent": "#CEBCFF"
+                     *       },
+                     *       "revision": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AppearanceSettings"];
+                    "text/json": components["schemas"]["AppearanceSettings"];
+                };
+            };
+            /** @description Correct malformed JSON, invalid field values or parameters. In production use HTTPS. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Bad Request",
+                     *       "status": 400,
+                     *       "traceId": "00000000000000000000000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Log in again or use a current token. When changing credentials, verify the supplied password. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "traceId": "00000000000000000000000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Read the latest resource state, fix the conflicting transition or resend the identical event payload. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Conflict",
+                     *       "status": 409,
+                     *       "detail": "Appearance was changed on another client. Reload before saving."
                      *     }
                      */
                     "application/problem+json": components["schemas"]["ProblemDetails"];

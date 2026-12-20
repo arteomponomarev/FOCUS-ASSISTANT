@@ -1,0 +1,151 @@
+<Window x:Class="Focus.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Focus.Desktop"
+        Title="Focus Assistant" Width="950" Height="820" MinWidth="530" MinHeight="480"
+        WindowStartupLocation="CenterScreen">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Surface}" Padding="22,13">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Focus Assistant" FontSize="23" FontWeight="SemiBold" Foreground="{DynamicResource Ink}"/>
+                    <TextBlock Foreground="{DynamicResource Muted}" Margin="0,4,0,0">
+                        <Run Text="{Binding Mode, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding ConnectionStatus, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+                <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+                    <Button Content="_Тема" Click="Appearance_Click" IsEnabled="{Binding CanEditAppearance}"/>
+                    <Button Content="_Настройки" Click="Settings_Click" IsEnabled="{Binding CanOpenSettings}"/>
+                </WrapPanel>
+            </Grid>
+        </Border>
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource Surface}" Padding="18,7"
+                BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding BackgroundStatus}" Foreground="{DynamicResource Muted}" FontSize="12"
+                               Visibility="{Binding SignedIn, Converter={StaticResource ShowWhenTrue}}"/>
+                    <TextBlock Text="{Binding Message}" Foreground="{DynamicResource Attention}" AutomationProperties.LiveSetting="Polite"/>
+                </StackPanel>
+                <Button Grid.Column="1" Content="В _трей" Click="Tray_Click" Margin="12,0,0,0"/>
+            </Grid>
+        </Border>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="20,16">
+                <Border Style="{StaticResource Card}" MaxWidth="480" VerticalAlignment="Top"
+                        Visibility="{Binding IsSignedOut, Converter={StaticResource ShowWhenTrue}}">
+                    <StackPanel>
+                        <TextBlock Text="Вход в аккаунт" Style="{StaticResource Title}"/>
+                        <TextBlock Text="Используйте тот же аккаунт, что и в веб-приложении."
+                                   Foreground="{DynamicResource Muted}" Margin="0,7,0,16"/>
+                        <Label Content="_Электронная почта" Target="{Binding ElementName=Email}" Padding="0"/>
+                        <TextBox x:Name="Email" MaxLength="320" IsEnabled="{Binding CanSignIn}"/>
+                        <Label Content="_Пароль" Target="{Binding ElementName=Password}" Padding="0"/>
+                        <PasswordBox x:Name="Password" MaxLength="128" IsEnabled="{Binding CanSignIn}"/>
+                        <CheckBox x:Name="Remember" Content="Запомнить вход в этом профиле Windows" IsEnabled="{Binding CanSignIn}"/>
+                        <WrapPanel>
+                            <Button Content="_Войти" Style="{StaticResource Primary}" IsDefault="True" IsEnabled="{Binding CanSignIn}" Click="Login_Click"/>
+                            <Button Content="Создать аккаунт в браузере" Click="Register_Click"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+                <StackPanel Visibility="{Binding SignedIn, Converter={StaticResource ShowWhenTrue}}" MaxWidth="1030">
+                    <DockPanel Margin="0,0,0,11">
+                        <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                            <Button Content="Аналитика ↗" Click="Analytics_Click"/>
+                            <Button Content="Выйти" Click="Logout_Click" IsEnabled="{Binding CanUse}"/>
+                        </WrapPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding AccountName}" Style="{StaticResource Title}"/>
+                            <TextBlock Text="{Binding AccountEmail}" Foreground="{DynamicResource Muted}"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Рабочая сессия" Style="{StaticResource Section}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding SessionLabel}" FontSize="21" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding SessionTime}" FontSize="20" FontFamily="Consolas" Margin="0,3,0,6"/>
+                                    <TextBlock Text="{Binding FocusLabel}" Foreground="{DynamicResource Ink}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="Активное / план" Foreground="{DynamicResource Muted}" FontSize="12" Margin="8,30,0,0"/>
+                            </Grid>
+                            <WrapPanel Margin="0,10,0,2">
+                                <Button Content="_Старт" Style="{StaticResource Primary}" IsEnabled="{Binding CanStart}" Click="Start_Click"/>
+                                <Button Content="_Пауза" IsEnabled="{Binding CanPause}" Click="Pause_Click"/>
+                                <Button Content="_Продолжить" IsEnabled="{Binding CanResume}" Click="Resume_Click"/>
+                                <Button Content="_Завершить" IsEnabled="{Binding CanComplete}" Click="Finish_Click"/>
+                                <Button Content="Показать аватар" IsEnabled="{Binding CanShowAvatar}" Click="ShowAvatar_Click"/>
+                            </WrapPanel>
+                            <ItemsControl ItemsSource="{Binding Goals}" Margin="0,7,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Margin="0,0,0,4"><Run Text="• "/><Run Text="{Binding Description, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding Status, Mode=OneWay, Converter={x:Static local:GoalLabels.Converter}}"/></TextBlock>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <DockPanel Visibility="{Binding CanStart, Converter={StaticResource ShowWhenTrue}}">
+                                <Button DockPanel.Dock="Right" Content="Добавить цель" Click="Goal_Click" Margin="8,4,0,8"/>
+                                <TextBox Text="{Binding GoalText, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" AutomationProperties.Name="Новая цель"/>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Выбрать сессию" Style="{StaticResource Section}"/>
+                            <ComboBox ItemsSource="{Binding Available}" SelectedValuePath="Id" DisplayMemberPath="Label"
+                                      SelectedValue="{Binding Picked, Mode=TwoWay}" AutomationProperties.Name="Доступные сессии"/>
+                            <WrapPanel>
+                                <Button Content="Подключить" IsEnabled="{Binding CanUse}" Click="Select_Click"/>
+                                <Button Content="Назад" IsEnabled="{Binding CanBack}" Click="Back_Click"/>
+                                <Button Content="Далее" IsEnabled="{Binding CanNext}" Click="Next_Click"/>
+                                <Button Content="Обновить список" IsEnabled="{Binding CanUse}" Click="List_Click"/>
+                                <TextBlock Text="{Binding PageLabel}" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"/>
+                            </WrapPanel>
+                            <Expander Header="Новая сессия" Margin="0,10,0,0">
+                                <StackPanel Margin="0,7,0,0">
+                                    <TextBlock Text="Длительность в минутах"/>
+                                    <TextBox Text="{Binding Duration, UpdateSourceTrigger=PropertyChanged}" MaxLength="4" Width="95"
+                                             HorizontalAlignment="Left" AutomationProperties.Name="Длительность в минутах"/>
+                                    <TextBlock Text="Рабочий профиль"/>
+                                    <ComboBox ItemsSource="{Binding Profiles}" SelectedValuePath="Id" DisplayMemberPath="Name"
+                                              SelectedValue="{Binding PickedProfile, Mode=TwoWay}" AutomationProperties.Name="Рабочий профиль"/>
+                                    <TextBlock Text="Цели, по одной в строке" />
+                                    <TextBox Text="{Binding NewGoals, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="68"
+                                             TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Цели"/>
+                                    <Button Content="Создать сессию" Click="Create_Click" IsEnabled="{Binding CanCreate}"
+                                            HorizontalAlignment="Left" Style="{StaticResource Primary}"/>
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Компоненты и разрешения" Style="{StaticResource Section}"/>
+                            <TextBlock FontWeight="SemiBold">Активность Windows</TextBlock>
+                            <TextBlock Text="{Binding AgentStatus}" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock Text="{Binding ActivityConsent}" Foreground="{DynamicResource Muted}"/>
+                            <WrapPanel>
+                                <Button Content="Разрешить сбор активности" Click="AllowActivity_Click" IsEnabled="{Binding CanUse}"/>
+                                <Button Content="Отключить сбор активности" Click="DenyActivity_Click" IsEnabled="{Binding CanUse}"/>
+                            </WrapPanel>
+                            <TextBlock Text="Камера · обработка на этом компьютере" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                            <TextBlock Text="{Binding CameraStatus}" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock Text="{Binding CameraConsent}" Foreground="{DynamicResource Muted}"/>
+                            <WrapPanel>
+                                <Button Content="Разрешить камеру" Click="AllowCamera_Click" IsEnabled="{Binding CanUse}"/>
+                                <Button Content="Отключить камеру" Click="DenyCamera_Click" IsEnabled="{Binding CanUse}"/>
+                            </WrapPanel>
+                            <TextBlock Text="Аватар" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                            <TextBlock Text="{Binding AvatarStatus}" AutomationProperties.LiveSetting="Polite"/>
+                            <Button Content="Переподключить" Click="Retry_Click" IsEnabled="{Binding CanUse}" HorizontalAlignment="Left"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

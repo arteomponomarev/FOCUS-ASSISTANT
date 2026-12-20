@@ -1,4 +1,22 @@
 {
+  "SettingsGetAppearance": {
+    "responses": { "200": { "mode": "Light", "custom": null, "revision": 0 } }
+  },
+  "SettingsSetAppearance": {
+    "request": {
+      "mode": "Custom",
+      "custom": { "background": "#171421", "surface": "#211D31", "text": "#F0EDF7", "accent": "#CEBCFF" },
+      "revision": 0
+    },
+    "responses": {
+      "200": {
+        "mode": "Custom",
+        "custom": { "background": "#171421", "surface": "#211D31", "text": "#F0EDF7", "accent": "#CEBCFF" },
+        "revision": 1
+      },
+      "409": { "title": "Conflict", "status": 409, "detail": "Appearance was changed on another client. Reload before saving." }
+    }
+  },
   "AuthMe": {
     "responses": {
       "401": {
@@ -304,6 +322,7 @@
           "intensity": "Quiet",
           "avatarId": null
         },
+        "appearance": { "mode": "Light", "custom": null, "revision": 0 },
         "workProfilesPath": "/api/v1/settings/work-profiles",
         "sessionsPath": "/api/v1/sessions"
       }

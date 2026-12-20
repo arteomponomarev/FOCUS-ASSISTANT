@@ -17,8 +17,11 @@ namespace Focus.Avatar
         private const long Layered = 0x00080000L, PassThrough = 0x20, NoActivate = 0x08000000L;
         private const uint NoSize = 0x01, NoMove = 0x02, NoZOrder = 0x04, NoFocus = 0x10, FrameChanged = 0x20;
         private static readonly IntPtr Topmost = new IntPtr(-1);
+        private static readonly IntPtr NotTopmost = new IntPtr(-2);
         private IntPtr window;
         private bool wasHidden, initiallyPositioned;
+        private Point? restoredPosition;
+        private (int Width, int Height, uint Dpi, bool Topmost, Rect Work)? appliedLayout;
         private RecoveryHotkey hotkey;
         private Point dragStart;
         private Rect original;
@@ -57,22 +60,45 @@ namespace Focus.Avatar
             SetWindowPos(window, Topmost, 0, 0, 0, 0, NoMove | NoSize | NoFocus | FrameChanged);
         }
 
-        public void Position()
+        public void RestorePosition(int x, int y) => restoredPosition = new Point { X = x, Y = y };
+
+        public void Layout(int width, int height, bool alwaysOnTop)
         {
-            if (window == IntPtr.Zero || initiallyPositioned || !GetWindowRect(window, out var bounds))
+            if (window == IntPtr.Zero || dragging || !GetWindowRect(window, out var bounds) ||
+                !GetClientRect(window, out var client))
                 return;
-            var monitor = MonitorFromWindow(window, 2);
+            var monitor = !initiallyPositioned && restoredPosition is { } saved
+                ? MonitorFromPoint(saved, 2) : MonitorFromWindow(window, 2);
             var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
             if (!GetMonitorInfo(monitor, ref info))
                 return;
-            var x = Math.Max(info.Work.Left, info.Work.Right - (bounds.Right - bounds.Left) - 24);
-            var y = Math.Max(info.Work.Top, info.Work.Bottom - (bounds.Bottom - bounds.Top) - 24);
-            initiallyPositioned = SetWindowPos(window, IntPtr.Zero, x, y, 0, 0, NoSize | NoZOrder | NoFocus);
+            var dpi = GetDpiForWindow(window);
+            var requested = (width, height, dpi, alwaysOnTop, info.Work);
+            if (appliedLayout is { } previous && previous.Equals(requested) &&
+                bounds.Left >= info.Work.Left && bounds.Top >= info.Work.Top &&
+                bounds.Right <= info.Work.Right && bounds.Bottom <= info.Work.Bottom)
+                return;
+
+            var scale = Math.Max(96u, dpi) / 96d;
+            var outerWidth = Math.Min(info.Work.Right - info.Work.Left,
+                (int)Math.Round(width * scale) + bounds.Right - bounds.Left - client.Right);
+            var outerHeight = Math.Min(info.Work.Bottom - info.Work.Top,
+                (int)Math.Round(height * scale) + bounds.Bottom - bounds.Top - client.Bottom);
+            var origin = initiallyPositioned
+                ? new Point { X = bounds.Right - outerWidth, Y = bounds.Bottom - outerHeight }
+                : restoredPosition ?? new Point { X = info.Work.Right - outerWidth - 24, Y = info.Work.Bottom - outerHeight - 24 };
+            if (SetWindowPos(window, alwaysOnTop ? Topmost : NotTopmost,
+                    Clamp(origin.X, info.Work.Left, info.Work.Right - outerWidth),
+                    Clamp(origin.Y, info.Work.Top, info.Work.Bottom - outerHeight), outerWidth, outerHeight, NoFocus))
+            {
+                initiallyPositioned = true;
+                appliedLayout = requested;
+            }
         }
 
         public void SetMode(bool shown, bool interactive)
         {
-            if (window == IntPtr.Zero || !CanRecover)
+            if (window == IntPtr.Zero)
                 return;
 
             var current = GetWindowLongPtr(window, ExStyle).ToInt64();
@@ -110,7 +136,18 @@ namespace Focus.Avatar
             SetWindowPos(window, IntPtr.Zero, x, y, 0, 0, NoSize | NoZOrder | NoFocus);
         }
 
-        public void EndDrag() => dragging = false;
+        public bool EndDrag(out int x, out int y)
+        {
+            x = y = 0;
+            if (!dragging)
+                return false;
+            dragging = false;
+            if (!GetWindowRect(window, out var bounds))
+                return false;
+            x = bounds.Left;
+            y = bounds.Top;
+            return true;
+        }
 
         private static int Clamp(int value, int minimum, int maximum) => Math.Max(minimum, Math.Min(maximum, value));
 
@@ -141,6 +178,7 @@ namespace Focus.Avatar
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int command);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
         [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr hwnd, out Rect rect);
+        [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr hwnd);
         [DllImport("user32.dll")] private static extern bool GetCursorPos(out Point point);
         [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
         [DllImport("user32.dll")] private static extern IntPtr MonitorFromPoint(Point point, uint flags);
@@ -254,11 +292,12 @@ namespace Focus.Avatar
         public bool ConsumeToggle() => false;
         public static bool AllowsAnimations() => true;
         public void Initialize() { }
-        public void Position() { }
+        public void RestorePosition(int x, int y) { }
+        public void Layout(int width, int height, bool alwaysOnTop) { }
         public void SetMode(bool shown, bool interactive) { }
         public void BeginDrag() { }
         public void Drag() { }
-        public void EndDrag() { }
+        public bool EndDrag(out int x, out int y) { x = y = 0; return false; }
         public void Dispose() { }
 #endif
     }

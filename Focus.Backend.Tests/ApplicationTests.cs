@@ -326,6 +326,24 @@ public sealed class ApplicationTests
             account is not null && account.PasswordHash == Hash(account.User, password);
     }
 
+    [Fact]
+    public async Task AppearanceValidatesCustomColorsAndRequiresTheCurrentRevision()
+    {
+        var settings = new SettingsService(new SettingsStore());
+        var dark = new AppearanceSettings(ThemeMode.Dark, null, 0);
+        Assert.Equal(AppearanceSettings.Default, await settings.GetAppearanceAsync(Owner, default));
+        Assert.Equal(dark with { Revision = 1 }, await settings.SetAppearanceAsync(Owner, dark, default));
+        await FailureAsync(Failure.Conflict, () => settings.SetAppearanceAsync(Owner, dark, default));
+        var custom = new AppearanceSettings(ThemeMode.Custom, dark.Palette(), 1);
+        await FailureAsync(Failure.Invalid, () => settings.SetAppearanceAsync(Owner, custom with { Custom = null }, default));
+        await FailureAsync(Failure.Invalid, () => settings.SetAppearanceAsync(Owner, custom with { Mode = ThemeMode.Dark }, default));
+        await FailureAsync(Failure.Invalid, () => settings.SetAppearanceAsync(Owner,
+            custom with { Custom = custom.Custom! with { Accent = "#FF00FF" } }, default));
+        var saved = await settings.SetAppearanceAsync(Owner, custom with { Custom = custom.Custom! with { Accent = "#cebcff" } }, default);
+        Assert.Equal(custom with { Revision = 2 }, saved);
+        Assert.Equal(saved, await settings.GetAppearanceAsync(Owner, default));
+    }
+
     private sealed class SettingsStore : ISettingsStore
     {
         private UserPreferences? _preferences;

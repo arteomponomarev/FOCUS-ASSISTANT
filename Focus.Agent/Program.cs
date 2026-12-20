@@ -1,7 +1,4 @@
 using System.Net;
-using Focus.Agent.Collectors;
-using Focus.Agent.Hooks;
-using Focus.Agent.Services;
 using Focus.Agent.Sync;
 
 namespace Focus.Agent;
@@ -211,9 +208,9 @@ internal static class Program
         using var scope = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var sources = new List<Task>();
         if (collect)
-            sources.Add(CollectAsync(origin, account, session, api, scope.Token));
+            sources.Add(AgentRuntime.CollectAsync(origin, account, session, api, Console.WriteLine, scope.Token));
         if (camera is not null)
-            sources.Add(CollectCameraAsync(origin, account, session, api, camera, scope.Token));
+            sources.Add(AgentRuntime.CollectCameraAsync(origin, account, session, api, camera, Console.WriteLine, scope.Token));
         try
         {
             while (sources.Count > 0)
@@ -228,33 +225,6 @@ internal static class Program
             scope.Cancel();
             await Task.WhenAll(sources);
         }
-    }
-
-    private static async Task CollectCameraAsync(Uri origin, Guid account, Guid session, AgentApi api,
-        CameraOptions options, CancellationToken ct)
-    {
-        using var queue = ActivityQueue.ForWindowsAccount(origin, account, camera: true);
-        using var camera = new CameraSource(options, TimeProvider.System, Console.WriteLine);
-        api.CameraStatus = () => camera.Status;
-        try
-        {
-            await new SessionAgent(session, api, camera, queue, TimeProvider.System, Console.WriteLine, camera: true).RunAsync(ct);
-        }
-        finally
-        {
-            api.CameraStatus = null;
-        }
-    }
-
-    private static async Task CollectAsync(Uri origin, Guid account, Guid session, AgentApi api, CancellationToken ct)
-    {
-        using var queue = ActivityQueue.ForWindowsAccount(origin, account);
-        using var hooks = new GlobalInputHook();
-        using var counts = new InputActivityCollector(hooks);
-        var source = new TelemetryService(new ActiveWindowCollector(), new IdleTimeCollector(), counts,
-            new WindowSwitchTracker(), TimeProvider.System);
-        Console.WriteLine("event=agent_connected collection=awaiting_session_and_consent");
-        await new SessionAgent(session, api, source, queue, TimeProvider.System, Console.WriteLine).RunAsync(ct);
     }
 
     private static string ReadPassword()

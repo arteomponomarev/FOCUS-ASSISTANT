@@ -7,6 +7,7 @@
 !Focus.Application/**
 !Focus.Domain/
 !Focus.Domain/**
+!Focus.Avatar/Assets/Runtime/Appearance/ThemeColors.cs
 !Focus.Engine/
 !Focus.Engine/**
 !Focus.Infrastructure/

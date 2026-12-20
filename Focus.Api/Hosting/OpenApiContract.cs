@@ -166,6 +166,8 @@ internal static class OpenApiContract
         ["SettingsSetPomodoro"] = "Replace the authenticated account's Pomodoro preferences.",
         ["SettingsGetAvatar"] = "Read persisted avatar preferences or the defaults.",
         ["SettingsSetAvatar"] = "Replace the authenticated account's avatar preferences.",
+        ["SettingsGetAppearance"] = "Read the account theme and its revision.",
+        ["SettingsSetAppearance"] = "Replace the account theme using its latest revision.",
         ["SettingsGetProfiles"] = "Page through the account's work profiles and process rules.",
         ["SettingsGetProfile"] = "Read one owned work profile and its process rules.",
         ["SettingsCreateProfile"] = "Create a work profile and optional process rules.",

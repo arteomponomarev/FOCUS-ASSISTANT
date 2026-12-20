@@ -12,6 +12,7 @@ namespace Focus.Avatar.Protocol
         public const string Start = "start";
         public const string Pause = "pause";
         public const string Resume = "resume";
+        public const string OpenDesktop = "open-desktop";
         private const int MaximumFrame = 8192;
 
         public static string PipeName(Guid session) => $"focus-assistant.avatar.v1.{session:N}";
@@ -78,6 +79,11 @@ namespace Focus.Avatar.Protocol
         public double activeSeconds;
         public double plannedSeconds;
         public string cameraState = "";
+        public string themeBackground = "";
+        public string themeSurface = "";
+        public string themeText = "";
+        public string themeAccent = "";
+        public int showRequest;
 
         public bool IsValid(Guid session) =>
             version == AvatarProtocol.Version && Guid.TryParse(sessionId, out var received) && received == session &&
@@ -90,6 +96,10 @@ namespace Focus.Avatar.Protocol
             visibility is "AlwaysVisible" or "OnlyWhenNeeded" or "NotificationsOnly" or "Hidden" &&
             intensity is "Quiet" or "Balanced" or "Active" &&
             cameraState is "" or "Disabled" or "Waiting" or "Starting" or "Processing" or "Unavailable" &&
+            (string.IsNullOrEmpty(themeBackground) && string.IsNullOrEmpty(themeSurface) &&
+             string.IsNullOrEmpty(themeText) && string.IsNullOrEmpty(themeAccent) ||
+             Focus.Appearance.ThemeColors.IsReadable(themeBackground, themeSurface, themeText, themeAccent)) &&
+            showRequest >= 0 &&
             (!hasTiming || (result == "ok" && activeSeconds >= 0 && activeSeconds < TimeSpan.MaxValue.TotalSeconds &&
                             plannedSeconds > 0 && plannedSeconds < TimeSpan.MaxValue.TotalSeconds)) &&
             (result == "ok" ? status.Length > 0 : status == "" && goal.Length == 0);

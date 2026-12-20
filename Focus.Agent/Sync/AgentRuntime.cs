@@ -1,0 +1,46 @@
+using Focus.Agent.Collectors;
+using Focus.Agent.Hooks;
+using Focus.Agent.Services;
+
+namespace Focus.Agent.Sync;
+
+internal static class AgentRuntime
+{
+    internal static async Task CollectAsync(Uri origin, Guid account, Guid session, IAgentEndpoint api,
+        Action<string> log, CancellationToken ct, Func<bool>? mayFlush = null)
+    {
+        using var capture = OpenCaptureLease("activity");
+        using var queue = ActivityQueue.ForWindowsAccount(origin, account);
+        using var hooks = new GlobalInputHook();
+        using var counts = new InputActivityCollector(hooks);
+        var source = new TelemetryService(new ActiveWindowCollector(), new IdleTimeCollector(), counts,
+            new WindowSwitchTracker(), TimeProvider.System);
+        log("event=agent_connected collection=awaiting_session_and_consent");
+        await new SessionAgent(session, api, source, queue, TimeProvider.System, log, mayFlush: mayFlush).RunAsync(ct);
+    }
+
+    internal static async Task CollectCameraAsync(Uri origin, Guid account, Guid session, AgentApi api,
+        CameraOptions options, Action<string> log, CancellationToken ct, Func<bool>? mayFlush = null)
+    {
+        using var capture = OpenCaptureLease("camera");
+        using var queue = ActivityQueue.ForWindowsAccount(origin, account, camera: true);
+        using var camera = new CameraSource(options, TimeProvider.System, log);
+        api.CameraStatus = () => camera.Status;
+        try
+        {
+            await new SessionAgent(session, api, camera, queue, TimeProvider.System, log, camera: true, mayFlush: mayFlush).RunAsync(ct);
+        }
+        finally
+        {
+            api.CameraStatus = null;
+        }
+    }
+
+    private static FileStream OpenCaptureLease(string source)
+    {
+        var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FocusAssistant");
+        Directory.CreateDirectory(directory);
+        return new FileStream(Path.Combine(directory, source + ".capture.lock"), FileMode.OpenOrCreate,
+            FileAccess.ReadWrite, FileShare.None);
+    }
+}

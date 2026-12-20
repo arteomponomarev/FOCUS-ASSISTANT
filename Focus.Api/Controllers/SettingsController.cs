@@ -39,6 +39,20 @@ public sealed class SettingsController(SettingsService settings, AvatarPreferenc
     public Task<AvatarSettings> SetAvatar(AvatarSettings request, CancellationToken ct) =>
         avatarCache.WriteAsync(User.UserId(), request, settings, ct);
 
+    [HttpGet("appearance")]
+    [ProducesResponseType<AppearanceSettings>(200)]
+    public Task<AppearanceSettings> GetAppearance(CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "private, no-store";
+        return settings.GetAppearanceAsync(User.UserId(), ct);
+    }
+
+    [HttpPut("appearance")]
+    [ProducesResponseType<AppearanceSettings>(200)]
+    [ProducesResponseType<ProblemDetails>(409)]
+    public Task<AppearanceSettings> SetAppearance(AppearanceSettings request, CancellationToken ct) =>
+        settings.SetAppearanceAsync(User.UserId(), request, ct);
+
     [HttpGet("work-profiles")]
     [ProducesResponseType<Page<WorkProfileResponse>>(200)]
     public async Task<Page<WorkProfileResponse>> GetProfiles([FromQuery] PagingQuery query, CancellationToken ct)

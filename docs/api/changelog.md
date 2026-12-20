@@ -1,5 +1,11 @@
 # Backend API changelog
 
+## Account appearance
+
+- Added authenticated appearance reads and revision-checked replacement.
+- Added palette validation and appearance to the private account export.
+- Added a backward-compatible settings migration and regenerated all 44 OpenAPI operations.
+
 ## Diploma contract evidence
 
 - Embedded operation, parameter, model and field descriptions across all 42 routes.

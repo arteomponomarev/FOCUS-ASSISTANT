@@ -21,14 +21,18 @@ namespace Focus.Avatar
             using var pipe = new NamedPipeClientStream(".", AvatarProtocol.PipeName(session), PipeDirection.InOut,
                 PipeOptions.Asynchronous, TokenImpersonationLevel.Anonymous);
             await pipe.ConnectAsync(650, deadline.Token).ConfigureAwait(false);
-            VerifyLocalOwner(pipe.SafePipeHandle);
+            var serverPid = VerifyLocalOwner(pipe.SafePipeHandle);
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
+            if (verb == AvatarProtocol.OpenDesktop)
+                AllowSetForegroundWindow(serverPid);
+#endif
             await AvatarProtocol.WriteAsync(pipe, Encoding.ASCII.GetBytes(verb), deadline.Token).ConfigureAwait(false);
             var reply = await AvatarProtocol.ReadAsync(pipe, deadline.Token).ConfigureAwait(false);
             await pipe.WriteAsync(new byte[] { 1 }, 0, 1, deadline.Token).ConfigureAwait(false);
             return new UTF8Encoding(false, true).GetString(reply);
         }
 
-        private static void VerifyLocalOwner(SafePipeHandle pipe)
+        private static uint VerifyLocalOwner(SafePipeHandle pipe)
         {
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
             if (!GetNamedPipeServerProcessId(pipe, out var pid))
@@ -63,6 +67,7 @@ namespace Focus.Avatar
                     }
                 }
             }
+            return pid;
 #else
             throw new PlatformNotSupportedException("Avatar IPC is available on Windows.");
 #endif
@@ -86,6 +91,9 @@ namespace Focus.Avatar
 
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint pid);
+
+        [DllImport("user32.dll")]
+        private static extern bool AllowSetForegroundWindow(uint processId);
 
         [DllImport("kernel32.dll")]
         private static extern uint GetCurrentProcessId();

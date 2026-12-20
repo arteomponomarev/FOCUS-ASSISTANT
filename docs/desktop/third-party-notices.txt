@@ -1,0 +1,28 @@
+Focus Assistant Windows package third-party notices
+
+.NET 10 Windows Desktop and Core runtimes (Microsoft)
+The runtime packages supply the accompanying license and third-party notices.
+https://dotnet.microsoft.com/platform/terms
+
+Python 3.13.13 (Python Software Foundation and contributors)
+See Vision/Python/LICENSE.txt. The Python ZIP is the official x64 embeddable distribution.
+https://www.python.org/downloads/release/python-31313/
+
+NumPy 2.2.6 and OpenCV-Python 4.12.0.88
+The Windows wheels retain their dist-info directories with license and third-party files
+under Vision/Python/Lib/site-packages. OpenCV retains its bundled third-party notices.
+https://pypi.org/project/numpy/2.2.6/
+https://pypi.org/project/opencv-python/4.12.0.88/
+
+YuNet face detector (MIT)
+See Vision/models/YuNet-LICENSE.txt. Source and digest are in Vision/model.json.
+
+Microsoft Visual C++ Runtime
+App-local files must come from the x64 redistributable folder of a licensed Visual Studio
+installation. Refer to the Microsoft Visual Studio redistribution terms.
+https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files
+
+Unity Player and third-party components
+The companion is a Windows Player built with Unity 6000.6.2f1. Publishing requires
+a valid Unity license and compliance with its distribution terms.
+https://unity.com/legal/editor-terms-of-service

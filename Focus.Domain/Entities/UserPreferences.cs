@@ -34,10 +34,31 @@ public sealed class UserPreferences
     public AvatarVisibility Visibility { get; private set; }
     public NotificationIntensity Intensity { get; private set; }
     public string? AvatarId { get; private set; }
+    public ThemeMode ThemeMode { get; private set; }
+    public int ThemeRevision { get; private set; }
+    public string? ThemeBackground { get; private set; }
+    public string? ThemeSurface { get; private set; }
+    public string? ThemeText { get; private set; }
+    public string? ThemeAccent { get; private set; }
 
     public PomodoroSettings GetPomodoro() => new(FocusMinutes, ShortBreakMinutes, LongBreakMinutes, IntervalsBeforeLongBreak);
 
     public AvatarSettings GetAvatar() => new(Visibility, Intensity, AvatarId);
+
+    public AppearanceSettings GetAppearance() => new(ThemeMode,
+        ThemeBackground is { } background && ThemeSurface is { } surface && ThemeText is { } text && ThemeAccent is { } accent
+            ? new CustomTheme(background, surface, text, accent) : null, ThemeRevision);
+
+    public AppearanceSettings SetAppearance(ThemeMode mode, CustomTheme? custom)
+    {
+        ThemeMode = mode;
+        ThemeBackground = custom?.Background;
+        ThemeSurface = custom?.Surface;
+        ThemeText = custom?.Text;
+        ThemeAccent = custom?.Accent;
+        ThemeRevision++;
+        return GetAppearance();
+    }
 
     public void SetPomodoro(PomodoroSettings value)
     {

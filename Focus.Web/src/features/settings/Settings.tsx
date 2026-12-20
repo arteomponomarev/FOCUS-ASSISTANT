@@ -2,6 +2,7 @@ import { NavLink, useParams } from 'react-router-dom'
 import { Empty } from '../../ui/feedback'
 import { PageTitle } from '../../ui/primitives'
 import { Account } from './Account'
+import Appearance from './Appearance'
 import { Assistant, Pomodoro } from './Preferences'
 import { Privacy } from './Privacy'
 import { WorkProfiles } from './WorkProfiles'
@@ -12,6 +13,7 @@ const sections = [
   { path: 'pomodoro', title: 'Pomodoro', Component: Pomodoro },
   { path: 'privacy', title: 'Privacy', Component: Privacy },
   { path: 'assistant', title: 'Assistant', Component: Assistant },
+  { path: 'appearance', title: 'Appearance', Component: Appearance },
 ]
 
 export default function Settings() {

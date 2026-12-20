@@ -1,0 +1,437 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Text.Json;
+using Focus.Agent.Sync;
+using Focus.Desktop.Services;
+using Focus.Domain.Entities;
+using Focus.Domain.Enums;
+
+namespace Focus.Desktop.ViewModels;
+
+internal sealed record SessionChoice(Guid Id, string Label);
+internal sealed record ProfileChoice(Guid? Id, string Name);
+
+internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile file) : INotifyPropertyChanged
+{
+    private readonly CancellationTokenSource _lifetime = new();
+    private Task? _current;
+    private Task _refresh = Task.CompletedTask;
+    private bool _shutdown;
+    private bool _creationUnconfirmed;
+    private int _page = 1;
+    private long _total;
+    private string _connection = "Готов к подключению";
+    private DesktopSettings _configured = new();
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    public DesktopSettings Settings => workspace.Settings;
+    public bool Busy { get; private set; }
+    public bool SignedIn => workspace.Account is not null;
+    public bool CanUse => SignedIn && !Busy;
+    public bool IsSignedOut => !SignedIn;
+    public bool CanSignIn => IsSignedOut && !Busy;
+    public bool CanOpenSettings => !Busy;
+    public bool CanEditAppearance => CanUse && workspace.AppearanceAvailable;
+    public AppearanceSettings Appearance => workspace.Appearance;
+    public bool CanCreate => CanUse && !_creationUnconfirmed;
+    public string AccountName => workspace.Account?.DisplayName ?? "";
+    public string AccountEmail => workspace.Account?.Email ?? "";
+    public string Mode => Settings.ApiOrigin == DesktopSettings.Cloud ? "Render" :
+        Uri.TryCreate(Settings.ApiOrigin, UriKind.Absolute, out var uri) && uri.IsLoopback ? "Локальный сервер" : "Свой сервер";
+    public string ConnectionStatus => _connection;
+    public string Message { get; private set; } = "";
+
+    public SessionChoice[] Available { get; private set; } = [];
+    public ProfileChoice[] Profiles { get; private set; } = [new(null, "Без профиля")];
+    public Guid? Picked { get; set; }
+    public Guid? PickedProfile { get; set; }
+    public string Duration { get; set; } = "25";
+    public string NewGoals { get; set; } = "";
+    public string GoalText { get; set; } = "";
+    public string PageLabel => _total == 0 ? "0 сессий" : $"Страница {_page} · всего {_total}";
+    public bool CanBack => CanUse && _page > 1;
+    public bool CanNext => CanUse && _page * 25L < _total;
+    public FocusSessionInfo? Session => workspace.Session;
+    public string SessionLabel => Session is null ? "Выберите или создайте сессию" : Name(Session.Status);
+    public string SessionTime => Session is null ? "—" :
+        $"{FormatDuration(Session.ActiveSeconds)} / {FormatDuration(Session.PlannedDurationSeconds)}";
+    public Goal[] Goals => Session?.Goals ?? [];
+    public bool CanStart => CanUse && Session?.Status == SessionStatus.Planned;
+    public bool CanPause => CanUse && Session?.Status == SessionStatus.Active;
+    public bool CanResume => CanUse && Session?.Status == SessionStatus.Paused;
+    public bool CanComplete => CanUse && Session?.Status is SessionStatus.Active or SessionStatus.Paused;
+    public bool CanShowAvatar => CanUse && Visibility != AvatarVisibility.Hidden &&
+        Session?.Status is SessionStatus.Planned or SessionStatus.Active or SessionStatus.Paused;
+    public string FocusLabel => workspace.Focus is { SessionStatus: SessionStatus.Active, LatestEstimate: { } latest }
+        && DateTimeOffset.UtcNow - latest.EndedAt <= TimeSpan.FromSeconds(45)
+        ? latest.EstimatedState switch
+        {
+            FocusStateType.Focused => "Сосредоточенная работа",
+            FocusStateType.Distracted => "Отвлечение",
+            FocusStateType.Idle => "Бездействие",
+            FocusStateType.Break => "Перерыв",
+            FocusStateType.Absent => "Нет признаков присутствия",
+            _ => "Нейтральное состояние"
+        } : "Ожидает данных";
+
+    public string AgentStatus => workspace.Components.Agent.Status;
+    public string CameraStatus => workspace.Components.Vision.Status;
+    public string AvatarStatus => workspace.Components.Avatar.Status;
+    public string ActivityConsent => DescribeConsent(workspace.Privacy.TelemetryEnabled, workspace.ActivityApproved);
+    public string CameraConsent => DescribeConsent(workspace.Privacy.CameraEnabled, workspace.CameraApproved);
+    public bool MayCapture => workspace.ActivityApproved || workspace.CameraApproved;
+    public string BackgroundStatus => MayCapture
+        ? "При активной сессии разрешён сбор в фоне." : "Сбор метрик на этом компьютере выключен.";
+    public AvatarVisibility Visibility => workspace.AvatarPreferences.Visibility;
+    public NotificationIntensity Intensity => workspace.AvatarPreferences.Intensity;
+    internal void OnOpenFromAvatar(Action open) => workspace.Components.OpenDesktop = open;
+
+    internal Task InitializeAsync() => ExecuteAsync(async ct =>
+    {
+        _configured = file.Read();
+        workspace.Settings = _configured;
+        if (_configured.RememberLogin)
+        {
+            ShowConnecting();
+            if (await workspace.OpenAsync(null, null, ct))
+                await PopulateAsync(ct);
+            else
+                _connection = "Готов к подключению";
+        }
+    });
+
+    internal Task SignInAsync(string email, string password, DesktopSettings settings) => ExecuteAsync(async ct =>
+    {
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(password))
+            throw new ArgumentException("Введите электронную почту и пароль.");
+        workspace.Settings = settings;
+        ShowConnecting();
+        await workspace.OpenAsync(email.Trim(), password, ct);
+        SaveSettings(settings);
+        await PopulateAsync(ct);
+    });
+
+    internal Task SignOutAsync() => ExecuteAsync(async _ =>
+    {
+        try { await workspace.CloseAsync(revoke: true); }
+        finally { ResetPresentation(); }
+    });
+
+    internal Task PollAsync()
+    {
+        if (_shutdown || Busy || !SignedIn || !_refresh.IsCompleted)
+            return Task.CompletedTask;
+        _refresh = PollCoreAsync();
+        return _refresh;
+    }
+
+    private async Task PollCoreAsync()
+    {
+        var account = workspace.Account;
+        var previousGoals = Goals;
+        var before = PollProperties();
+        try { await RunAsync(workspace.RefreshAsync, _lifetime.Token, background: true); }
+        finally
+        {
+            if (account != workspace.Account)
+                Notify();
+            else
+            {
+                foreach (var (name, value) in PollProperties())
+                    if (!Equals(value, before[name]))
+                        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+                if (!previousGoals.SequenceEqual(Goals))
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Goals)));
+            }
+        }
+    }
+
+    private Dictionary<string, object?> PollProperties() => new()
+    {
+        [nameof(SessionLabel)] = SessionLabel, [nameof(SessionTime)] = SessionTime,
+        [nameof(CanStart)] = CanStart, [nameof(CanPause)] = CanPause, [nameof(CanResume)] = CanResume,
+        [nameof(CanComplete)] = CanComplete, [nameof(CanShowAvatar)] = CanShowAvatar,
+        [nameof(AgentStatus)] = AgentStatus, [nameof(CameraStatus)] = CameraStatus, [nameof(AvatarStatus)] = AvatarStatus,
+        [nameof(FocusLabel)] = FocusLabel, [nameof(ActivityConsent)] = ActivityConsent, [nameof(CameraConsent)] = CameraConsent,
+        [nameof(BackgroundStatus)] = BackgroundStatus, [nameof(ConnectionStatus)] = ConnectionStatus, [nameof(Message)] = Message,
+        [nameof(CanEditAppearance)] = CanEditAppearance, [nameof(Appearance)] = Appearance
+    };
+
+    internal Task RefreshAsync(int page) => ExecuteAsync(async ct =>
+    {
+        await ListAsync(page, ct);
+        await workspace.RefreshAsync(ct);
+    });
+
+    internal Task LoadPageAsync(int direction) => RefreshAsync(Math.Max(1, _page + direction));
+    internal Task SelectAsync() => ExecuteAsync(ct =>
+        Picked is { } id ? workspace.SelectAsync(id, ct) : throw new ArgumentException("Выберите сессию из списка."));
+
+    internal Task CreateAsync() => ExecuteAsync(async ct =>
+    {
+        if (!CanCreateWhileBusy())
+            throw new ArgumentException("Обновите список и проверьте, сохранилась ли предыдущая сессия.");
+        if (!int.TryParse(Duration, NumberStyles.None, CultureInfo.InvariantCulture, out var minutes) || minutes is < 1 or > 1440)
+            throw new ArgumentException("Продолжительность должна быть от 1 до 1440 минут.");
+        var goals = NewGoals.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (goals.Length > 100 || goals.Any(goal => goal.Length > 500))
+            throw new ArgumentException("Укажите до 100 целей. Длина каждой цели — до 500 символов.");
+        try
+        {
+            await workspace.CreateAsync(minutes * 60, PickedProfile, goals, ct);
+        }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException ||
+            error is RemoteFailure { IsTransient: true })
+        {
+            _creationUnconfirmed = true;
+            throw new InvalidOperationException("Сервер не подтвердил создание. Обновите список перед повторной попыткой.", error);
+        }
+
+        NewGoals = "";
+        await ListAsync(1, ct);
+        Picked = Session?.Id;
+    });
+
+    private bool CanCreateWhileBusy() => SignedIn && !_creationUnconfirmed;
+
+    internal Task AddGoalAsync() => ExecuteAsync(async ct =>
+    {
+        if (string.IsNullOrWhiteSpace(GoalText) || GoalText.Length > 500)
+            throw new ArgumentException("Введите цель длиной до 500 символов.");
+        await workspace.AddGoalAsync(GoalText.Trim(), ct);
+        GoalText = "";
+    });
+
+    internal Task TransitionAsync(string action) => ExecuteAsync(ct => workspace.TransitionAsync(action, ct));
+
+    internal Task CompleteAsync(Completion completion) => ExecuteAsync(async ct =>
+    {
+        await workspace.CompleteAsync(completion, ct);
+        await ListAsync(_page, ct);
+    });
+
+    internal Task ConsentAsync(bool camera, bool enabled) =>
+        ExecuteAsync(ct => workspace.ApplyConsentAsync(camera, enabled, ct));
+
+    internal Task UpdateAvatarAsync(AvatarVisibility visibility, NotificationIntensity intensity) =>
+        ExecuteAsync(ct => workspace.ApplyAvatarAsync(visibility, intensity, ct));
+
+    internal Task UpdateAppearanceAsync(AppearanceSettings appearance) =>
+        ExecuteAsync(ct => workspace.ApplyAppearanceAsync(appearance, ct));
+
+    internal Task ShowAvatarAsync() => ExecuteAsync(async _ =>
+    {
+        if (Visibility == AvatarVisibility.Hidden ||
+            Session?.Status is not (SessionStatus.Planned or SessionStatus.Active or SessionStatus.Paused))
+            return;
+        if (!Settings.ShowAvatar)
+        {
+            var input = Settings with { ShowAvatar = true };
+            SaveSettings(input);
+            workspace.Settings = input;
+        }
+        await workspace.Components.RequestAvatarAsync();
+        await workspace.ReconcileAsync();
+    });
+
+    internal Task ApplySettingsAsync(DesktopSettings input) => ExecuteAsync(async ct =>
+    {
+        _ = input.Api;
+        _ = input.Dashboard;
+        if (SignedIn && input.Api != _configured.Api)
+            throw new ArgumentException("Для смены сервера сначала выйдите из аккаунта.");
+
+        var componentsChanged = input.AvatarFolder != Settings.AvatarFolder ||
+            input.VisionFolder != Settings.VisionFolder || input.PythonPath != Settings.PythonPath ||
+            input.CameraIndex != Settings.CameraIndex || input.DashboardOrigin != Settings.DashboardOrigin;
+        SaveSettings(input);
+        workspace.Settings = input;
+        if (componentsChanged)
+            await workspace.RetryComponentsAsync();
+        else
+            await workspace.ReconcileAsync();
+
+        if (!SignedIn)
+        {
+            ShowConnecting();
+            using var api = DesktopApi.Connect(input.Api);
+            await api.WaitForReadyAsync(ct);
+            _connection = "Сервер готов";
+        }
+        Message = "Настройки сохранены.";
+    });
+
+    internal Task RetryAsync() => ExecuteAsync(async ct =>
+    {
+        await workspace.RefreshAsync(ct);
+        await workspace.RetryComponentsAsync();
+    });
+
+    internal async Task CloseAsync()
+    {
+        _shutdown = true;
+        await _lifetime.CancelAsync();
+        if (_current is { } pending)
+            await pending;
+        await _refresh;
+        try { await workspace.CloseAsync(revoke: !Settings.RememberLogin); }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException or RemoteFailure)
+        {
+            Trace.TraceWarning("Logout at shutdown was not confirmed: {0}", error.GetType().Name);
+        }
+        _lifetime.Dispose();
+    }
+
+    private async Task PopulateAsync(CancellationToken ct)
+    {
+        await ListAsync(1, ct);
+        var profiles = await workspace.Api.ProfilesAsync(ct);
+        Profiles = [new(null, "Без профиля"), .. profiles.Items.Select(profile => new ProfileChoice(profile.Id, profile.Name))];
+    }
+
+    private async Task ListAsync(int page, CancellationToken ct)
+    {
+        var result = await workspace.Api.SessionsAsync(page, ct);
+        Available = result.Items.Select(x => new SessionChoice(x.Id,
+            $"{x.CreatedAt.ToLocalTime():dd.MM HH:mm}  ·  {Name(x.Status)}  ·  {x.Goals.FirstOrDefault()?.Description ?? "Без цели"}")).ToArray();
+        _page = page;
+        _total = result.TotalCount;
+        _creationUnconfirmed = false;
+    }
+
+    private void SaveSettings(DesktopSettings value)
+    {
+        file.Write(value);
+        _configured = value;
+    }
+
+    private Task ExecuteAsync(Func<CancellationToken, Task> action)
+    {
+        if (_shutdown || Busy)
+            return Task.CompletedTask;
+        Busy = true;
+        Notify();
+        _current = RunActionAsync(action, SignedIn);
+        return _current;
+    }
+
+    private async Task RunActionAsync(Func<CancellationToken, Task> action, bool wasSignedIn)
+    {
+        try
+        {
+            // A read can be rotating the account's refresh token. Let it finish before writing.
+            await _refresh;
+            if (!_shutdown && (!wasSignedIn || SignedIn))
+                await RunAsync(action, _lifetime.Token, background: false);
+        }
+        finally
+        {
+            Busy = false;
+            Notify();
+        }
+    }
+
+    private async Task RunAsync(Func<CancellationToken, Task> action, CancellationToken ct, bool background)
+    {
+        try
+        {
+            if (!background)
+                Message = "";
+            await action(ct);
+            if (SignedIn)
+                _connection = "Подключён";
+            if (workspace.Connection?.StorageFailed == true)
+                Message = "Windows не смогла прочитать или сохранить вход. Проверьте доступ к профилю.";
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception error)
+        {
+            if (_shutdown)
+                return;
+            if (DesktopApi.IsUnauthorized(error) && SignedIn)
+            {
+                await workspace.CloseAsync(revoke: false, expired: true);
+                ResetPresentation();
+                Message = "Срок входа истёк. Войдите снова.";
+            }
+            else
+            {
+                if (error is HttpRequestException or OperationCanceledException or TimeoutException ||
+                    error is RemoteFailure { IsTransient: true, Status: not HttpStatusCode.TooManyRequests })
+                    _connection = "Нет связи с сервером";
+                else if (error is RemoteFailure)
+                    _connection = "Сервер ответил";
+                if (error is RemoteFailure { Status: HttpStatusCode.Conflict } && SignedIn)
+                {
+                    try { await workspace.RefreshAsync(ct); }
+                    catch (Exception refreshError) { Trace.TraceWarning("Session refresh: {0}", refreshError.GetType().Name); }
+                }
+                Message = Mode == "Локальный сервер" && error is HttpRequestException or OperationCanceledException
+                    ? $"Локальный API недоступен по адресу {Settings.ApiOrigin}. Запустите API или выберите Render в настройках."
+                    : Explain(error);
+            }
+            Trace.TraceWarning("Desktop action failed: {0}", error.GetType().Name);
+        }
+    }
+
+    private void ResetPresentation()
+    {
+        Available = [];
+        Profiles = [new(null, "Без профиля")];
+        Picked = null;
+        PickedProfile = null;
+        NewGoals = "";
+        GoalText = "";
+        _page = 1;
+        _total = 0;
+        _creationUnconfirmed = false;
+        _connection = "Вход не выполнен";
+    }
+
+    private void Notify() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
+
+    private void ShowConnecting()
+    {
+        _connection = Mode == "Render" ? "Ожидает готовности Render · до 75 секунд" : "Проверяет доступность API";
+        Notify();
+    }
+
+    private static string Explain(Exception error) => error switch
+    {
+        RemoteFailure { Status: HttpStatusCode.Unauthorized } => "Проверьте электронную почту и пароль.",
+        RemoteFailure { Status: HttpStatusCode.TooManyRequests } => "Сервер ограничил частоту запросов. Повторите позже.",
+        RemoteFailure { Status: HttpStatusCode.Conflict } => "Состояние сессии изменилось. Проверьте обновлённые данные.",
+        RemoteFailure { Status: HttpStatusCode.NotFound } => "Сессия или профиль больше недоступны.",
+        RemoteFailure { Status: HttpStatusCode.Forbidden } => "Сервер отклонил действие. Проверьте разрешения.",
+        TimeoutException => "API не подтвердил готовность за 75 секунд. Попробуйте снова.",
+        RemoteFailure { IsTransient: true } or HttpRequestException or OperationCanceledException =>
+            "Сервер недоступен. Проверьте подключение и адрес.",
+        RemoteFailure => "Сервер отклонил запрос. Проверьте поля и состояние сессии.",
+        VisionSetupException => error.Message,
+        ArgumentException => error.Message,
+        InvalidOperationException { InnerException: not null } => error.Message,
+        JsonException => "Не удалось прочитать данные. Проверьте адрес и версию сервера.",
+        IOException or UnauthorizedAccessException => "Не удалось прочитать или записать локальные настройки.",
+        _ => "Операция завершилась ошибкой. Повторите после проверки настроек."
+    };
+
+    private static string DescribeConsent(bool enabled, bool approved) => approved ? "Разрешён сбор на этом ПК" :
+        enabled ? "Разрешено в аккаунте · ждёт подтверждения на этом ПК" : "Отключено в аккаунте";
+
+    private static string FormatDuration(double seconds) =>
+        TimeSpan.FromSeconds(Math.Max(0, seconds)).ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture);
+
+    private static string Name(SessionStatus status) => status switch
+    {
+        SessionStatus.Planned => "Запланирована",
+        SessionStatus.Active => "В работе",
+        SessionStatus.Paused => "На паузе",
+        SessionStatus.Completed => "Завершена",
+        SessionStatus.Cancelled => "Отменена",
+        _ => status.ToString()
+    };
+}

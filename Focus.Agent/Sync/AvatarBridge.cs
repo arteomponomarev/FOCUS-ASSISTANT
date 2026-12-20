@@ -12,13 +12,15 @@ internal interface IAvatarEndpoint
     Task TransitionAvatarAsync(Guid session, string action, CancellationToken ct);
 }
 
-internal sealed class AvatarBridge(Guid session, IAvatarEndpoint endpoint)
+internal sealed class AvatarBridge(Guid session, IAvatarEndpoint endpoint, Action? openDesktop = null,
+    Func<Focus.Domain.Entities.AppearanceSettings>? appearance = null, Func<int>? showRequest = null)
 {
     private static readonly JsonSerializerOptions Json = new() { IncludeFields = true };
 
-    public async Task RunAsync(CancellationToken stop)
+    public async Task RunAsync(CancellationToken stop, Action? ready = null, Action? snapshotDelivered = null)
     {
         using var listener = LocalAvatarPipe.Open(AvatarProtocol.PipeName(session));
+        ready?.Invoke();
         while (!stop.IsCancellationRequested)
         {
             var connected = false;
@@ -29,10 +31,24 @@ internal sealed class AvatarBridge(Guid session, IAvatarEndpoint endpoint)
                 using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stop);
                 deadline.CancelAfter(TimeSpan.FromSeconds(8));
                 var request = await AvatarProtocol.ReadAsync(listener, deadline.Token);
-                var reply = await HandleAsync(Encoding.ASCII.GetString(request), deadline.Token);
+                var action = Encoding.ASCII.GetString(request);
+                var reply = await HandleAsync(action, deadline.Token);
+                if (action == AvatarProtocol.Snapshot)
+                {
+                    if (appearance?.Invoke().Palette() is { } colors)
+                    {
+                        reply.themeBackground = colors.Background;
+                        reply.themeSurface = colors.Surface;
+                        reply.themeText = colors.Text;
+                        reply.themeAccent = colors.Accent;
+                    }
+                    reply.showRequest = showRequest?.Invoke() ?? 0;
+                }
                 await AvatarProtocol.WriteAsync(listener, JsonSerializer.SerializeToUtf8Bytes(reply, Json), deadline.Token);
                 // The peer acknowledges receipt before this server reuses the pipe instance.
                 await listener.ReadExactlyAsync(new byte[1], deadline.Token);
+                if (reply.result == "ok")
+                    snapshotDelivered?.Invoke();
             }
             catch (IOException) { }
             catch (OperationCanceledException) when (!stop.IsCancellationRequested) { }
@@ -52,6 +68,12 @@ internal sealed class AvatarBridge(Guid session, IAvatarEndpoint endpoint)
             {
                 var snapshot = await endpoint.ReadAvatarAsync(session, ct);
                 return snapshot.IsValid(session) ? snapshot : AvatarMessage.Reply(session, "offline");
+            }
+
+            if (action == AvatarProtocol.OpenDesktop && openDesktop is not null)
+            {
+                openDesktop();
+                return AvatarMessage.Reply(session, "accepted");
             }
 
             if (!AvatarProtocol.IsCommand(action))

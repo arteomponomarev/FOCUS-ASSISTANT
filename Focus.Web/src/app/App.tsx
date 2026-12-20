@@ -1,4 +1,4 @@
-import { Component, lazy } from 'react'
+import { Component, lazy, Suspense } from 'react'
 import type { ReactNode } from 'react'
 import {
   createBrowserRouter,
@@ -7,8 +7,9 @@ import {
   RouterProvider,
   useRouteError,
 } from 'react-router-dom'
-import { Empty } from '../ui/feedback'
+import { Busy, Empty } from '../ui/feedback'
 import { AppLayout, PublicLayout, RequireSession, useSignedIn } from './layout'
+import { useAccountAppearance } from './theme'
 
 const Login = lazy(() => import('../features/auth/Login'))
 const Register = lazy(() => import('../features/auth/Register'))
@@ -18,6 +19,7 @@ const Create = lazy(() => import('../features/sessions/Create'))
 const Detail = lazy(() => import('../features/sessions/Detail'))
 const Analytics = lazy(() => import('../features/analytics/Analytics'))
 const Settings = lazy(() => import('../features/settings/Settings'))
+const Download = lazy(() => import('../features/desktop/Download'))
 
 function Home() {
   return <Navigate to={useSignedIn() ? '/dashboard' : '/login'} replace />
@@ -53,6 +55,15 @@ function RouteError() {
 }
 
 const router = createBrowserRouter([
+  {
+    path: '/download',
+    element: (
+      <Suspense fallback={<Busy />}>
+        <Download />
+      </Suspense>
+    ),
+    errorElement: <RouteError />,
+  },
   { path: '/', element: <Home />, errorElement: <RouteError /> },
   {
     element: <PublicLayout />,
@@ -105,5 +116,6 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
 }
 
 export default function App() {
+  useAccountAppearance()
   return <RouterProvider router={router} />
 }

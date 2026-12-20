@@ -45,7 +45,12 @@ export function PublicLayout() {
     <div className="auth-shell">
       <div className="auth-top">
         <Brand />
-        <ThemeToggle />
+        <div className="workspace-tools">
+          <Link className="button ghost" to="/download">
+            Download for Windows
+          </Link>
+          <ThemeToggle />
+        </div>
       </div>
       <main id="main-content" className="auth-main">
         <Suspense fallback={<Busy />}>
@@ -103,7 +108,12 @@ export function AppLayout() {
           <div className="top-section">
             {links.find(({ to }) => location.pathname.startsWith(to))?.label ?? 'Focus Assistant'}
           </div>
-          <ThemeToggle />
+          <div className="workspace-tools">
+            <Link className="button ghost" to="/download">
+              Download for Windows
+            </Link>
+            <ThemeToggle />
+          </div>
         </header>
         <main id="main-content" tabIndex={-1} className="page">
           <Suspense fallback={<Busy />}>

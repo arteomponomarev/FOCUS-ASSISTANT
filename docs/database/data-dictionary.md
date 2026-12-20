@@ -5,6 +5,17 @@ The [current PostgreSQL catalog dictionary](oltp-data-dictionary.md) enumerates
 all columns, defaults, nullability, constraints and indexes after eight migrations.
 See the [normalization and integrity analysis](oltp-verification.md) for domain semantics.
 
+The desktop release candidate adds [AddAccountAppearance](../../Focus.Infrastructure/Persistence/Migrations/20261220214038_AddAccountAppearance.cs)
+as a ninth migration. It extends the existing owner-keyed `UserPreferences` table.
+
+| Columns | Type | Default / invariant |
+|---|---|---|
+| `ThemeMode` | `integer NOT NULL` | 0 = Light, 1 = Dark, 2 = Custom |
+| `ThemeRevision` | `integer NOT NULL` | 0 on migration and first read. Updated under the existing owner row lock. |
+| `ThemeBackground`, `ThemeSurface`, `ThemeText`, `ThemeAccent` | `character varying(7)`, nullable | Opaque RGB colors for Custom mode. The service validates format and contrast. Standard modes store null. |
+
+This migration introduces no table or new runtime privilege. A migration operator applies it before the new API is started.
+
 The core dictionary below records the historical two-migration baseline. See the
 [backend v1 addendum](backend-v1.md) for additional fields, tables, constraints,
 and migration compatibility.

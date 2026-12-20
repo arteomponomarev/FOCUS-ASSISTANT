@@ -35,6 +35,8 @@ A dash denotes a bodyless request or response. Health and development OpenAPI ro
 | `POST /api/v1/sessions/{id}/start` | SessionsStart | Bearer | 1 | - | 200 | 400, 401, 404, 409, 500 |
 | `GET /api/v1/sessions/{id}/timeline` | ResearchTimeline | Bearer | 3 | - | 200 | 400, 401, 404, 500 |
 | `GET /api/v1/sessions/{id}/vision` | ResearchVision | Bearer | 1 | - | 200 | 400, 401, 404, 500 |
+| `GET /api/v1/settings/appearance` | SettingsGetAppearance | Bearer | 0 | - | 200 | 400, 401, 500 |
+| `PUT /api/v1/settings/appearance` | SettingsSetAppearance | Bearer | 0 | yes | 200 | 400, 401, 409, 415, 500 |
 | `GET /api/v1/settings/avatar` | SettingsGetAvatar | Bearer | 0 | - | 200 | 400, 401, 500 |
 | `PUT /api/v1/settings/avatar` | SettingsSetAvatar | Bearer | 0 | yes | 200 | 400, 401, 404, 415, 500 |
 | `GET /api/v1/settings/pomodoro` | SettingsGetPomodoro | Bearer | 0 | - | 200 | 400, 401, 500 |
@@ -49,4 +51,4 @@ A dash denotes a bodyless request or response. Health and development OpenAPI ro
 | `GET /api/v1/settings/work-profiles/{id}` | SettingsGetProfile | Bearer | 1 | - | 200 | 400, 401, 404, 500 |
 | `PUT /api/v1/settings/work-profiles/{id}` | SettingsReplaceProfile | Bearer | 1 | yes | 200 | 400, 401, 404, 415, 500 |
 
-Verified **42 operations**, **16 request examples**, **37 successful response examples**, **194 error examples**, **51 parameter descriptions**, **55 schema descriptions** and **213 field descriptions**.
+Verified **44 operations**, **17 request examples**, **39 successful response examples**, **202 error examples**, **51 parameter descriptions**, **58 schema descriptions** and **221 field descriptions**.
