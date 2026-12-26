@@ -47,6 +47,35 @@ public sealed class AvatarSessionControllerTests
     }
 
     [Fact]
+    public void LivePollingKeepsControlsEnabledAndFallsBackForOlderAgents()
+    {
+        var session = Guid.NewGuid();
+        var verbs = new List<string>();
+        using var controller = new SessionController(session, false, (_, verb, _) =>
+        {
+            verbs.Add(verb);
+            return Task.FromResult(verb == AvatarProtocol.LiveSnapshot ? "rejected" : "ok");
+        }, reply =>
+        {
+            var message = AvatarMessage.Reply(session, reply);
+            if (reply == "ok")
+            {
+                message.status = "Active";
+                message.telemetryAllowed = true;
+            }
+            return message;
+        });
+        controller.Tick(0);
+        controller.Tick(.1f);
+        controller.Tick(.6f);
+        Assert.True(controller.CanCommand(AvatarProtocol.Pause));
+        controller.Tick(.7f);
+        controller.Tick(.8f);
+        controller.Tick(3);
+        Assert.Equal(new[] { "snapshot", "live-snapshot", "snapshot", "snapshot" }, verbs);
+    }
+
+    [Fact]
     public void DesktopCanBeOpenedWhenSessionSnapshotIsUnavailable()
     {
         var session = Guid.NewGuid();

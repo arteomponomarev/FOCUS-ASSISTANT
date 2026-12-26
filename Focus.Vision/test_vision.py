@@ -80,12 +80,14 @@ class VisionTests(unittest.TestCase):
 
     def test_gaze_worker_releases_camera_and_only_emits_a_coarse_suffix(self):
         detector = Mock()
-        detector.observe.side_effect = [(("PRESENT", None), "L"), (("NOT_DETECTED", None), "?")]
+        detector.observe.side_effect = [(("PRESENT", None), "L"), (("NOT_DETECTED", None), "?"),
+                                        (("UNKNOWN", None), "?"), (("PRESENT", (0, 0, 0)), "C"),
+                                        (("PRESENT", (30, 0, 0)), "R")]
         camera = Mock()
-        camera.read.side_effect = [(True, synthetic_scene()), (True, synthetic_scene()), (False, None)]
+        camera.read.side_effect = [(True, synthetic_scene())] * 5 + [(False, None)]
         codes = []
-        run_capture(camera, detector, None, 10, Event(), codes.append, gaze=GazeTracker())
-        self.assertEqual(["PL", "N"], codes)
+        run_capture(camera, detector, (0, 0, 0), 10, Event(), codes.append, gaze=GazeTracker())
+        self.assertEqual(["PL", "N", "U", "FC", "AR"], codes)
         camera.release.assert_called_once()
 
     def test_actual_model_detects_a_procedurally_drawn_face(self):

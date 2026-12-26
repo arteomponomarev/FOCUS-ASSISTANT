@@ -37,9 +37,10 @@ the recent processed estimate and rule version if available, and optional
 active and planned seconds from the existing owned-session API. It carries no
 browser sessions, tokens or raw activity. Process name is also omitted. The
 pipe accepts frames up to 8 KiB, one request per connection, and only snapshot,
-start, pause and resume verbs.
+live-snapshot, start, pause, resume and open-desktop verbs.
 
-During an active, consented session Unity reads the local pipe every 400 ms
+The regular `snapshot` always reads current server state. During an active,
+consented session Unity requests `live-snapshot` every 400 ms
 after a successful reply. The bridge shares one server snapshot across these
 reads and starts a refresh after two seconds. A session command invalidates
 the snapshot. Other sessions poll every two seconds. Offline retries still

@@ -9,6 +9,8 @@ namespace Focus.Avatar.Protocol
     {
         public const int Version = 1;
         public const string Snapshot = "snapshot";
+        public const string LiveSnapshot = "live-snapshot";
+        public static bool IsSnapshot(string action) => action == Snapshot || action == LiveSnapshot;
         public const string Start = "start";
         public const string Pause = "pause";
         public const string Resume = "resume";

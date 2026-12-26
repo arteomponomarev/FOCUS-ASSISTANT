@@ -22,11 +22,12 @@ namespace Focus.Avatar
         private float snapshotAt;
         private float idleSince;
         private bool continuousIdle;
+        private bool supportsLive = true;
 
         public Guid Session { get; }
         public AvatarMessage Snapshot { get; private set; }
         public string Feedback { get; private set; }
-        public bool Busy => queuedAction != null || (pending != null && verb != AvatarProtocol.Snapshot);
+        public bool Busy => queuedAction != null || (pending != null && !AvatarProtocol.IsSnapshot(verb));
         public bool HasDesktop { get; }
         public bool AgentReachable { get; private set; }
         public int ShowRequest { get; private set; }
@@ -63,8 +64,11 @@ namespace Focus.Avatar
                 Feedback = "Session changed. Check the latest status.";
             }
             if (now >= nextAttempt)
-                Send(AvatarProtocol.Snapshot);
+                Send(UseLive(Snapshot) ? AvatarProtocol.LiveSnapshot : AvatarProtocol.Snapshot);
         }
+
+        private bool UseLive(AvatarMessage snapshot) => supportsLive && snapshot.status == "Active" &&
+            (snapshot.telemetryAllowed || snapshot.cameraState == "Processing");
 
         public void Command(string action)
         {
@@ -95,12 +99,18 @@ namespace Focus.Avatar
             {
                 var reply = readMessage(completed.GetAwaiter().GetResult());
                 if (reply == null || !reply.IsValid(Session) ||
-                    (verb == AvatarProtocol.Snapshot && reply.result == "accepted") ||
-                    (verb != AvatarProtocol.Snapshot && reply.result == "ok"))
+                    (AvatarProtocol.IsSnapshot(verb) && reply.result == "accepted") ||
+                    (!AvatarProtocol.IsSnapshot(verb) && reply.result == "ok"))
                     throw new InvalidDataException();
 
                 AgentReachable = true;
-                if (verb == AvatarProtocol.Snapshot)
+                if (verb == AvatarProtocol.LiveSnapshot && reply.result == "rejected")
+                {
+                    supportsLive = false;
+                    nextAttempt = now;
+                    return;
+                }
+                if (AvatarProtocol.IsSnapshot(verb))
                     ShowRequest = reply.showRequest;
                 if (reply.result == "ok")
                 {
@@ -113,9 +123,9 @@ namespace Focus.Avatar
                     Snapshot = reply;
                     snapshotAt = now;
                     failures = 0;
-                    nextAttempt = now + (reply.status == "Active" && (reply.telemetryAllowed || reply.cameraState == "Processing") ? .4f : 2f);
+                    nextAttempt = now + (UseLive(reply) ? .4f : 2f);
                 }
-                else if (verb != AvatarProtocol.Snapshot)
+                else if (!AvatarProtocol.IsSnapshot(verb))
                 {
                     Feedback = verb == AvatarProtocol.OpenDesktop && reply.result == "accepted"
                         ? "Focus Assistant opened." : Message(reply.result);
@@ -136,7 +146,7 @@ namespace Focus.Avatar
                 ArgumentException or OperationCanceledException or Win32Exception or NotSupportedException)
             {
                 AgentReachable = false;
-                Disconnect(now, verb == AvatarProtocol.Snapshot
+                Disconnect(now, AvatarProtocol.IsSnapshot(verb)
                     ? "Connection unavailable. Retrying…" : "Connection lost. Check the session before retrying.");
             }
             finally

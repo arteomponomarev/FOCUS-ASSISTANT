@@ -87,6 +87,9 @@ public sealed class AvatarWorkflowTests(ITestOutputHelper output)
             Assert.Equal(FocusClassifier.Version, active.ruleVersion);
             Assert.Equal("Focused", active.estimate);
             Assert.Equal(15, active.activeSeconds, 3);
+            Assert.Empty(active.live);
+            Assert.Empty(active.gaze);
+            Assert.Equal("Focused", (await ExchangeAsync(session, AvatarProtocol.LiveSnapshot)).estimate);
 
             if (OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("FOCUS_AVATAR_WINDOW_SMOKE") is { Length: > 0 } script)
                 await VerifyPlayerWindowAsync(script, session);
@@ -174,7 +177,7 @@ public sealed class AvatarWorkflowTests(ITestOutputHelper output)
         Assert.All(fields.RootElement.EnumerateObject(), field =>
             Assert.Contains(field.Name, new[] { "version", "sessionId", "result", "status", "estimate",
                 "ruleVersion", "goal", "visibility", "intensity", "telemetryAllowed", "hasTiming", "activeSeconds", "plannedSeconds",
-                "cameraState", "themeBackground", "themeSurface", "themeText", "themeAccent", "showRequest" }));
+                "cameraState", "themeBackground", "themeSurface", "themeText", "themeAccent", "showRequest", "live", "gaze" }));
         return data;
     }
 }
