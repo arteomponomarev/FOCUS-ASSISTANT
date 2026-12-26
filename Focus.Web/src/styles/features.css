@@ -369,6 +369,15 @@ progress::-moz-progress-bar {
   flex-wrap: wrap;
 }
 
+@media (max-width: 32rem) {
+  .windows-download span {
+    display: none;
+  }
+  .windows-download {
+    padding: 0.45rem;
+  }
+}
+
 .download-layout {
   margin: 0 auto;
   padding: var(--space);

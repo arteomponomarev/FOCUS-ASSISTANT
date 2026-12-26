@@ -1,4 +1,4 @@
-import { BarChart3, LayoutGrid, Settings, Timer } from 'lucide-react'
+import { BarChart3, Download, LayoutGrid, Settings, Timer } from 'lucide-react'
 import { Suspense, useLayoutEffect } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useProfileQuery } from '../features/auth/data'
@@ -46,8 +46,14 @@ export function PublicLayout() {
       <div className="auth-top">
         <Brand />
         <div className="workspace-tools">
-          <Link className="button ghost" to="/download">
-            Download for Windows
+          <Link
+            className="button ghost windows-download"
+            to="/download"
+            aria-label="Download for Windows"
+            title="Download for Windows"
+          >
+            <Download size={20} aria-hidden="true" />
+            <span>Download for Windows</span>
           </Link>
           <ThemeToggle />
         </div>
@@ -109,8 +115,14 @@ export function AppLayout() {
             {links.find(({ to }) => location.pathname.startsWith(to))?.label ?? 'Focus Assistant'}
           </div>
           <div className="workspace-tools">
-            <Link className="button ghost" to="/download">
-              Download for Windows
+            <Link
+              className="button ghost windows-download"
+              to="/download"
+              aria-label="Download for Windows"
+              title="Download for Windows"
+            >
+              <Download size={20} aria-hidden="true" />
+              <span>Download for Windows</span>
             </Link>
             <ThemeToggle />
           </div>
