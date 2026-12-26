@@ -72,7 +72,7 @@ def coverage(spec):
             report.append(f"| `{method.upper()} {path}` | {name} | {auth} | {len(parameters)} | {request} | "
                           f"{', '.join(payloads) or '-'} | {', '.join(problems)} |")
 
-    assert operations == 44, "Update the inventory expectation after reviewing route changes."
+    assert operations == 45, "Update the inventory expectation after reviewing route changes."
     model_fields = sum(len(schema.get("properties", {})) for schema in schemas.values())
     report += ["", f"Verified **{operations} operations**, **{requests} request examples**, **{successes} successful response examples**, "
                f"**{errors} error examples**, **{fields} parameter descriptions**, **{len(schemas)} schema descriptions** "

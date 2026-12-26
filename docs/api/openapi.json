@@ -21,6 +21,15 @@
         "operationId": "AnalyticsSummary",
         "parameters": [
           {
+            "name": "ProfileId",
+            "in": "query",
+            "description": "Optional work profile filter for the authenticated account. Omit for all profiles.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "From",
             "in": "query",
             "description": "Inclusive ISO 8601 lower bound with UTC offset. Omit to use the endpoint default.",
@@ -128,6 +137,7 @@
                     "mouseClicks": 2,
                     "windowSwitches": 1,
                     "observedIdleSeconds": 0,
+                    "distractingActivityPercentage": 0,
                     "estimatedStateSeconds": {
                       "Neutral": 1,
                       "Focused": 0,
@@ -169,6 +179,15 @@
             "description": "Calendar grouping for statistics. Day, Week (ISO week beginning Monday), or Month.",
             "schema": {
               "$ref": "#/components/schemas/ReportPeriod"
+            }
+          },
+          {
+            "name": "ProfileId",
+            "in": "query",
+            "description": "Optional work profile filter for the authenticated account. Omit for all profiles.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -282,6 +301,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -313,6 +333,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -344,6 +365,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -375,6 +397,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -406,6 +429,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -437,6 +461,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -468,6 +493,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -499,6 +525,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -530,6 +557,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -561,6 +589,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -592,6 +621,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -623,6 +653,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -654,6 +685,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -685,6 +717,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -716,6 +749,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -747,6 +781,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -778,6 +813,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -809,6 +845,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -840,6 +877,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -871,6 +909,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -902,6 +941,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -933,6 +973,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -964,6 +1005,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -995,6 +1037,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -1026,6 +1069,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -1057,6 +1101,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -1088,6 +1133,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -1119,6 +1165,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -1150,6 +1197,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -1181,6 +1229,7 @@
                         "mouseClicks": 0,
                         "windowSwitches": 0,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": null,
                         "estimatedStateSeconds": {
                           "Neutral": 0,
                           "Focused": 0,
@@ -1212,6 +1261,7 @@
                         "mouseClicks": 2,
                         "windowSwitches": 1,
                         "observedIdleSeconds": 0,
+                        "distractingActivityPercentage": 0,
                         "estimatedStateSeconds": {
                           "Neutral": 1,
                           "Focused": 0,
@@ -1240,6 +1290,553 @@
         ]
       }
     },
+    "/api/v1/analytics/progress": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "summary": "Compare a completed session with earlier results and personal baselines.",
+        "description": "Uses completed sessions and excludes the selected session and later completions from its baselines. Automatic matching uses the same profile and similar active time. Explicit comparisons can cross profiles. Missing observations remain null. Direction of gaze is local only. Associations are exploratory. Requires a Bearer access token. Owned resources are scoped to the authenticated account.",
+        "operationId": "AnalyticsProgress",
+        "parameters": [
+          {
+            "name": "ProfileId",
+            "in": "query",
+            "description": "Optional work profile filter for the authenticated account. Omit for all profiles.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "CurrentId",
+            "in": "query",
+            "description": "Completed session to analyze. Omit to use the latest completed session in scope.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "PreviousId",
+            "in": "query",
+            "description": "Earlier completed session to compare against. Requires CurrentId. Omit for automatic matching.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "TimeZone",
+            "in": "query",
+            "description": "IANA reporting time zone, such as Europe/Kyiv or UTC. The default is UTC.",
+            "schema": {
+              "maxLength": 80,
+              "minLength": 0,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Correct malformed JSON, invalid field values or parameters. In production use HTTPS.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "title": "Bad Request",
+                  "status": 400,
+                  "traceId": "00000000000000000000000000000001"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Log in again or use a current token. When changing credentials, verify the supplied password.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "title": "Unauthorized",
+                  "status": 401,
+                  "traceId": "00000000000000000000000000000001"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Retry later and give the request correlation ID to support if the failure persists.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "title": "Internal Server Error",
+                  "status": 500,
+                  "traceId": "00000000000000000000000000000001"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressReport"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressReport"
+                },
+                "example": {
+                  "level": "Cold Start",
+                  "historyCount": 0,
+                  "baselineMinimum": 5,
+                  "patternMinimum": 25,
+                  "current": {
+                    "id": "20641a57-2beb-44b8-9fc0-f3a6ac3edebb",
+                    "profileId": "9d93ace3-84a5-4e85-a1b3-e22db8af4a05",
+                    "startedAt": "2026-12-26T21:45:06.482246+00:00",
+                    "endedAt": "2026-12-26T21:45:08.374793+00:00",
+                    "activeMinutes": 0.03042363333333333,
+                    "productivity": 3,
+                    "concentration": 4
+                  },
+                  "previous": null,
+                  "comparisonNote": "No earlier session with a matching profile and similar active time.",
+                  "metrics": [
+                    {
+                      "name": "Productivity",
+                      "unit": "points",
+                      "current": 3,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Concentration",
+                      "unit": "points",
+                      "current": 4,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Goal completion",
+                      "unit": "percent",
+                      "current": 100,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Estimated focused",
+                      "unit": "percent",
+                      "current": 0,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Estimated distracted",
+                      "unit": "percent",
+                      "current": 0,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Clicks",
+                      "unit": "per minute",
+                      "current": 120,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Key presses",
+                      "unit": "per minute",
+                      "current": 420,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Window switches",
+                      "unit": "per minute",
+                      "current": 60,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Application switches",
+                      "unit": "per minute",
+                      "current": null,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Website switches",
+                      "unit": "per minute",
+                      "current": null,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Distracting apps",
+                      "unit": "percent",
+                      "current": 0,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Allowed apps",
+                      "unit": "percent",
+                      "current": 100,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Neutral apps",
+                      "unit": "percent",
+                      "current": 0,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Unclassified apps",
+                      "unit": "percent",
+                      "current": 0,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Idle",
+                      "unit": "percent",
+                      "current": 0,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Unplanned interruptions",
+                      "unit": "count",
+                      "current": null,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Face presence",
+                      "unit": "percent",
+                      "current": 100,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Head facing screen",
+                      "unit": "percent",
+                      "current": 100,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Gaze direction",
+                      "unit": "percent",
+                      "current": null,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Active duration",
+                      "unit": "minutes",
+                      "current": 0.03042363333333333,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Paused duration",
+                      "unit": "minutes",
+                      "current": 0.0011188166666666667,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Planned breaks",
+                      "unit": "minutes",
+                      "current": null,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Telemetry coverage",
+                      "unit": "percent",
+                      "current": 54.781973224762766,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    },
+                    {
+                      "name": "Camera coverage",
+                      "unit": "percent",
+                      "current": 38.347381257333936,
+                      "previous": null,
+                      "historicalMean": null,
+                      "historicalCount": 0,
+                      "eligible": false,
+                      "difference": null,
+                      "relativePercent": null
+                    }
+                  ],
+                  "overall": [ ],
+                  "profile": [ ],
+                  "last7Days": [ ],
+                  "last30Days": [ ],
+                  "week": {
+                    "from": "2026-12-21T00:00:00+00:00",
+                    "to": "2026-12-26T21:45:08.6709325+00:00",
+                    "previousFrom": "2026-12-14T00:00:00+00:00",
+                    "previousTo": "2026-12-19T21:45:08.6709325+00:00",
+                    "count": 1,
+                    "previousCount": 0,
+                    "metrics": [
+                      {
+                        "name": "Productivity",
+                        "unit": "points",
+                        "current": null,
+                        "previous": null,
+                        "historicalMean": null,
+                        "historicalCount": 0,
+                        "eligible": false,
+                        "difference": null,
+                        "relativePercent": null
+                      },
+                      {
+                        "name": "Concentration",
+                        "unit": "points",
+                        "current": null,
+                        "previous": null,
+                        "historicalMean": null,
+                        "historicalCount": 0,
+                        "eligible": false,
+                        "difference": null,
+                        "relativePercent": null
+                      },
+                      {
+                        "name": "Goal completion",
+                        "unit": "percent",
+                        "current": null,
+                        "previous": null,
+                        "historicalMean": null,
+                        "historicalCount": 0,
+                        "eligible": false,
+                        "difference": null,
+                        "relativePercent": null
+                      },
+                      {
+                        "name": "Distracting apps",
+                        "unit": "percent",
+                        "current": null,
+                        "previous": null,
+                        "historicalMean": null,
+                        "historicalCount": 0,
+                        "eligible": false,
+                        "difference": null,
+                        "relativePercent": null
+                      }
+                    ]
+                  },
+                  "month": {
+                    "from": "2026-12-01T00:00:00+00:00",
+                    "to": "2026-12-26T21:45:08.6709325+00:00",
+                    "previousFrom": "2026-11-01T00:00:00+00:00",
+                    "previousTo": "2026-11-26T21:45:08.6709325+00:00",
+                    "count": 1,
+                    "previousCount": 0,
+                    "metrics": [
+                      {
+                        "name": "Productivity",
+                        "unit": "points",
+                        "current": null,
+                        "previous": null,
+                        "historicalMean": null,
+                        "historicalCount": 0,
+                        "eligible": false,
+                        "difference": null,
+                        "relativePercent": null
+                      },
+                      {
+                        "name": "Concentration",
+                        "unit": "points",
+                        "current": null,
+                        "previous": null,
+                        "historicalMean": null,
+                        "historicalCount": 0,
+                        "eligible": false,
+                        "difference": null,
+                        "relativePercent": null
+                      },
+                      {
+                        "name": "Goal completion",
+                        "unit": "percent",
+                        "current": null,
+                        "previous": null,
+                        "historicalMean": null,
+                        "historicalCount": 0,
+                        "eligible": false,
+                        "difference": null,
+                        "relativePercent": null
+                      },
+                      {
+                        "name": "Distracting apps",
+                        "unit": "percent",
+                        "current": null,
+                        "previous": null,
+                        "historicalMean": null,
+                        "historicalCount": 0,
+                        "eligible": false,
+                        "difference": null,
+                        "relativePercent": null
+                      }
+                    ]
+                  },
+                  "bestSessions": [
+                    {
+                      "id": "20641a57-2beb-44b8-9fc0-f3a6ac3edebb",
+                      "profileId": "9d93ace3-84a5-4e85-a1b3-e22db8af4a05",
+                      "startedAt": "2026-12-26T21:45:06.482246+00:00",
+                      "endedAt": "2026-12-26T21:45:08.374793+00:00",
+                      "activeMinutes": 0.03042363333333333,
+                      "productivity": 3,
+                      "concentration": 4
+                    }
+                  ],
+                  "patterns": [ ],
+                  "insights": [
+                    "You completed all your goals."
+                  ],
+                  "recommendation": "Choose one specific goal and rate the session afterwards to build a useful history."
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Check the addressed resource and account. Foreign resources are intentionally indistinguishable from missing ones.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "title": "Not Found",
+                  "status": 404,
+                  "traceId": "00000000000000000000000000000001"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/analytics/research/sessions": {
       "get": {
         "tags": [
@@ -1249,6 +1846,15 @@
         "description": "Returns paged per-session observed metrics, estimated state durations and self-reports. A missing rating remains null. Requires a Bearer access token. Owned resources are scoped to the authenticated account.",
         "operationId": "AnalyticsResearch",
         "parameters": [
+          {
+            "name": "ProfileId",
+            "in": "query",
+            "description": "Optional work profile filter for the authenticated account. Omit for all profiles.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "From",
             "in": "query",
@@ -3983,6 +4589,15 @@
         "description": "Filters owned sessions with one-based offset pagination. Results sort by effective start or creation time and use the session ID as a deterministic tie breaker. Requires a Bearer access token. Owned resources are scoped to the authenticated account.",
         "operationId": "SessionsList",
         "parameters": [
+          {
+            "name": "ProfileId",
+            "in": "query",
+            "description": "Optional work profile filter for the authenticated account. Omit for all profiles.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "From",
             "in": "query",
@@ -7733,7 +8348,7 @@
                 "$ref": "#/components/schemas/ProcessCategory"
               }
             ],
-            "description": "Work-profile category recorded when calculating the estimate."
+            "description": "Work-profile category recorded at ingestion. Null means no matching rule. Older records may include unmatched activity under Neutral."
           }
         },
         "additionalProperties": false,
@@ -7915,6 +8530,142 @@
         },
         "additionalProperties": false,
         "description": "Account credentials supplied to obtain an opaque bearer pair."
+      },
+      "MetricComparison": {
+        "required": [
+          "name",
+          "unit",
+          "current",
+          "previous",
+          "historicalMean",
+          "historicalCount",
+          "eligible",
+          "difference",
+          "relativePercent"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Measure label."
+          },
+          "unit": {
+            "type": "string",
+            "description": "Points, percent, minutes, per minute or count."
+          },
+          "current": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Current value or period mean.",
+            "format": "double"
+          },
+          "previous": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Earlier value or period mean.",
+            "format": "double"
+          },
+          "historicalMean": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Mean of earlier comparable sessions when available.",
+            "format": "double"
+          },
+          "historicalCount": {
+            "type": "integer",
+            "description": "Number of earlier comparable sessions with valid data for the measure.",
+            "format": "int32"
+          },
+          "eligible": {
+            "type": "boolean",
+            "description": "Both values are available and meet the coverage threshold for comparison."
+          },
+          "difference": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Current minus previous, in points, percentage points or the original unit.",
+            "format": "double"
+          },
+          "relativePercent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Relative change for rates and durations with a positive reference.",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Current and reference values. Missing observations are null. Low coverage prevents a comparison."
+      },
+      "MetricSummary": {
+        "required": [
+          "name",
+          "unit",
+          "count",
+          "mean",
+          "median",
+          "lowerQuartile",
+          "upperQuartile"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Measure label."
+          },
+          "unit": {
+            "type": "string",
+            "description": "Points, percent, minutes, per minute or count."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Number of valid observations.",
+            "format": "int32"
+          },
+          "mean": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Arithmetic mean.",
+            "format": "double"
+          },
+          "median": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Middle value.",
+            "format": "double"
+          },
+          "lowerQuartile": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "25th percentile.",
+            "format": "double"
+          },
+          "upperQuartile": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "75th percentile.",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Distribution of valid session values. Statistics are null below the baseline minimum."
       },
       "NotificationIntensity": {
         "enum": [
@@ -8157,6 +8908,95 @@
         },
         "additionalProperties": false,
         "description": "Time window in which the session was paused."
+      },
+      "PeriodComparison": {
+        "required": [
+          "from",
+          "to",
+          "previousFrom",
+          "previousTo",
+          "count",
+          "previousCount",
+          "metrics"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Current period start, inclusive.",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "description": "Current cutoff, inclusive.",
+            "format": "date-time"
+          },
+          "previousFrom": {
+            "type": "string",
+            "description": "Earlier period start, inclusive.",
+            "format": "date-time"
+          },
+          "previousTo": {
+            "type": "string",
+            "description": "Earlier period end, exclusive.",
+            "format": "date-time"
+          },
+          "count": {
+            "type": "integer",
+            "description": "Current period completions.",
+            "format": "int32"
+          },
+          "previousCount": {
+            "type": "integer",
+            "description": "Earlier period completions.",
+            "format": "int32"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetricComparison"
+            },
+            "description": "Mean ratings and shares with at least two valid observations per period."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Calendar windows with an earlier period limited to the elapsed portion."
+      },
+      "PersonalPattern": {
+        "required": [
+          "factor",
+          "outcome",
+          "count",
+          "spearman",
+          "interpretation"
+        ],
+        "type": "object",
+        "properties": {
+          "factor": {
+            "type": "string",
+            "description": "Observed session attribute. Morning denotes a start between 06:00 and 12:00 local time."
+          },
+          "outcome": {
+            "type": "string",
+            "description": "Self-reported rating."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Valid paired observations.",
+            "format": "int32"
+          },
+          "spearman": {
+            "type": "number",
+            "description": "Spearman rank correlation using average ranks for ties.",
+            "format": "double"
+          },
+          "interpretation": {
+            "type": "string",
+            "description": "Direction of the observed association."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Exploratory relationship, subject to confounding and selection effects."
       },
       "PomodoroSettings": {
         "required": [
@@ -8412,6 +9252,214 @@
         "additionalProperties": false,
         "description": "Public fields of the authenticated account, including its own email."
       },
+      "ProgressReport": {
+        "required": [
+          "level",
+          "historyCount",
+          "baselineMinimum",
+          "patternMinimum",
+          "current",
+          "previous",
+          "comparisonNote",
+          "metrics",
+          "overall",
+          "profile",
+          "last7Days",
+          "last30Days",
+          "week",
+          "month",
+          "bestSessions",
+          "patterns",
+          "insights",
+          "recommendation"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "description": "Cold Start, Initial Personalization, Personal Baseline or Historical Patterns."
+          },
+          "historyCount": {
+            "type": "integer",
+            "description": "Earlier completed sessions in scope.",
+            "format": "int32"
+          },
+          "baselineMinimum": {
+            "type": "integer",
+            "description": "Required valid observations per baseline metric.",
+            "format": "int32"
+          },
+          "patternMinimum": {
+            "type": "integer",
+            "description": "Required valid pairs per exploratory association.",
+            "format": "int32"
+          },
+          "current": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProgressSession"
+              }
+            ],
+            "description": "Selected or latest completed session, null with no history."
+          },
+          "previous": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProgressSession"
+              }
+            ],
+            "description": "Earlier reference session, null if no automatic match exists."
+          },
+          "comparisonNote": {
+            "type": "string",
+            "description": "Limits of the selected comparison."
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetricComparison"
+            },
+            "description": "Normalized individual measures and differences."
+          },
+          "overall": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetricSummary"
+            },
+            "description": "Earlier sessions in the requested scope."
+          },
+          "profile": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetricSummary"
+            },
+            "description": "Earlier sessions with the current work profile, empty without a profile."
+          },
+          "last7Days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetricSummary"
+            },
+            "description": "Earlier completions within seven days of the cutoff."
+          },
+          "last30Days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetricSummary"
+            },
+            "description": "Earlier completions within thirty days of the cutoff."
+          },
+          "week": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PeriodComparison"
+              }
+            ],
+            "description": "Current ISO week compared with the previous week."
+          },
+          "month": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PeriodComparison"
+              }
+            ],
+            "description": "Current calendar month compared with the previous month."
+          },
+          "bestSessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgressSession"
+            },
+            "description": "Up to three highest self-reported productivity scores, then concentration."
+          },
+          "patterns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonalPattern"
+            },
+            "description": "Exploratory rank associations within the same profile."
+          },
+          "insights": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to four salient observations."
+          },
+          "recommendation": {
+            "type": "string",
+            "description": "A rule-based suggestion for the next session."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Personal history and a completed-session comparison."
+      },
+      "ProgressSession": {
+        "required": [
+          "id",
+          "profileId",
+          "startedAt",
+          "endedAt",
+          "activeMinutes",
+          "productivity",
+          "concentration"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Owned session identifier.",
+            "format": "uuid"
+          },
+          "profileId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Work profile identifier, null when absent.",
+            "format": "uuid"
+          },
+          "startedAt": {
+            "type": "string",
+            "description": "Session start instant.",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "description": "Completion instant.",
+            "format": "date-time"
+          },
+          "activeMinutes": {
+            "type": "number",
+            "description": "Elapsed work time excluding pauses.",
+            "format": "double"
+          },
+          "productivity": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Self-reported productivity from 1 to 5.",
+            "format": "int32"
+          },
+          "concentration": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Self-reported concentration from 1 to 5.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Completed session reference and ratings."
+      },
       "RefreshRequest": {
         "required": [
           "refreshToken"
@@ -8595,6 +9643,14 @@
               "format": "double"
             },
             "description": "Duration in seconds keyed by the rule-based focus state."
+          },
+          "distractingActivityPercentage": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Share of observed desktop time in apps marked distracting. Null if no activity was observed.",
+            "format": "double"
           }
         },
         "additionalProperties": false,

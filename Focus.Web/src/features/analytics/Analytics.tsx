@@ -3,7 +3,9 @@ import type { Model } from '../../api/client'
 import { Distribution, Trend } from '../../ui/charts'
 import { Empty, Failure, Skeleton } from '../../ui/feedback'
 import { calendarRange, dayLabel, duration, recentRange } from '../../ui/format'
-import { Field, PageTitle, Section } from '../../ui/primitives'
+import { Button, Field, PageTitle, Section } from '../../ui/primitives'
+import { useWorkProfilePickerInfiniteQuery } from '../settings/data'
+import { ProgressDashboard } from './Progress'
 import { timeZone, useStatisticsQuery, useSummaryQuery } from './data'
 import { SessionResearch } from './SessionResearch'
 
@@ -15,12 +17,14 @@ export default function Analytics() {
   const [through, setThrough] = useState(initial.through)
   const [period, setPeriod] = useState<Model['ReportPeriod']>('Day')
   const filterId = useId()
+  const [profile, setProfile] = useState('')
+  const profiles = useWorkProfilePickerInfiniteQuery()
   const range = calendarRange(from, through)
   const valid =
     !!range?.From &&
     !!range?.To &&
     (Date.parse(range.To) - Date.parse(range.From)) / 86_400_000 <= 366
-  const params = { ...range, TimeZone: timeZone }
+  const params = { ...range, TimeZone: timeZone, ProfileId: profile || undefined }
   const summary = useSummaryQuery(params, { skip: !valid })
   const chart = useStatisticsQuery({ ...params, Period: period }, { skip: !valid })
   const buckets = chart.currentData?.buckets ?? []
@@ -36,6 +40,35 @@ export default function Analytics() {
       <div className="stack roomy">
         <Section title="Report period" subtitle={'Calendar time zone: ' + timeZone}>
           <div className="form-grid">
+            <div className="field">
+              <label htmlFor="analytics-profile">Work profile</label>
+              <select
+                id="analytics-profile"
+                value={profile}
+                onChange={(event) => setProfile(event.target.value)}
+              >
+                <option value="">All profiles</option>
+                {profiles.currentData?.pages
+                  .flatMap((page) => page.items)
+                  .map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+              </select>
+              {profiles.hasNextPage && (
+                <Button
+                  kind="secondary"
+                  busy={profiles.isFetchingNextPage}
+                  onClick={() => void profiles.fetchNextPage()}
+                >
+                  Load more profiles
+                </Button>
+              )}
+              {profiles.isError && (
+                <Failure error={profiles.error} retry={() => void profiles.refetch()} />
+              )}
+            </div>
             <Field
               label="From date"
               type="date"
@@ -93,6 +126,14 @@ export default function Analytics() {
                 )}
               {chart.currentData && (
                 <div className="panel-grid evenly">
+                  <Section title="Distracting apps" subtitle="Share of observed desktop time">
+                    <Trend
+                      label="Distracting apps"
+                      unit="Percent"
+                      maximum={100}
+                      points={points((m) => m.distractingActivityPercentage ?? null)}
+                    />
+                  </Section>
                   <Section title="Estimated focused time" subtitle="Duration classified as Focused">
                     <Trend
                       label="Estimated focused time"
@@ -134,7 +175,9 @@ export default function Analytics() {
                     <Trend
                       label="Window switches"
                       unit="Switches"
-                      points={points((m) => m.windowSwitches || null)}
+                      points={points((m) =>
+                        m.distractingActivityPercentage == null ? null : m.windowSwitches,
+                      )}
                     />
                   </Section>
                   <Section title="Observed idle time">
@@ -143,7 +186,7 @@ export default function Analytics() {
                       unit="Minutes"
                       alt
                       points={points((m) =>
-                        m.observedIdleSeconds > 0 ? m.observedIdleSeconds / 60 : null,
+                        m.distractingActivityPercentage == null ? null : m.observedIdleSeconds / 60,
                       )}
                     />
                   </Section>
@@ -182,7 +225,11 @@ export default function Analytics() {
                   )
                 )}
               </Section>
-              <SessionResearch key={range.From + ':' + range.To} range={range} />
+              <ProgressDashboard key={profile} profileId={params.ProfileId} />
+              <SessionResearch
+                key={range.From + ':' + range.To + ':' + profile}
+                range={{ ...range, ProfileId: params.ProfileId }}
+              />
             </>
           ))}
       </div>

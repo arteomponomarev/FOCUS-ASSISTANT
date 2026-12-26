@@ -62,7 +62,7 @@ other statuses and how to handle them.
 | Goals | `GET/POST /sessions/{id}/goals`, `GET/PATCH/DELETE /sessions/{id}/goals/{goalId}` |
 | Telemetry | `POST /sessions/{id}/activity/batch`, `GET /sessions/{id}/activity` |
 | Estimates and timeline | `GET /sessions/{id}/focus-states`, `/focus-states/current` and `/timeline` under the same session |
-| Analytics | `GET /analytics/summary`, `/analytics/statistics`, `/analytics/research/sessions` |
+| Analytics | `GET /analytics/summary`, `/analytics/statistics`, `/analytics/research/sessions`, [personal progress](progress.md) |
 | Preferences | `GET/PUT /settings/pomodoro` and `/settings/avatar`; `GET/POST /settings/work-profiles`; `GET/PUT/DELETE /settings/work-profiles/{id}` |
 | Privacy | `GET/PATCH /settings/privacy`, `GET /settings/privacy/export`, `POST /settings/privacy/delete-account` |
 

@@ -34,7 +34,8 @@ public sealed class SessionsController(SessionService sessions, TimeProvider clo
         if (query.Status is { } status && !Enum.IsDefined(status))
             throw new UseCaseException(Failure.Invalid, "Invalid session status.");
 
-        var filter = new SessionFilter(query.GetPage(options.Value.MaximumPageSize), query.From, query.To, query.Status, query.Sort == "desc");
+        var filter = new SessionFilter(query.GetPage(options.Value.MaximumPageSize), query.From, query.To, query.Status,
+            query.Sort == "desc", query.ProfileId);
         return (await sessions.ListAsync(User.UserId(), filter, ct)).Select(Project);
     }
 
@@ -159,6 +160,7 @@ public class PagingQuery
 
 public sealed class SessionListQuery : PagingQuery
 {
+    public Guid? ProfileId { get; init; }
     public DateTimeOffset? From { get; init; }
     public DateTimeOffset? To { get; init; }
     public SessionStatus? Status { get; init; }

@@ -190,6 +190,14 @@ details[open] .chart-summary::before {
   color: var(--error);
   background: var(--error-bg);
 }
+.progress-table {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+.progress-table table {
+  min-width: 32rem;
+}
 .session-table {
   width: 100%;
   border-collapse: collapse;

@@ -16,6 +16,7 @@ import { SessionActions } from './SessionActions'
 import type { SessionAction } from './SessionActions'
 import { Badge } from './SessionList'
 import { Signals } from './Signals'
+import { SessionInsights } from '../analytics/Progress'
 
 function useElapsed(active: boolean, revision: number) {
   const [tick, setTick] = useState({ revision: 0, seconds: 0 })
@@ -163,6 +164,7 @@ export default function Detail() {
             )}
           </Section>
         </div>
+        {session.status === 'Completed' && <SessionInsights id={id} endedAt={session.endedAt} />}
         <Goals session={session} />
         <Signals key={id} id={id} status={session.status} endedAt={session.endedAt} />
       </div>

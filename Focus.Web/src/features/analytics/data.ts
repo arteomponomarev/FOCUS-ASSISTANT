@@ -2,7 +2,8 @@ import { api, read } from '../../api/client'
 import type { Model } from '../../api/client'
 import { focusApi, queryRequest } from '../../api/state'
 
-export type ReportQuery = { From?: string; To?: string; TimeZone?: string }
+export type ReportQuery = { From?: string; To?: string; TimeZone?: string; ProfileId?: string }
+export type ProgressQuery = { CurrentId?: string; PreviousId?: string; ProfileId?: string }
 export const stateOrder = [
   'Focused',
   'Neutral',
@@ -17,7 +18,14 @@ export const reports = {
     read(api.GET('/api/v1/analytics/summary', { params: { query }, signal })),
   statistics: (query: ReportQuery & { Period: Model['ReportPeriod'] }, signal?: AbortSignal) =>
     read(api.GET('/api/v1/analytics/statistics', { params: { query }, signal })),
-  research: (range: { From?: string; To?: string }, Page: number, signal?: AbortSignal) =>
+  progress: (query: ProgressQuery, signal?: AbortSignal) =>
+    read(
+      api.GET('/api/v1/analytics/progress', {
+        params: { query: { ...query, TimeZone: timeZone } },
+        signal,
+      }),
+    ),
+  research: (range: ReportQuery, Page: number, signal?: AbortSignal) =>
     read(
       api.GET('/api/v1/analytics/research/sessions', {
         params: { query: { ...range, Page, PageSize: 10, Sort: 'desc' } },
@@ -28,6 +36,10 @@ export const reports = {
 
 const reportsApi = focusApi.injectEndpoints({
   endpoints: (build) => ({
+    progress: build.query<Model['ProgressReport'], ProgressQuery>({
+      queryFn: queryRequest(reports.progress),
+      providesTags: ['Analytics'],
+    }),
     summary: build.query<Awaited<ReturnType<typeof reports.summary>>, ReportQuery>({
       queryFn: queryRequest(reports.summary),
       providesTags: ['Analytics'],
@@ -41,7 +53,7 @@ const reportsApi = focusApi.injectEndpoints({
     }),
     research: build.query<
       Awaited<ReturnType<typeof reports.research>>,
-      { range: { From?: string; To?: string }; page: number }
+      { range: ReportQuery; page: number }
     >({
       queryFn: queryRequest(({ range, page }, signal) => reports.research(range, page, signal)),
       providesTags: ['Analytics'],
@@ -49,7 +61,8 @@ const reportsApi = focusApi.injectEndpoints({
   }),
 })
 
-export const { useSummaryQuery, useStatisticsQuery, useResearchQuery } = reportsApi
+export const { useSummaryQuery, useStatisticsQuery, useResearchQuery, useProgressQuery } =
+  reportsApi
 
 export function estimateDistribution(seconds: Record<string, number>) {
   const total = stateOrder.reduce((sum, state) => sum + (seconds[state] ?? 0), 0)

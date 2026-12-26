@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Focus.Backend.Tests" />
     <ProjectReference Include="..\Focus.Domain\Focus.Domain.csproj" />
     <ProjectReference Include="../Focus.Engine/Focus.Engine.csproj" />
   </ItemGroup>

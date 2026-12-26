@@ -1,6 +1,6 @@
 # API contract guide
 
-Start with [Getting Started](getting-started.md), then follow the [integration tutorial](integration-tutorial.md). Use [OpenAPI 3.1.1](openapi.json) to look up schemas, allowed values, authentication and request and response examples. The [generated coverage index](operation-coverage.md) maps all 44 application operations. Operational routes /health/live and /health/ready are separate. /openapi/v1.json is enabled in Development and Contract. The versioned JSON is suitable for offline review.
+Start with [Getting Started](getting-started.md), then follow the [integration tutorial](integration-tutorial.md). Use [OpenAPI 3.1.1](openapi.json) to look up schemas, allowed values, authentication and request and response examples. The [generated coverage index](operation-coverage.md) maps all 45 application operations. Operational routes /health/live and /health/ready are separate. /openapi/v1.json is enabled in Development and Contract. The versioned JSON is suitable for offline review.
 
 ## System context
 

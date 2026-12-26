@@ -128,6 +128,7 @@ def capture(base, operations):
     call("AnalyticsSummary", query="?TimeZone=UTC")
     call("AnalyticsStatistics", query="?Period=Day&TimeZone=UTC")
     call("AnalyticsResearch", query="?Page=1&PageSize=10")
+    call("AnalyticsProgress", query="?TimeZone=UTC")
     planned = call("SessionsCreate", 201, {"plannedDurationSeconds": 600}, sample=False)
     call("SessionsCancel", path_options={"id": planned["id"]})
     call("SettingsDeleteProfile", 409, path_options=profile_id)

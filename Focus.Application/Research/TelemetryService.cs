@@ -82,9 +82,11 @@ public sealed class TelemetryService(ISessionStore sessions, IResearchStore rese
                 research.Add(activity, null);
                 continue;
             }
-            var category = input.ActiveProcessName is { } name ? categories.GetValueOrDefault(name) : ProcessCategory.Neutral;
+            ProcessCategory? category = input.ActiveProcessName is { } name && categories.TryGetValue(name, out var rule)
+                ? rule : null;
             var estimate = classifier.Evaluate(new SignalWindow((input.EndedAt - input.StartedAt).TotalSeconds,
-                input.KeyboardEventCount, input.MouseClickCount, input.WindowSwitchCount, input.IdleSeconds, pause is not null, category));
+                input.KeyboardEventCount, input.MouseClickCount, input.WindowSwitchCount, input.IdleSeconds, pause is not null,
+                category ?? ProcessCategory.Neutral));
             var state = new FocusStateRecord(session.Id, input.StartedAt, input.EndedAt,
                 estimate.State, estimate.RuleVersion, estimate.Reason, activity.Id, category);
             research.Add(activity, state);

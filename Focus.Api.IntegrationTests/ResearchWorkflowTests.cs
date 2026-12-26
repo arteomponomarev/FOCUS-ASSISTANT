@@ -127,6 +127,22 @@ public sealed class ResearchWorkflowTests
         Assert.Equal(2, summary.GetProperty("averageSelfReportedProductivity").GetDouble());
         var snapshot = await owner.GetFromJsonAsync<JsonElement>("/api/v1/analytics/research/sessions");
         Assert.Equal(1, snapshot.GetProperty("totalCount").GetInt64());
+        var progress = "/api/v1/analytics/progress";
+        var initial = await owner.GetFromJsonAsync<JsonElement>(progress + "?CurrentId=" + sessionId);
+        Assert.Equal("Cold Start", initial.GetProperty("level").GetString());
+        Assert.Equal(0, initial.GetProperty("historyCount").GetInt32());
+        Assert.Equal(100, Value(initial, "Allowed apps"));
+        Assert.Equal(4, Value(initial, "Clicks"));
+        Assert.Equal(0, summary.GetProperty("distractingActivityPercentage").GetDouble());
+        Assert.Equal(0, (await stranger.GetFromJsonAsync<JsonElement>(progress)).GetProperty("historyCount").GetInt32());
+        await ExpectAsync(HttpStatusCode.NotFound, stranger.GetAsync(progress + "?CurrentId=" + sessionId));
+        await ExpectAsync(HttpStatusCode.BadRequest, owner.GetAsync(progress + "?PreviousId=" + sessionId));
+        await ExpectAsync(HttpStatusCode.BadRequest, owner.GetAsync(progress + "?CurrentId=" + sessionId + "&PreviousId=" + sessionId));
+        await ExpectAsync(HttpStatusCode.BadRequest, owner.GetAsync(progress + "?TimeZone=Bad/Zone"));
+        var filtered = await owner.GetFromJsonAsync<JsonElement>(progress + "?ProfileId=" + profileId);
+        Assert.Equal(sessionId, filtered.GetProperty("current").GetProperty("id").GetGuid());
+        var foreign = await stranger.GetFromJsonAsync<JsonElement>(progress + "?ProfileId=" + profileId);
+        Assert.Equal(JsonValueKind.Null, foreign.GetProperty("current").ValueKind);
         Assert.Equal(0, (await stranger.GetFromJsonAsync<JsonElement>("/api/v1/analytics/summary")).GetProperty("metrics")
             .GetProperty("sessions").GetInt32());
         await ExpectAsync(HttpStatusCode.NotFound, stranger.GetAsync(path + "/timeline"));
@@ -149,4 +165,8 @@ public sealed class ResearchWorkflowTests
         Assert.False(await db.FocusStateRecords.AnyAsync());
         Assert.False(await db.FocusSessions.AnyAsync());
     }
+
+    private static double Value(JsonElement report, string name) =>
+        report.GetProperty("metrics").EnumerateArray().Single(x => x.GetProperty("name").GetString() == name)
+            .GetProperty("current").GetDouble();
 }

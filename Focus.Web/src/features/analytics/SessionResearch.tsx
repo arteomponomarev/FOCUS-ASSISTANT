@@ -4,15 +4,15 @@ import { Empty, Failure, Skeleton } from '../../ui/feedback'
 import { duration, percent, rating, timestamp } from '../../ui/format'
 import { Pagination, Section } from '../../ui/primitives'
 import { Badge } from '../sessions/SessionList'
-import { useResearchQuery } from './data'
+import { useResearchQuery, type ReportQuery } from './data'
 
-export function SessionResearch({ range }: { range: { From?: string; To?: string } }) {
+export function SessionResearch({ range }: { range: ReportQuery }) {
   const [page, setPage] = useState(1)
   const [expanded, setExpanded] = useState(false)
   const query = useResearchQuery({ range, page }, { skip: !expanded })
   const data = query.currentData
   return (
-    <Section title="Session comparison">
+    <Section title="Session history">
       <details onToggle={(event) => setExpanded(event.currentTarget.open)}>
         <summary className="chart-summary">Compare reported ratings, estimates and goals</summary>
         {expanded &&

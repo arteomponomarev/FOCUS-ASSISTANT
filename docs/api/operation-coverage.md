@@ -6,9 +6,10 @@ A dash denotes a bodyless request or response. Health and development OpenAPI ro
 
 | Method and path | Operation | Authorization | Parameters described | JSON request example | Success body example | Problem examples |
 | --- | --- | --- | ---: | --- | --- | --- |
-| `GET /api/v1/analytics/research/sessions` | AnalyticsResearch | Bearer | 6 | - | 200 | 400, 401, 500 |
-| `GET /api/v1/analytics/statistics` | AnalyticsStatistics | Bearer | 4 | - | 200 | 400, 401, 500 |
-| `GET /api/v1/analytics/summary` | AnalyticsSummary | Bearer | 3 | - | 200 | 400, 401, 500 |
+| `GET /api/v1/analytics/progress` | AnalyticsProgress | Bearer | 4 | - | 200 | 400, 401, 404, 500 |
+| `GET /api/v1/analytics/research/sessions` | AnalyticsResearch | Bearer | 7 | - | 200 | 400, 401, 500 |
+| `GET /api/v1/analytics/statistics` | AnalyticsStatistics | Bearer | 5 | - | 200 | 400, 401, 500 |
+| `GET /api/v1/analytics/summary` | AnalyticsSummary | Bearer | 4 | - | 200 | 400, 401, 500 |
 | `POST /api/v1/auth/login` | AuthLogin | Public | 0 | yes | 200 | 400, 401, 415, 429, 500 |
 | `POST /api/v1/auth/logout` | AuthLogout | Bearer | 1 | - | - | 400, 401, 404, 429, 500 |
 | `GET /api/v1/auth/me` | AuthMe | Bearer | 0 | - | 200 | 400, 401, 404, 429, 500 |
@@ -16,7 +17,7 @@ A dash denotes a bodyless request or response. Health and development OpenAPI ro
 | `POST /api/v1/auth/me/change-password` | AuthChangePassword | Bearer | 0 | yes | - | 400, 401, 415, 429, 500 |
 | `POST /api/v1/auth/refresh` | AuthRefresh | Public | 0 | yes | 200 | 400, 401, 415, 429, 500 |
 | `POST /api/v1/auth/register` | AuthRegister | Public | 0 | yes | 201 | 400, 409, 415, 429, 500 |
-| `GET /api/v1/sessions` | SessionsList | Bearer | 6 | - | 200 | 400, 401, 500 |
+| `GET /api/v1/sessions` | SessionsList | Bearer | 7 | - | 200 | 400, 401, 500 |
 | `POST /api/v1/sessions` | SessionsCreate | Bearer | 0 | yes | 201 | 400, 401, 404, 415, 500 |
 | `GET /api/v1/sessions/{id}` | SessionsGet | Bearer | 1 | - | 200 | 400, 401, 404, 500 |
 | `GET /api/v1/sessions/{id}/activity` | ResearchActivity | Bearer | 3 | - | 200 | 400, 401, 404, 500 |
@@ -51,4 +52,4 @@ A dash denotes a bodyless request or response. Health and development OpenAPI ro
 | `GET /api/v1/settings/work-profiles/{id}` | SettingsGetProfile | Bearer | 1 | - | 200 | 400, 401, 404, 500 |
 | `PUT /api/v1/settings/work-profiles/{id}` | SettingsReplaceProfile | Bearer | 1 | yes | 200 | 400, 401, 404, 415, 500 |
 
-Verified **44 operations**, **17 request examples**, **39 successful response examples**, **202 error examples**, **51 parameter descriptions**, **58 schema descriptions** and **221 field descriptions**.
+Verified **45 operations**, **17 request examples**, **40 successful response examples**, **206 error examples**, **59 parameter descriptions**, **64 schema descriptions** and **275 field descriptions**.

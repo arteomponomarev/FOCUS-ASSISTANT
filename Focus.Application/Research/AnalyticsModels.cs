@@ -5,10 +5,11 @@ namespace Focus.Application.Research;
 
 public enum ReportPeriod { Day, Week, Month }
 
-public sealed record ReportWindow(DateTimeOffset From, DateTimeOffset To);
+public sealed record ReportWindow(DateTimeOffset From, DateTimeOffset To, Guid? ProfileId = null, bool CompletedOnly = false);
 
 public sealed record ObservedActivity(Guid SessionId, DateTimeOffset StartedAt, int KeyboardEvents, int MouseClicks,
-    int WindowSwitches, int IdleSeconds);
+    int WindowSwitches, int IdleSeconds, DateTimeOffset? EndedAt = null, ProcessCategory? Category = null,
+    VisionAggregate? Vision = null);
 
 public sealed record EstimatedInterval(Guid SessionId, DateTimeOffset StartedAt, DateTimeOffset EndedAt, FocusStateType State);
 
@@ -23,7 +24,7 @@ public sealed record ReportMetrics(double TrackedActiveSeconds, int Sessions, in
     double? AverageSelfReportedConcentration, double? AverageSelfReportedProductivity,
     int ConcentrationRatingCount, int ProductivityRatingCount, GoalStatistics Goals,
     long KeyboardEvents, long MouseClicks, long WindowSwitches, long ObservedIdleSeconds,
-    IReadOnlyDictionary<FocusStateType, double> EstimatedStateSeconds);
+    IReadOnlyDictionary<FocusStateType, double> EstimatedStateSeconds, double? DistractingActivityPercentage = null);
 
 public sealed record ReportBucket(DateTimeOffset From, DateTimeOffset To, ReportMetrics Metrics);
 public sealed record AnalyticsReport(string TimeZone, IReadOnlyList<ReportBucket> Buckets);

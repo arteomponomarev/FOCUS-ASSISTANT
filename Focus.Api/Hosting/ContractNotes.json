@@ -1,5 +1,6 @@
 {
   "operations": {
+    "AnalyticsProgress": "Uses completed sessions and excludes the selected session and later completions from its baselines. Automatic matching uses the same profile and similar active time. Explicit comparisons can cross profiles. Missing observations remain null. Direction of gaze is local only. Associations are exploratory.",
     "SettingsGetAppearance": "Returns the saved account-wide theme and its revision. An account without a saved theme starts in Light mode at revision 0. Clients may retain the last successful response during a network failure.",
     "SettingsSetAppearance": "Replaces the theme for the current account. Send the revision from the most recent GET. A stale revision returns 409 and the client should reload before saving again. Custom requires four opaque #RRGGBB colors, text contrast of at least 4.5:1 and accent contrast of at least 3:1 against both background and surface. For Light or Dark, send null for custom.",
     "AnalyticsSummary": "Returns one aggregate bucket over a half-open range. An omitted range defaults to recent data. Reported ratings and heuristic state durations are distinct fields.",
@@ -46,6 +47,9 @@
     "SettingsDeleteProfile": "Deletes an owned profile if it is unreferenced. A session reference causes 409. The successful 204 response has no body."
   },
   "parameters": {
+    "ProfileId": "Optional work profile filter for the authenticated account. Omit for all profiles.",
+    "CurrentId": "Completed session to analyze. Omit to use the latest completed session in scope.",
+    "PreviousId": "Earlier completed session to compare against. Requires CurrentId. Omit for automatic matching.",
     "id": "UUID of the addressed session. The account must own it.",
     "profileId": "UUID of the addressed work profile, owned by the authenticated account.",
     "goalId": "UUID of a goal under the addressed session.",
@@ -279,7 +283,7 @@
         "estimatedState": "Heuristic state for the reported interval; may be absent from observation references.",
         "ruleVersion": "Version of the deterministic rules used to produce the estimate.",
         "reason": "Human-readable rule explanation when recorded.",
-        "inputProcessCategory": "Work-profile category recorded when calculating the estimate."
+        "inputProcessCategory": "Work-profile category recorded at ingestion. Null means no matching rule. Older records may include unmatched activity under Neutral."
       }
     },
     "FocusEstimate": {
@@ -507,12 +511,96 @@
         "mouseClicks": "Sum of desktop mouse click counts.",
         "windowSwitches": "Sum of desktop active-window change counts.",
         "observedIdleSeconds": "Total observed desktop inactivity in seconds.",
-        "estimatedStateSeconds": "Duration in seconds keyed by the rule-based focus state."
+        "estimatedStateSeconds": "Duration in seconds keyed by the rule-based focus state.",
+        "distractingActivityPercentage": "Share of observed desktop time in apps marked distracting. Null if no activity was observed."
       }
     },
     "ReportPeriod": {
       "description": "Group analytics by local calendar Day, ISO Week starting Monday, or Month.",
       "fields": {}
+    },
+    "ProgressReport": {
+      "description": "Personal history and a completed-session comparison.",
+      "fields": {
+        "level": "Cold Start, Initial Personalization, Personal Baseline or Historical Patterns.",
+        "historyCount": "Earlier completed sessions in scope.",
+        "baselineMinimum": "Required valid observations per baseline metric.",
+        "patternMinimum": "Required valid pairs per exploratory association.",
+        "current": "Selected or latest completed session, null with no history.",
+        "previous": "Earlier reference session, null if no automatic match exists.",
+        "comparisonNote": "Limits of the selected comparison.",
+        "metrics": "Normalized individual measures and differences.",
+        "overall": "Earlier sessions in the requested scope.",
+        "profile": "Earlier sessions with the current work profile, empty without a profile.",
+        "last7Days": "Earlier completions within seven days of the cutoff.",
+        "last30Days": "Earlier completions within thirty days of the cutoff.",
+        "week": "Current ISO week compared with the previous week.",
+        "month": "Current calendar month compared with the previous month.",
+        "bestSessions": "Up to three highest self-reported productivity scores, then concentration.",
+        "patterns": "Exploratory rank associations within the same profile.",
+        "insights": "Up to four salient observations.",
+        "recommendation": "A rule-based suggestion for the next session."
+      }
+    },
+    "ProgressSession": {
+      "description": "Completed session reference and ratings.",
+      "fields": {
+        "id": "Owned session identifier.",
+        "profileId": "Work profile identifier, null when absent.",
+        "startedAt": "Session start instant.",
+        "endedAt": "Completion instant.",
+        "activeMinutes": "Elapsed work time excluding pauses.",
+        "productivity": "Self-reported productivity from 1 to 5.",
+        "concentration": "Self-reported concentration from 1 to 5."
+      }
+    },
+    "PeriodComparison": {
+      "description": "Calendar windows with an earlier period limited to the elapsed portion.",
+      "fields": {
+        "from": "Current period start, inclusive.",
+        "to": "Current cutoff, inclusive.",
+        "previousFrom": "Earlier period start, inclusive.",
+        "previousTo": "Earlier period end, exclusive.",
+        "count": "Current period completions.",
+        "previousCount": "Earlier period completions.",
+        "metrics": "Mean ratings and shares with at least two valid observations per period."
+      }
+    },
+    "MetricSummary": {
+      "description": "Distribution of valid session values. Statistics are null below the baseline minimum.",
+      "fields": {
+        "name": "Measure label.",
+        "unit": "Points, percent, minutes, per minute or count.",
+        "count": "Number of valid observations.",
+        "mean": "Arithmetic mean.",
+        "median": "Middle value.",
+        "lowerQuartile": "25th percentile.",
+        "upperQuartile": "75th percentile."
+      }
+    },
+    "MetricComparison": {
+      "description": "Current and reference values. Missing observations are null. Low coverage prevents a comparison.",
+      "fields": {
+        "name": "Measure label.",
+        "unit": "Points, percent, minutes, per minute or count.",
+        "current": "Current value or period mean.",
+        "previous": "Earlier value or period mean.",
+        "historicalMean": "Mean of earlier comparable sessions when available.",
+        "historicalCount": "Number of earlier comparable sessions with valid data for the measure.",
+        "eligible": "Both values are available and meet the coverage threshold for comparison.",
+        "difference": "Current minus previous, in points, percentage points or the original unit.",
+        "relativePercent": "Relative change for rates and durations with a positive reference."
+      }
+    },
+    "PersonalPattern": {
+      "description": "Exploratory relationship, subject to confounding and selection effects.",
+      "fields": {
+        "factor": "Observed session attribute. Morning denotes a start between 06:00 and 12:00 local time.",
+        "outcome": "Self-reported rating.",
+        "count": "Valid paired observations.",
+        "spearman": "Spearman rank correlation using average ranks for ties.",
+        "interpretation": "Direction of the observed association."
+      }
     },
     "RuleInput": {
       "description": "One process name and its classification for a work profile.",

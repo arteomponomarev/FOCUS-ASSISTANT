@@ -44,6 +44,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare a completed session with earlier results and personal baselines.
+         * @description Uses completed sessions and excludes the selected session and later completions from its baselines. Automatic matching uses the same profile and similar active time. Explicit comparisons can cross profiles. Missing observations remain null. Direction of gaze is local only. Associations are exploratory. Requires a Bearer access token. Owned resources are scoped to the authenticated account.
+         */
+        get: operations["AnalyticsProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/research/sessions": {
         parameters: {
             query?: never;
@@ -932,7 +952,7 @@ export interface components {
             ruleVersion: string;
             /** @description Human-readable rule explanation when recorded. */
             reason: null | string;
-            /** @description Work-profile category recorded when calculating the estimate. */
+            /** @description Work-profile category recorded at ingestion. Null means no matching rule. Older records may include unmatched activity under Neutral. */
             inputProcessCategory: null | components["schemas"]["ProcessCategory"];
         };
         /** @description One heuristic estimate in the baseline/experiment comparison. */
@@ -1021,6 +1041,77 @@ export interface components {
             email: string;
             /** @description Account password. Use a private value and never include it in logs or exports. */
             password: string;
+        };
+        /** @description Current and reference values. Missing observations are null. Low coverage prevents a comparison. */
+        MetricComparison: {
+            /** @description Measure label. */
+            name: string;
+            /** @description Points, percent, minutes, per minute or count. */
+            unit: string;
+            /**
+             * Format: double
+             * @description Current value or period mean.
+             */
+            current: null | number;
+            /**
+             * Format: double
+             * @description Earlier value or period mean.
+             */
+            previous: null | number;
+            /**
+             * Format: double
+             * @description Mean of earlier comparable sessions when available.
+             */
+            historicalMean: null | number;
+            /**
+             * Format: int32
+             * @description Number of earlier comparable sessions with valid data for the measure.
+             */
+            historicalCount: number;
+            /** @description Both values are available and meet the coverage threshold for comparison. */
+            eligible: boolean;
+            /**
+             * Format: double
+             * @description Current minus previous, in points, percentage points or the original unit.
+             */
+            difference: null | number;
+            /**
+             * Format: double
+             * @description Relative change for rates and durations with a positive reference.
+             */
+            relativePercent: null | number;
+        };
+        /** @description Distribution of valid session values. Statistics are null below the baseline minimum. */
+        MetricSummary: {
+            /** @description Measure label. */
+            name: string;
+            /** @description Points, percent, minutes, per minute or count. */
+            unit: string;
+            /**
+             * Format: int32
+             * @description Number of valid observations.
+             */
+            count: number;
+            /**
+             * Format: double
+             * @description Arithmetic mean.
+             */
+            mean: null | number;
+            /**
+             * Format: double
+             * @description Middle value.
+             */
+            median: null | number;
+            /**
+             * Format: double
+             * @description 25th percentile.
+             */
+            lowerQuartile: null | number;
+            /**
+             * Format: double
+             * @description 75th percentile.
+             */
+            upperQuartile: null | number;
         };
         /**
          * @description Desktop notification preference from Quiet through Balanced to Active.
@@ -1160,6 +1251,60 @@ export interface components {
              */
             endedAt: null | string;
         };
+        /** @description Calendar windows with an earlier period limited to the elapsed portion. */
+        PeriodComparison: {
+            /**
+             * Format: date-time
+             * @description Current period start, inclusive.
+             */
+            from: string;
+            /**
+             * Format: date-time
+             * @description Current cutoff, inclusive.
+             */
+            to: string;
+            /**
+             * Format: date-time
+             * @description Earlier period start, inclusive.
+             */
+            previousFrom: string;
+            /**
+             * Format: date-time
+             * @description Earlier period end, exclusive.
+             */
+            previousTo: string;
+            /**
+             * Format: int32
+             * @description Current period completions.
+             */
+            count: number;
+            /**
+             * Format: int32
+             * @description Earlier period completions.
+             */
+            previousCount: number;
+            /** @description Mean ratings and shares with at least two valid observations per period. */
+            metrics: components["schemas"]["MetricComparison"][];
+        };
+        /** @description Exploratory relationship, subject to confounding and selection effects. */
+        PersonalPattern: {
+            /** @description Observed session attribute. Morning denotes a start between 06:00 and 12:00 local time. */
+            factor: string;
+            /** @description Self-reported rating. */
+            outcome: string;
+            /**
+             * Format: int32
+             * @description Valid paired observations.
+             */
+            count: number;
+            /**
+             * Format: double
+             * @description Spearman rank correlation using average ranks for ties.
+             */
+            spearman: number;
+            /** @description Direction of the observed association. */
+            interpretation: string;
+        };
         /** @description Account-level default focus and break durations and long-break cadence. */
         PomodoroSettings: {
             /**
@@ -1268,6 +1413,92 @@ export interface components {
              */
             createdAt: string;
         };
+        /** @description Personal history and a completed-session comparison. */
+        ProgressReport: {
+            /** @description Cold Start, Initial Personalization, Personal Baseline or Historical Patterns. */
+            level: string;
+            /**
+             * Format: int32
+             * @description Earlier completed sessions in scope.
+             */
+            historyCount: number;
+            /**
+             * Format: int32
+             * @description Required valid observations per baseline metric.
+             */
+            baselineMinimum: number;
+            /**
+             * Format: int32
+             * @description Required valid pairs per exploratory association.
+             */
+            patternMinimum: number;
+            /** @description Selected or latest completed session, null with no history. */
+            current: null | components["schemas"]["ProgressSession"];
+            /** @description Earlier reference session, null if no automatic match exists. */
+            previous: null | components["schemas"]["ProgressSession"];
+            /** @description Limits of the selected comparison. */
+            comparisonNote: string;
+            /** @description Normalized individual measures and differences. */
+            metrics: components["schemas"]["MetricComparison"][];
+            /** @description Earlier sessions in the requested scope. */
+            overall: components["schemas"]["MetricSummary"][];
+            /** @description Earlier sessions with the current work profile, empty without a profile. */
+            profile: components["schemas"]["MetricSummary"][];
+            /** @description Earlier completions within seven days of the cutoff. */
+            last7Days: components["schemas"]["MetricSummary"][];
+            /** @description Earlier completions within thirty days of the cutoff. */
+            last30Days: components["schemas"]["MetricSummary"][];
+            /** @description Current ISO week compared with the previous week. */
+            week: components["schemas"]["PeriodComparison"];
+            /** @description Current calendar month compared with the previous month. */
+            month: components["schemas"]["PeriodComparison"];
+            /** @description Up to three highest self-reported productivity scores, then concentration. */
+            bestSessions: components["schemas"]["ProgressSession"][];
+            /** @description Exploratory rank associations within the same profile. */
+            patterns: components["schemas"]["PersonalPattern"][];
+            /** @description Up to four salient observations. */
+            insights: string[];
+            /** @description A rule-based suggestion for the next session. */
+            recommendation: string;
+        };
+        /** @description Completed session reference and ratings. */
+        ProgressSession: {
+            /**
+             * Format: uuid
+             * @description Owned session identifier.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Work profile identifier, null when absent.
+             */
+            profileId: null | string;
+            /**
+             * Format: date-time
+             * @description Session start instant.
+             */
+            startedAt: string;
+            /**
+             * Format: date-time
+             * @description Completion instant.
+             */
+            endedAt: string;
+            /**
+             * Format: double
+             * @description Elapsed work time excluding pauses.
+             */
+            activeMinutes: number;
+            /**
+             * Format: int32
+             * @description Self-reported productivity from 1 to 5.
+             */
+            productivity: null | number;
+            /**
+             * Format: int32
+             * @description Self-reported concentration from 1 to 5.
+             */
+            concentration: null | number;
+        };
         /** @description Current opaque refresh credential; single-use after successful rotation. */
         RefreshRequest: {
             /** @description Opaque renewal credential. Replace both tokens after successful renewal. */
@@ -1368,6 +1599,11 @@ export interface components {
             estimatedStateSeconds: {
                 [key: string]: number;
             };
+            /**
+             * Format: double
+             * @description Share of observed desktop time in apps marked distracting. Null if no activity was observed.
+             */
+            distractingActivityPercentage?: null | number;
         };
         /**
          * @description Group analytics by local calendar Day, ISO Week starting Monday, or Month.
@@ -1707,6 +1943,8 @@ export interface operations {
     AnalyticsSummary: {
         parameters: {
             query?: {
+                /** @description Optional work profile filter for the authenticated account. Omit for all profiles. */
+                ProfileId?: string;
                 /** @description Inclusive ISO 8601 lower bound with UTC offset. Omit to use the endpoint default. */
                 From?: string;
                 /** @description Exclusive ISO 8601 upper bound with UTC offset. If supplied with From, To must be later. */
@@ -1749,6 +1987,7 @@ export interface operations {
                      *         "mouseClicks": 2,
                      *         "windowSwitches": 1,
                      *         "observedIdleSeconds": 0,
+                     *         "distractingActivityPercentage": 0,
                      *         "estimatedStateSeconds": {
                      *           "Neutral": 1,
                      *           "Focused": 0,
@@ -1819,6 +2058,8 @@ export interface operations {
             query?: {
                 /** @description Calendar grouping for statistics. Day, Week (ISO week beginning Monday), or Month. */
                 Period?: components["schemas"]["ReportPeriod"];
+                /** @description Optional work profile filter for the authenticated account. Omit for all profiles. */
+                ProfileId?: string;
                 /** @description Inclusive ISO 8601 lower bound with UTC offset. Omit to use the endpoint default. */
                 From?: string;
                 /** @description Exclusive ISO 8601 upper bound with UTC offset. If supplied with From, To must be later. */
@@ -1864,6 +2105,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -1895,6 +2137,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -1926,6 +2169,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -1957,6 +2201,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -1988,6 +2233,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2019,6 +2265,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2050,6 +2297,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2081,6 +2329,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2112,6 +2361,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2143,6 +2393,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2174,6 +2425,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2205,6 +2457,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2236,6 +2489,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2267,6 +2521,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2298,6 +2553,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2329,6 +2585,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2360,6 +2617,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2391,6 +2649,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2422,6 +2681,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2453,6 +2713,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2484,6 +2745,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2515,6 +2777,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2546,6 +2809,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2577,6 +2841,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2608,6 +2873,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2639,6 +2905,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2670,6 +2937,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2701,6 +2969,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2732,6 +3001,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2763,6 +3033,7 @@ export interface operations {
                      *             "mouseClicks": 0,
                      *             "windowSwitches": 0,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": null,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 0,
                      *               "Focused": 0,
@@ -2794,6 +3065,7 @@ export interface operations {
                      *             "mouseClicks": 2,
                      *             "windowSwitches": 1,
                      *             "observedIdleSeconds": 0,
+                     *             "distractingActivityPercentage": 0,
                      *             "estimatedStateSeconds": {
                      *               "Neutral": 1,
                      *               "Focused": 0,
@@ -2861,9 +3133,519 @@ export interface operations {
             };
         };
     };
+    AnalyticsProgress: {
+        parameters: {
+            query?: {
+                /** @description Optional work profile filter for the authenticated account. Omit for all profiles. */
+                ProfileId?: string;
+                /** @description Completed session to analyze. Omit to use the latest completed session in scope. */
+                CurrentId?: string;
+                /** @description Earlier completed session to compare against. Requires CurrentId. Omit for automatic matching. */
+                PreviousId?: string;
+                /** @description IANA reporting time zone, such as Europe/Kyiv or UTC. The default is UTC. */
+                TimeZone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ProgressReport"];
+                    /**
+                     * @example {
+                     *       "level": "Cold Start",
+                     *       "historyCount": 0,
+                     *       "baselineMinimum": 5,
+                     *       "patternMinimum": 25,
+                     *       "current": {
+                     *         "id": "20641a57-2beb-44b8-9fc0-f3a6ac3edebb",
+                     *         "profileId": "9d93ace3-84a5-4e85-a1b3-e22db8af4a05",
+                     *         "startedAt": "2026-12-26T21:45:06.482246+00:00",
+                     *         "endedAt": "2026-12-26T21:45:08.374793+00:00",
+                     *         "activeMinutes": 0.03042363333333333,
+                     *         "productivity": 3,
+                     *         "concentration": 4
+                     *       },
+                     *       "previous": null,
+                     *       "comparisonNote": "No earlier session with a matching profile and similar active time.",
+                     *       "metrics": [
+                     *         {
+                     *           "name": "Productivity",
+                     *           "unit": "points",
+                     *           "current": 3,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Concentration",
+                     *           "unit": "points",
+                     *           "current": 4,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Goal completion",
+                     *           "unit": "percent",
+                     *           "current": 100,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Estimated focused",
+                     *           "unit": "percent",
+                     *           "current": 0,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Estimated distracted",
+                     *           "unit": "percent",
+                     *           "current": 0,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Clicks",
+                     *           "unit": "per minute",
+                     *           "current": 120,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Key presses",
+                     *           "unit": "per minute",
+                     *           "current": 420,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Window switches",
+                     *           "unit": "per minute",
+                     *           "current": 60,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Application switches",
+                     *           "unit": "per minute",
+                     *           "current": null,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Website switches",
+                     *           "unit": "per minute",
+                     *           "current": null,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Distracting apps",
+                     *           "unit": "percent",
+                     *           "current": 0,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Allowed apps",
+                     *           "unit": "percent",
+                     *           "current": 100,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Neutral apps",
+                     *           "unit": "percent",
+                     *           "current": 0,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Unclassified apps",
+                     *           "unit": "percent",
+                     *           "current": 0,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Idle",
+                     *           "unit": "percent",
+                     *           "current": 0,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Unplanned interruptions",
+                     *           "unit": "count",
+                     *           "current": null,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Face presence",
+                     *           "unit": "percent",
+                     *           "current": 100,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Head facing screen",
+                     *           "unit": "percent",
+                     *           "current": 100,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Gaze direction",
+                     *           "unit": "percent",
+                     *           "current": null,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Active duration",
+                     *           "unit": "minutes",
+                     *           "current": 0.03042363333333333,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Paused duration",
+                     *           "unit": "minutes",
+                     *           "current": 0.0011188166666666667,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Planned breaks",
+                     *           "unit": "minutes",
+                     *           "current": null,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Telemetry coverage",
+                     *           "unit": "percent",
+                     *           "current": 54.781973224762766,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         },
+                     *         {
+                     *           "name": "Camera coverage",
+                     *           "unit": "percent",
+                     *           "current": 38.347381257333936,
+                     *           "previous": null,
+                     *           "historicalMean": null,
+                     *           "historicalCount": 0,
+                     *           "eligible": false,
+                     *           "difference": null,
+                     *           "relativePercent": null
+                     *         }
+                     *       ],
+                     *       "overall": [],
+                     *       "profile": [],
+                     *       "last7Days": [],
+                     *       "last30Days": [],
+                     *       "week": {
+                     *         "from": "2026-12-21T00:00:00+00:00",
+                     *         "to": "2026-12-26T21:45:08.6709325+00:00",
+                     *         "previousFrom": "2026-12-14T00:00:00+00:00",
+                     *         "previousTo": "2026-12-19T21:45:08.6709325+00:00",
+                     *         "count": 1,
+                     *         "previousCount": 0,
+                     *         "metrics": [
+                     *           {
+                     *             "name": "Productivity",
+                     *             "unit": "points",
+                     *             "current": null,
+                     *             "previous": null,
+                     *             "historicalMean": null,
+                     *             "historicalCount": 0,
+                     *             "eligible": false,
+                     *             "difference": null,
+                     *             "relativePercent": null
+                     *           },
+                     *           {
+                     *             "name": "Concentration",
+                     *             "unit": "points",
+                     *             "current": null,
+                     *             "previous": null,
+                     *             "historicalMean": null,
+                     *             "historicalCount": 0,
+                     *             "eligible": false,
+                     *             "difference": null,
+                     *             "relativePercent": null
+                     *           },
+                     *           {
+                     *             "name": "Goal completion",
+                     *             "unit": "percent",
+                     *             "current": null,
+                     *             "previous": null,
+                     *             "historicalMean": null,
+                     *             "historicalCount": 0,
+                     *             "eligible": false,
+                     *             "difference": null,
+                     *             "relativePercent": null
+                     *           },
+                     *           {
+                     *             "name": "Distracting apps",
+                     *             "unit": "percent",
+                     *             "current": null,
+                     *             "previous": null,
+                     *             "historicalMean": null,
+                     *             "historicalCount": 0,
+                     *             "eligible": false,
+                     *             "difference": null,
+                     *             "relativePercent": null
+                     *           }
+                     *         ]
+                     *       },
+                     *       "month": {
+                     *         "from": "2026-12-01T00:00:00+00:00",
+                     *         "to": "2026-12-26T21:45:08.6709325+00:00",
+                     *         "previousFrom": "2026-11-01T00:00:00+00:00",
+                     *         "previousTo": "2026-11-26T21:45:08.6709325+00:00",
+                     *         "count": 1,
+                     *         "previousCount": 0,
+                     *         "metrics": [
+                     *           {
+                     *             "name": "Productivity",
+                     *             "unit": "points",
+                     *             "current": null,
+                     *             "previous": null,
+                     *             "historicalMean": null,
+                     *             "historicalCount": 0,
+                     *             "eligible": false,
+                     *             "difference": null,
+                     *             "relativePercent": null
+                     *           },
+                     *           {
+                     *             "name": "Concentration",
+                     *             "unit": "points",
+                     *             "current": null,
+                     *             "previous": null,
+                     *             "historicalMean": null,
+                     *             "historicalCount": 0,
+                     *             "eligible": false,
+                     *             "difference": null,
+                     *             "relativePercent": null
+                     *           },
+                     *           {
+                     *             "name": "Goal completion",
+                     *             "unit": "percent",
+                     *             "current": null,
+                     *             "previous": null,
+                     *             "historicalMean": null,
+                     *             "historicalCount": 0,
+                     *             "eligible": false,
+                     *             "difference": null,
+                     *             "relativePercent": null
+                     *           },
+                     *           {
+                     *             "name": "Distracting apps",
+                     *             "unit": "percent",
+                     *             "current": null,
+                     *             "previous": null,
+                     *             "historicalMean": null,
+                     *             "historicalCount": 0,
+                     *             "eligible": false,
+                     *             "difference": null,
+                     *             "relativePercent": null
+                     *           }
+                     *         ]
+                     *       },
+                     *       "bestSessions": [
+                     *         {
+                     *           "id": "20641a57-2beb-44b8-9fc0-f3a6ac3edebb",
+                     *           "profileId": "9d93ace3-84a5-4e85-a1b3-e22db8af4a05",
+                     *           "startedAt": "2026-12-26T21:45:06.482246+00:00",
+                     *           "endedAt": "2026-12-26T21:45:08.374793+00:00",
+                     *           "activeMinutes": 0.03042363333333333,
+                     *           "productivity": 3,
+                     *           "concentration": 4
+                     *         }
+                     *       ],
+                     *       "patterns": [],
+                     *       "insights": [
+                     *         "You completed all your goals."
+                     *       ],
+                     *       "recommendation": "Choose one specific goal and rate the session afterwards to build a useful history."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ProgressReport"];
+                    "text/json": components["schemas"]["ProgressReport"];
+                };
+            };
+            /** @description Correct malformed JSON, invalid field values or parameters. In production use HTTPS. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Bad Request",
+                     *       "status": 400,
+                     *       "traceId": "00000000000000000000000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Log in again or use a current token. When changing credentials, verify the supplied password. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "traceId": "00000000000000000000000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Check the addressed resource and account. Foreign resources are intentionally indistinguishable from missing ones. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Not Found",
+                     *       "status": 404,
+                     *       "traceId": "00000000000000000000000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Retry later and give the request correlation ID to support if the failure persists. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Internal Server Error",
+                     *       "status": 500,
+                     *       "traceId": "00000000000000000000000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     AnalyticsResearch: {
         parameters: {
             query?: {
+                /** @description Optional work profile filter for the authenticated account. Omit for all profiles. */
+                ProfileId?: string;
                 /** @description Inclusive ISO 8601 lower bound with UTC offset. Omit to use the endpoint default. */
                 From?: string;
                 /** @description Exclusive ISO 8601 upper bound with UTC offset. If supplied with From, To must be later. */
@@ -5090,6 +5872,8 @@ export interface operations {
     SessionsList: {
         parameters: {
             query?: {
+                /** @description Optional work profile filter for the authenticated account. Omit for all profiles. */
+                ProfileId?: string;
                 /** @description Inclusive ISO 8601 lower bound with UTC offset. Omit to use the endpoint default. */
                 From?: string;
                 /** @description Exclusive ISO 8601 upper bound with UTC offset. If supplied with From, To must be later. */

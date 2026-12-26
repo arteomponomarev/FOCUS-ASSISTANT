@@ -158,6 +158,7 @@ internal static class OpenApiContract
         ["AnalyticsSummary"] = "Summarize observed activity, estimates, goals, and self-reports in a date range.",
         ["AnalyticsStatistics"] = "Return calendar day, ISO week, or month buckets in the requested IANA time zone.",
         ["AnalyticsResearch"] = "Page through comparable per-session research measures.",
+        ["AnalyticsProgress"] = "Compare a completed session with earlier results and personal baselines.",
         ["PrivacyGet"] = "Read independent desktop and camera consent and the experimental estimate preference.",
         ["PrivacyUpdate"] = "Change server-side acceptance or the vision experiment without opening a device.",
         ["PrivacyExport"] = "Read the account privacy export and links to pageable records.",

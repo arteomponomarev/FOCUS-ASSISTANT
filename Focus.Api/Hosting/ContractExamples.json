@@ -866,6 +866,7 @@
           "mouseClicks": 2,
           "windowSwitches": 1,
           "observedIdleSeconds": 0,
+          "distractingActivityPercentage": 0,
           "estimatedStateSeconds": {
             "Neutral": 1,
             "Focused": 0,
@@ -904,6 +905,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -935,6 +937,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -966,6 +969,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -997,6 +1001,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1028,6 +1033,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1059,6 +1065,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1090,6 +1097,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1121,6 +1129,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1152,6 +1161,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1183,6 +1193,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1214,6 +1225,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1245,6 +1257,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1276,6 +1289,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1307,6 +1321,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1338,6 +1353,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1369,6 +1385,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1400,6 +1417,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1431,6 +1449,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1462,6 +1481,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1493,6 +1513,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1524,6 +1545,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1555,6 +1577,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1586,6 +1609,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1617,6 +1641,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1648,6 +1673,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1679,6 +1705,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1710,6 +1737,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1741,6 +1769,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1772,6 +1801,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1803,6 +1833,7 @@
               "mouseClicks": 0,
               "windowSwitches": 0,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": null,
               "estimatedStateSeconds": {
                 "Neutral": 0,
                 "Focused": 0,
@@ -1834,6 +1865,7 @@
               "mouseClicks": 2,
               "windowSwitches": 1,
               "observedIdleSeconds": 0,
+              "distractingActivityPercentage": 0,
               "estimatedStateSeconds": {
                 "Neutral": 1,
                 "Focused": 0,
@@ -1845,6 +1877,421 @@
             }
           }
         ]
+      }
+    }
+  },
+  "AnalyticsProgress": {
+    "responses": {
+      "200": {
+        "level": "Cold Start",
+        "historyCount": 0,
+        "baselineMinimum": 5,
+        "patternMinimum": 25,
+        "current": {
+          "id": "20641a57-2beb-44b8-9fc0-f3a6ac3edebb",
+          "profileId": "9d93ace3-84a5-4e85-a1b3-e22db8af4a05",
+          "startedAt": "2026-12-26T21:45:06.482246+00:00",
+          "endedAt": "2026-12-26T21:45:08.374793+00:00",
+          "activeMinutes": 0.03042363333333333,
+          "productivity": 3,
+          "concentration": 4
+        },
+        "previous": null,
+        "comparisonNote": "No earlier session with a matching profile and similar active time.",
+        "metrics": [
+          {
+            "name": "Productivity",
+            "unit": "points",
+            "current": 3,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Concentration",
+            "unit": "points",
+            "current": 4,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Goal completion",
+            "unit": "percent",
+            "current": 100,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Estimated focused",
+            "unit": "percent",
+            "current": 0,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Estimated distracted",
+            "unit": "percent",
+            "current": 0,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Clicks",
+            "unit": "per minute",
+            "current": 120,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Key presses",
+            "unit": "per minute",
+            "current": 420,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Window switches",
+            "unit": "per minute",
+            "current": 60,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Application switches",
+            "unit": "per minute",
+            "current": null,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Website switches",
+            "unit": "per minute",
+            "current": null,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Distracting apps",
+            "unit": "percent",
+            "current": 0,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Allowed apps",
+            "unit": "percent",
+            "current": 100,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Neutral apps",
+            "unit": "percent",
+            "current": 0,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Unclassified apps",
+            "unit": "percent",
+            "current": 0,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Idle",
+            "unit": "percent",
+            "current": 0,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Unplanned interruptions",
+            "unit": "count",
+            "current": null,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Face presence",
+            "unit": "percent",
+            "current": 100,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Head facing screen",
+            "unit": "percent",
+            "current": 100,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Gaze direction",
+            "unit": "percent",
+            "current": null,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Active duration",
+            "unit": "minutes",
+            "current": 0.03042363333333333,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Paused duration",
+            "unit": "minutes",
+            "current": 0.0011188166666666667,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Planned breaks",
+            "unit": "minutes",
+            "current": null,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Telemetry coverage",
+            "unit": "percent",
+            "current": 54.781973224762766,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          },
+          {
+            "name": "Camera coverage",
+            "unit": "percent",
+            "current": 38.347381257333936,
+            "previous": null,
+            "historicalMean": null,
+            "historicalCount": 0,
+            "eligible": false,
+            "difference": null,
+            "relativePercent": null
+          }
+        ],
+        "overall": [],
+        "profile": [],
+        "last7Days": [],
+        "last30Days": [],
+        "week": {
+          "from": "2026-12-21T00:00:00+00:00",
+          "to": "2026-12-26T21:45:08.6709325+00:00",
+          "previousFrom": "2026-12-14T00:00:00+00:00",
+          "previousTo": "2026-12-19T21:45:08.6709325+00:00",
+          "count": 1,
+          "previousCount": 0,
+          "metrics": [
+            {
+              "name": "Productivity",
+              "unit": "points",
+              "current": null,
+              "previous": null,
+              "historicalMean": null,
+              "historicalCount": 0,
+              "eligible": false,
+              "difference": null,
+              "relativePercent": null
+            },
+            {
+              "name": "Concentration",
+              "unit": "points",
+              "current": null,
+              "previous": null,
+              "historicalMean": null,
+              "historicalCount": 0,
+              "eligible": false,
+              "difference": null,
+              "relativePercent": null
+            },
+            {
+              "name": "Goal completion",
+              "unit": "percent",
+              "current": null,
+              "previous": null,
+              "historicalMean": null,
+              "historicalCount": 0,
+              "eligible": false,
+              "difference": null,
+              "relativePercent": null
+            },
+            {
+              "name": "Distracting apps",
+              "unit": "percent",
+              "current": null,
+              "previous": null,
+              "historicalMean": null,
+              "historicalCount": 0,
+              "eligible": false,
+              "difference": null,
+              "relativePercent": null
+            }
+          ]
+        },
+        "month": {
+          "from": "2026-12-01T00:00:00+00:00",
+          "to": "2026-12-26T21:45:08.6709325+00:00",
+          "previousFrom": "2026-11-01T00:00:00+00:00",
+          "previousTo": "2026-11-26T21:45:08.6709325+00:00",
+          "count": 1,
+          "previousCount": 0,
+          "metrics": [
+            {
+              "name": "Productivity",
+              "unit": "points",
+              "current": null,
+              "previous": null,
+              "historicalMean": null,
+              "historicalCount": 0,
+              "eligible": false,
+              "difference": null,
+              "relativePercent": null
+            },
+            {
+              "name": "Concentration",
+              "unit": "points",
+              "current": null,
+              "previous": null,
+              "historicalMean": null,
+              "historicalCount": 0,
+              "eligible": false,
+              "difference": null,
+              "relativePercent": null
+            },
+            {
+              "name": "Goal completion",
+              "unit": "percent",
+              "current": null,
+              "previous": null,
+              "historicalMean": null,
+              "historicalCount": 0,
+              "eligible": false,
+              "difference": null,
+              "relativePercent": null
+            },
+            {
+              "name": "Distracting apps",
+              "unit": "percent",
+              "current": null,
+              "previous": null,
+              "historicalMean": null,
+              "historicalCount": 0,
+              "eligible": false,
+              "difference": null,
+              "relativePercent": null
+            }
+          ]
+        },
+        "bestSessions": [
+          {
+            "id": "20641a57-2beb-44b8-9fc0-f3a6ac3edebb",
+            "profileId": "9d93ace3-84a5-4e85-a1b3-e22db8af4a05",
+            "startedAt": "2026-12-26T21:45:06.482246+00:00",
+            "endedAt": "2026-12-26T21:45:08.374793+00:00",
+            "activeMinutes": 0.03042363333333333,
+            "productivity": 3,
+            "concentration": 4
+          }
+        ],
+        "patterns": [],
+        "insights": [
+          "You completed all your goals."
+        ],
+        "recommendation": "Choose one specific goal and rate the session afterwards to build a useful history."
       }
     }
   },

@@ -17,6 +17,7 @@ export const goalOutcomes = [
 export type GoalOutcome = (typeof goalOutcomes)[number]
 export type Session = Model['SessionResponse']
 export type SessionQuery = {
+  ProfileId?: string
   From?: string
   To?: string
   Status?: Model['SessionStatus']

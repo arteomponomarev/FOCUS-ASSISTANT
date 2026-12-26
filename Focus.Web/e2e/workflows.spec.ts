@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { credentials, registerByApi, signIn } from './support'
+import { checkProgress } from './progress'
 
 test('registers, authenticates and signs out against the real backend', async ({ page }) => {
   const account = credentials('Taylor Researcher')
@@ -70,9 +71,14 @@ test('completes a real focus session, then finds its persisted goals and ratings
 
   await page.goto(detail)
   await expect(page).toHaveURL(/\/login$/)
-  await signIn(page, account)
+  const login = await signIn(page, account)
   await expect(page).toHaveURL(detail)
   await expect(page.getByText('A sustained stretch of focused work.')).toBeVisible()
-  await expect(page.getByText('4 / 5', { exact: true })).toBeVisible()
-  await expect(page.getByText('3 / 5', { exact: true })).toBeVisible()
+  await expect(page.locator('dd').filter({ hasText: /^4 \/ 5$/ })).toBeVisible()
+  await expect(page.locator('dd').filter({ hasText: /^3 \/ 5$/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Session insights' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '3 / 5', exact: true })).toBeVisible()
+  const { accessToken } = await login.json()
+  await test.step('Compare sessions and filter the mobile report', () =>
+    checkProgress(page, request, accessToken))
 })

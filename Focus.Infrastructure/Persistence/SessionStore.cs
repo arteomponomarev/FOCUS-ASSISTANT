@@ -41,6 +41,8 @@ internal sealed class SessionStore(FocusDbContext db) : ISessionStore
             query = query.Where(x => (x.StartedAt ?? x.CreatedAt) < to);
         if (filter.Status is { } status)
             query = query.Where(x => x.Status == status);
+        if (filter.ProfileId is { } profile)
+            query = query.Where(x => x.WorkProfileId == profile);
 
         var count = await query.LongCountAsync(ct);
         var sorted = filter.Descending

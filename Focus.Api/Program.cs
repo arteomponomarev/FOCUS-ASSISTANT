@@ -36,6 +36,11 @@ builder.Services.AddScoped<VisionResearch>();
 builder.Services.AddScoped<SettingsService>();
 builder.Services.AddSingleton<AvatarPreferenceCache>();
 builder.Services.AddScoped<AnalyticsService>();
+var progress = builder.Configuration.GetSection("Progress").Get<ProgressOptions>() ?? new ProgressOptions();
+if (progress.BaselineMinimum < 2 || progress.PatternMinimum < Math.Max(progress.BaselineMinimum, 20) ||
+    progress.DurationTolerance is < 0 or > 1 || progress.MinimumCoverage is <= 0 or > 1)
+    throw new InvalidOperationException("Invalid progress thresholds.");
+builder.Services.AddSingleton(new SessionInsightsEngine(progress));
 builder.Services.AddSingleton<FocusClassifier>();
 
 var app = builder.Build();

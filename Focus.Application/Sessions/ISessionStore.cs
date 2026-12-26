@@ -5,7 +5,7 @@ using Focus.Domain.Enums;
 namespace Focus.Application.Sessions;
 
 public sealed record SessionFilter(
-    PageRequest Page, DateTimeOffset? From, DateTimeOffset? To, SessionStatus? Status, bool Descending);
+    PageRequest Page, DateTimeOffset? From, DateTimeOffset? To, SessionStatus? Status, bool Descending, Guid? ProfileId = null);
 
 public interface ISessionStore
 {

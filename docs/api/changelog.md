@@ -1,5 +1,11 @@
 # Backend API changelog
 
+## Personal progress
+
+- Added `GET /api/v1/analytics/progress` for historical comparisons and exploratory associations.
+- Added profile filters to session listing and analytics, plus the observed distracting-app share.
+- Recorded unmatched process rules as null in new estimates. The classifier still uses its neutral fallback.
+
 ## Account appearance
 
 - Added authenticated appearance reads and revision-checked replacement.

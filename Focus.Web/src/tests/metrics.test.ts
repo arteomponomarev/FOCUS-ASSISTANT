@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { estimateDistribution } from '../features/analytics/data'
+import { change } from '../features/analytics/Progress'
 import { calendarRange, duration, rating } from '../ui/format'
 
 it('keeps six estimated states and calculates duration ratios', () => {
@@ -11,6 +12,24 @@ it('keeps six estimated states and calculates duration ratios', () => {
     percent: 30,
   })
   expect(estimateDistribution({}).every((value) => value.percent === 0)).toBe(true)
+})
+
+it('distinguishes rating points, percentage points and unavailable comparisons', () => {
+  const metric = {
+    name: 'Productivity',
+    current: 4,
+    previous: 3,
+    historicalMean: null,
+    historicalCount: 0,
+    difference: 1,
+    eligible: true,
+    relativePercent: null,
+    unit: 'points',
+  }
+  expect(change(metric)).toBe('+1 pts')
+  expect(change({ ...metric, unit: 'percent', difference: -14 })).toBe('-14 pp')
+  expect(change({ ...metric, unit: 'per minute', relativePercent: 33.3 })).toBe('+1 (+33.3%)')
+  expect(change({ ...metric, eligible: false })).toBe('—')
 })
 
 it('renders missing ratings without inventing data and rejects reversed dates', () => {
