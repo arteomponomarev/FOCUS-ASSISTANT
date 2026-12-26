@@ -71,7 +71,7 @@ public sealed class ProgressTests
         Assert.Equal(100, Metric(report, "Telemetry coverage").Current);
         Assert.Equal(100, Metric(report, "Estimated focused").Current);
         Assert.Contains("closing", report.Recommendation);
-        Assert.Contains(report.Insights, x => x.Contains("lower"));
+        Assert.Contains("Your productivity rating fell from 5 to 3 out of 5.", report.Insights);
         var stable = Analyze([Sample(0, 4), Sample(1, 4)]);
         Assert.Contains(stable.Insights, x => x.Contains("stayed"));
         var zero = Analyze([Sample(0, 4), Sample(1, 4, clicks: 0)]);

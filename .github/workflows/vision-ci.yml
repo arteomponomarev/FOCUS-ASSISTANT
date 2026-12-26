@@ -8,6 +8,7 @@ on:
       - 'Focus.Application/Research/ProgressSample.cs'
       - 'Focus.Application/Research/TelemetryService.cs'
       - 'Focus.Application/Research/VisionResearch.cs'
+      - 'Focus.Backend.Tests/ProgressTests.cs'
       - 'Focus.Infrastructure/Persistence/AnalyticsStore.cs'
       - 'deployment/**'
       - '.github/workflows/vision-ci.yml'

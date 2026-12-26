@@ -39,9 +39,11 @@ export async function checkProgress(page: Page, request: APIRequestContext, acce
   await page.getByRole('button', { name: /Review the research notes/ }).click()
   await expect(page.getByText(/Different profiles/)).toBeVisible()
   await expect(page.getByRole('cell', { name: '+1 pts', exact: true })).toBeVisible()
+  await expect(page.getByRole('row', { name: /Productivity 4 \/ 5 3 \/ 5 \+1 pts/ })).toBeVisible()
   await page.setViewportSize({ width: 320, height: 740 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321)
   await page.getByLabel('Work profile', { exact: true }).selectOption(workProfileId)
   await expect(page.getByText('You completed all your goals.')).toBeVisible()
+  await expect(page.getByText(/Cold Start · 0 earlier sessions/)).toBeVisible()
   await expect(page.getByText(/Different profiles/)).toHaveCount(0)
 }
