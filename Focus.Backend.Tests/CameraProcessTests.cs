@@ -34,32 +34,36 @@ public sealed class CameraProcessTests
                 stop.set()
             threading.Thread(target=end_on_close, daemon=True).start()
             for _ in range(5):
-                print("P", flush=True)
+                print("PL", flush=True)
                 if stop.wait(.15):
                     sys.exit(0)
             print("X", flush=True)
             if stop.wait(.55):
                 sys.exit(0)
             while not stop.is_set():
-                print("F", flush=True)
+                print("FC", flush=True)
                 stop.wait(.15)
             """);
         var messages = new ConcurrentQueue<string>();
         try
         {
             using var source = new CameraSource(new CameraOptions(
-                Environment.GetEnvironmentVariable("FOCUS_VISION_TEST_PYTHON")!, script, 0, 5),
+                Environment.GetEnvironmentVariable("FOCUS_VISION_TEST_PYTHON")!, script, 0, 5, Gaze: true),
                 TimeProvider.System, messages.Enqueue);
             source.Start();
             await UntilAsync("Processing", source);
+            Assert.Equal("Left", source.Gaze);
             await UntilAsync("Unavailable", source);
+            Assert.Empty(source.Gaze);
             await UntilAsync("Processing", source);
+            Assert.Equal("Center", source.Gaze);
             var pid = int.Parse(await File.ReadAllTextAsync(pidPath), System.Globalization.CultureInfo.InvariantCulture);
             using var worker = Process.GetProcessById(pid);
             source.Stop();
             using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(4));
             await worker.WaitForExitAsync(stop.Token);
             Assert.Equal("Waiting", source.Status);
+            Assert.Empty(source.Gaze);
             Assert.All(messages, line => Assert.StartsWith("event=camera_state state=", line));
         }
         finally

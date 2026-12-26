@@ -12,7 +12,7 @@ internal sealed class TelemetryService(
     WindowSwitchTracker switches,
     TimeProvider clock) : ISignalSource
 {
-    private static readonly TimeSpan IdleThreshold = TimeSpan.FromSeconds(5);
+    internal static readonly TimeSpan IdleThreshold = TimeSpan.FromSeconds(5);
     private DateTimeOffset? _previousAt;
     private ActiveWindowInfo? _previousWindow;
     private bool _wasIdle;
@@ -38,7 +38,7 @@ internal sealed class TelemetryService(
 
         var window = windows.Collect();
         switches.Observe(window);
-        var nextIdle = idle.Collect() >= IdleThreshold;
+        var timeSinceInput = idle.Collect();
         var counts = input.SnapshotAndReset();
         var switchCount = switches.SnapshotAndReset();
         var end = clock.GetUtcNow();
@@ -46,10 +46,10 @@ internal sealed class TelemetryService(
             ? normalized : null;
         var sample = new SignalSample(start, end, process,
             counts.KeyboardEvents, counts.MouseEvents, switchCount,
-            _wasIdle ? (end - start).TotalSeconds : 0);
+            _wasIdle ? (end - start).TotalSeconds : 0, TimeSinceInput: timeSinceInput);
         _previousAt = end;
         _previousWindow = window;
-        _wasIdle = nextIdle;
+        _wasIdle = timeSinceInput >= IdleThreshold;
         return sample;
     }
 

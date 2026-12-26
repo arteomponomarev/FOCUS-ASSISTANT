@@ -66,20 +66,67 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
     public bool CanComplete => CanUse && Session?.Status is SessionStatus.Active or SessionStatus.Paused;
     public bool CanShowAvatar => CanUse && Visibility != AvatarVisibility.Hidden &&
         Session?.Status is SessionStatus.Planned or SessionStatus.Active or SessionStatus.Paused;
-    public string FocusLabel => workspace.Focus is { SessionStatus: SessionStatus.Active, LatestEstimate: { } latest }
-        && DateTimeOffset.UtcNow - latest.EndedAt <= TimeSpan.FromSeconds(45)
-        ? latest.EstimatedState switch
+    public string FocusLabel
+    {
+        get
         {
-            FocusStateType.Focused => "Сосредоточенная работа",
-            FocusStateType.Distracted => "Отвлечение",
-            FocusStateType.Idle => "Бездействие",
-            FocusStateType.Break => "Перерыв",
-            FocusStateType.Absent => "Нет признаков присутствия",
-            _ => "Нейтральное состояние"
-        } : "Ожидает данных";
+            if (Session is not { Status: SessionStatus.Active } session)
+                return "Ожидает данных";
+            var estimate = workspace.Focus is { SessionStatus: SessionStatus.Active, LatestEstimate: { } latest }
+                && DateTimeOffset.UtcNow - latest.EndedAt <= TimeSpan.FromSeconds(45)
+                ? latest.EstimatedState.ToString() : "";
+            var live = workspace.ActivityApproved && workspace.Privacy.Consent(false) is not null
+                ? workspace.Api.Agent.Live.Read(session.Id, estimate, workspace.CameraApproved)
+                : "";
+            return (live.Length == 0 ? estimate : live) switch
+            {
+                "Active" => "Активность",
+                "Present" => "Лицо в кадре",
+                "Focused" => "Сосредоточенная работа",
+                "Distracted" => "Отвлечение",
+                "Idle" => "Бездействие",
+                "Break" => "Перерыв",
+                "Absent" => "Нет признаков присутствия",
+                "Neutral" => "Нейтральное состояние",
+                _ => "Ожидает данных"
+            };
+        }
+    }
+
+    private string? _lastFocusLabel;
+    private string? _lastGazeLabel;
+
+    internal void RefreshLiveLabel()
+    {
+        var current = FocusLabel;
+        if (current != _lastFocusLabel)
+        {
+            _lastFocusLabel = current;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(FocusLabel)));
+        }
+        var gaze = GazeLabel;
+        if (gaze != _lastGazeLabel)
+        {
+            _lastGazeLabel = gaze;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(GazeLabel)));
+        }
+    }
 
     public string AgentStatus => workspace.Components.Agent.Status;
     public string CameraStatus => workspace.Components.Vision.Status;
+    public bool CanTestGaze => CanUse && workspace.CanTestGaze;
+    public string GazeButton => workspace.GazeEnabled ? "Остановить тест взгляда" : "Проверить взгляд";
+    public string GazeLabel => !workspace.GazeEnabled ? "" : workspace.Api.Agent.CameraGaze?.Invoke() switch
+    {
+        "Calibrating" => "Смотрите в центр экрана, держите голову неподвижно.",
+        "Center" => "Взгляд · по центру",
+        "Left" => "Взгляд · влево",
+        "Right" => "Взгляд · вправо",
+        "Up" => "Взгляд · вверх",
+        "Down" => "Взгляд · вниз",
+        "Unknown" => "Взгляд · не определён",
+        _ => "Взгляд · ожидание изображения"
+    };
     public string AvatarStatus => workspace.Components.Avatar.Status;
     public string ActivityConsent => DescribeConsent(workspace.Privacy.TelemetryEnabled, workspace.ActivityApproved);
     public string CameraConsent => DescribeConsent(workspace.Privacy.CameraEnabled, workspace.CameraApproved);
@@ -156,7 +203,8 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
         [nameof(CanStart)] = CanStart, [nameof(CanPause)] = CanPause, [nameof(CanResume)] = CanResume,
         [nameof(CanComplete)] = CanComplete, [nameof(CanShowAvatar)] = CanShowAvatar,
         [nameof(AgentStatus)] = AgentStatus, [nameof(CameraStatus)] = CameraStatus, [nameof(AvatarStatus)] = AvatarStatus,
-        [nameof(FocusLabel)] = FocusLabel, [nameof(ActivityConsent)] = ActivityConsent, [nameof(CameraConsent)] = CameraConsent,
+        [nameof(ActivityConsent)] = ActivityConsent, [nameof(CameraConsent)] = CameraConsent,
+        [nameof(CanTestGaze)] = CanTestGaze, [nameof(GazeButton)] = GazeButton,
         [nameof(BackgroundStatus)] = BackgroundStatus, [nameof(ConnectionStatus)] = ConnectionStatus, [nameof(Message)] = Message,
         [nameof(CanEditAppearance)] = CanEditAppearance, [nameof(Appearance)] = Appearance
     };
@@ -216,6 +264,8 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
 
     internal Task ConsentAsync(bool camera, bool enabled) =>
         ExecuteAsync(ct => workspace.ApplyConsentAsync(camera, enabled, ct));
+
+    internal Task ToggleGazeAsync() => ExecuteAsync(_ => workspace.ToggleGazeAsync());
 
     internal Task UpdateAvatarAsync(AvatarVisibility visibility, NotificationIntensity intensity) =>
         ExecuteAsync(ct => workspace.ApplyAvatarAsync(visibility, intensity, ct));

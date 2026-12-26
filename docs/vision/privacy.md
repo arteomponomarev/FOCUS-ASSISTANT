@@ -24,6 +24,12 @@ and removable. It contains an input index and three quantized neutral
 angles, without images or face geometry. Camera summaries exported by the
 website contain the same coarse statistics as the owned session report.
 
+The optional desktop eye direction test is off by default. It requires the
+same active camera permission plus an explicit button press. Direction codes
+are used only in the local worker pipe, memory and the current Windows user's
+Avatar pipe. Eye patches and the temporary reference stay in worker memory.
+No eye direction, eye geometry or calibration data enters the queue, server or logs.
+
 The Agent keeps only coarse totals in a DPAPI-protected outbox for an
 authenticated account and API origin. Pending entries expire after 24 hours
 and are removed on camera revocation when the Agent observes it. Stored

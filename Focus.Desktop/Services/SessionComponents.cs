@@ -23,6 +23,7 @@ internal sealed class SessionComponents
     internal ManagedWorker Avatar { get; } = new();
     internal Action? OpenDesktop { get; set; }
     private Guid? _session;
+    private bool _gaze;
     private int _showRequest;
 
     internal async Task RequestAvatarAsync()
@@ -33,7 +34,7 @@ internal sealed class SessionComponents
     }
 
     internal async Task ApplyAsync(DesktopSettings settings, DesktopApi api, Guid owner, Guid? session, ComponentPlan plan,
-        Func<AppearanceSettings> appearance)
+        Func<AppearanceSettings> appearance, bool gaze = false)
     {
         if (_session != session)
         {
@@ -43,8 +44,9 @@ internal sealed class SessionComponents
 
         if (!plan.Activity)
             await Agent.StopAsync();
-        if (!plan.Camera)
+        if (!plan.Camera || _gaze != gaze)
             await Vision.StopAsync();
+        _gaze = gaze;
         if (!plan.Avatar)
             await Avatar.StopAsync();
         if (session is not { } id)
@@ -55,7 +57,7 @@ internal sealed class SessionComponents
                 entry => ReportCapture(entry, report), ct, mayFlush), Explain);
         if (plan.Camera)
             Vision.Start((report, mayFlush, ct) => AgentRuntime.CollectCameraAsync(settings.Api, owner, id, api.Agent,
-                settings.Camera(), entry => ReportCapture(entry, report), ct, mayFlush), Explain);
+                settings.Camera() with { Gaze = gaze }, entry => ReportCapture(entry, report), ct, mayFlush), Explain);
         if (plan.Avatar)
             Avatar.Start((report, _, ct) => RunAvatarAsync(settings, api, id, report, OpenDesktop, appearance,
                 () => Volatile.Read(ref _showRequest), ct), Explain);

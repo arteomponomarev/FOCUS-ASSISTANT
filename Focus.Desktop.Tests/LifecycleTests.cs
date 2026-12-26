@@ -33,6 +33,16 @@ public sealed class LifecycleTests
     }
 
     [Fact]
+    public async Task GazeRequiresAnExplicitOptInDuringAnActiveCameraSession()
+    {
+        var workspace = new DesktopWorkspace("unused");
+        Assert.False(workspace.CanTestGaze);
+        Assert.False(workspace.GazeEnabled);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => workspace.ToggleGazeAsync());
+        Assert.False(workspace.GazeEnabled);
+    }
+
+    [Fact]
     public async Task WorkerDoesNotDuplicateAndRevocationDisablesFinalUpload()
     {
         var worker = new ManagedWorker();

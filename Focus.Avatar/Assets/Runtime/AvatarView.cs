@@ -125,7 +125,9 @@ namespace Focus.Avatar
                 Control(new Rect(121, 11, 39, 38), "Open", "full", true);
                 return;
             }
-            Label(new Rect(84, 55, 96, 29), state.estimate.Length == 0 ? state.status : state.estimate, caption, Text);
+            var display = AvatarPresentation.DisplayState(state);
+            var compact = display.Length == 0 ? state.status : display;
+            Label(new Rect(84, 55, 96, 29), state.gaze.Length == 0 ? compact : state.gaze, caption, Text);
             var verb = SessionVerb(state.status);
             Control(new Rect(173, 12, 105, 36), session.Busy ? "Sending…" : CommandLabel(verb), verb,
                 verb.Length > 0 && session.CanCommand(verb), true);
@@ -176,10 +178,12 @@ namespace Focus.Avatar
                 orbit.Render(new Rect(244, 76, 111, 111), pose, mood, false);
             }
 
-            var estimate = state.estimate.Length != 0 ? state.estimate : "Unavailable";
+            var display = AvatarPresentation.DisplayState(state);
+            var estimate = display.Length != 0 ? display : "Unavailable";
             Label(new Rect(41, 201, 155, 19), state.hasTiming ? $"Planned {Duration(state.plannedSeconds)}" : "",
                 caption, Muted);
-            Label(new Rect(207, 199, 153, 23), $"Estimate · {estimate}", center, EstimateTone(state.estimate));
+            var label = string.IsNullOrEmpty(state.live) ? "Estimate" : "Live";
+            Label(new Rect(207, 199, 153, 23), $"{label} · {estimate}", center, EstimateTone(display));
 
             Label(new Rect(24, 233, 260, 19), "Current goal", strong, Text);
             Card(new Rect(24, 256, 352, 55), Surface, 11);
@@ -204,7 +208,8 @@ namespace Focus.Avatar
                 "Unavailable" => "unavailable",
                 _ => "waiting for Agent"
             };
-            Label(new Rect(26, 369, 170, 23), $"Camera · {cameraLabel}", caption,
+            var cameraText = state.gaze.Length == 0 ? $"Camera · {cameraLabel}" : $"Gaze · {state.gaze}";
+            Label(new Rect(26, 369, 170, 23), cameraText, caption,
                 state.cameraState == "Processing" ? Mint : Muted);
             var telemetry = state.result != "ok" ? "Telemetry status unknown" :
                 state.telemetryAllowed ? "Telemetry permitted" : "Telemetry off";

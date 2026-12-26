@@ -39,11 +39,19 @@ browser sessions, tokens or raw activity. Process name is also omitted. The
 pipe accepts frames up to 8 KiB, one request per connection, and only snapshot,
 start, pause and resume verbs.
 
-Unity normally requests a snapshot two seconds after receiving the previous
-one. It retries after two, four and up to eight seconds when offline. The
-Agent bounds each exchange. In the standard Agent workflow a full activity
-window takes around 15 seconds to aggregate. Windows capture, upload,
-API scheduling and the next poll all affect observation-to-avatar delay.
+During an active, consented session Unity reads the local pipe every 400 ms
+after a successful reply. The bridge shares one server snapshot across these
+reads and starts a refresh after two seconds. A session command invalidates
+the snapshot. Other sessions poll every two seconds. Offline retries still
+back off to two, four and eight seconds.
+
+The optional `live` field changes only the display. Agent samples Windows
+input every 250 ms and reacts to a return from idle without waiting for the
+15-second upload. With camera consent, a face transition needs 400 ms of
+supporting observations. Recent input takes priority over non-detection.
+These local hints expire after two seconds without fresh samples and are
+cleared on capture stop. They neither change the server estimate nor add
+telemetry records. The API still supplies the stored estimate and timer.
 The companion suppresses estimates over 45 seconds old and clears the
 current estimate and goal if it loses access. These timings are policies,
 not a physical end-to-end latency measurement.

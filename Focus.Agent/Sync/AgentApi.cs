@@ -18,7 +18,9 @@ internal sealed class AgentApi(HttpClient http, TimeProvider clock) : IAgentEndp
 
     private readonly SemaphoreSlim _refreshLock = new(1);
     private Credentials? _credentials;
+    internal LiveActivity Live { get; } = new(clock);
     internal Func<string>? CameraStatus { get; set; }
+    internal Func<string>? CameraGaze { get; set; }
     internal Action<string>? RefreshTokenChanged { get; set; }
 
     public static Uri ParseOrigin(string value)
@@ -88,6 +90,14 @@ internal sealed class AgentApi(HttpClient http, TimeProvider clock) : IAgentEndp
         }
 
         return snapshot;
+    }
+
+    public void ApplyLocalState(Guid session, AvatarMessage snapshot)
+    {
+        var camera = snapshot.status == "Active" && snapshot.cameraState == "Processing" && CameraStatus?.Invoke() == "Processing";
+        snapshot.gaze = camera ? CameraGaze?.Invoke() ?? "" : "";
+        snapshot.live = snapshot.status == "Active" && snapshot.telemetryAllowed
+            ? Live.Read(session, snapshot.estimate, camera) : "";
     }
 
     public async Task TransitionAvatarAsync(Guid session, string action, CancellationToken ct)

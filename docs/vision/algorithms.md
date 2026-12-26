@@ -38,6 +38,25 @@ rate. In the report usable time is present plus not-detected time. Face
 presence percentage uses usable time as its denominator. Possible
 screen-facing percentage uses only time with usable orientation.
 
+## Optional eye direction test
+
+The desktop button **Проверить взгляд** starts a separate, local experiment during
+an active session with camera permission. It requests 640 × 480 video and keeps
+the existing 320-pixel detection input. After a 1.5-second preparation delay,
+the user looks at the center of the screen for ten stable observations.
+The tracker uses dark regions in two eye patches, with a vertical reference
+relative to the mouth. The median baseline is held only in worker memory.
+The display requires roughly 350 ms of consistent direction. It reports center,
+left, right, up, down or unknown. Large head motion, low contrast, insufficient
+resolution or disagreement between eyes can prevent a reading. A mirrored camera
+can reverse left and right. This is a relative estimate, with no screen coordinates.
+
+The local worker may append a direction to a present-face code. The Agent
+separates that suffix before aggregation. Only the local Desktop and Avatar
+display it. The original observation, upload, analytics and focus rules stay
+independent. Stopping the test restarts the normal camera worker. Pausing,
+changing sessions, revoking consent or signing out ends the test.
+
 ## Interpretation
 
 The persisted desktop baseline stays `rules-1.0.0`. The experimental mode

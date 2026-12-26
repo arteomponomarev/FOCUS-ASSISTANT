@@ -56,6 +56,39 @@ public sealed class AvatarProtocolTests
     }
 
     [Fact]
+    public void LocalGazeRequiresAProcessingCameraAndAnActiveSessionButNotKeyboardConsent()
+    {
+        var session = Guid.NewGuid();
+        using var http = new HttpClient();
+        using var api = new AgentApi(http, TimeProvider.System)
+        {
+            CameraStatus = () => "Processing",
+            CameraGaze = () => "Left"
+        };
+        var snapshot = AvatarMessage.Reply(session, "ok");
+        snapshot.status = "Active";
+        snapshot.cameraState = "Processing";
+        api.ApplyLocalState(session, snapshot);
+        Assert.Equal("Left", snapshot.gaze);
+        Assert.True(snapshot.IsValid(session));
+        Assert.Empty(snapshot.estimate);
+        Assert.Empty(snapshot.live);
+        snapshot.gaze = "invalid";
+        Assert.False(snapshot.IsValid(session));
+        snapshot.status = "Paused";
+        api.ApplyLocalState(session, snapshot);
+        Assert.Empty(snapshot.gaze);
+        snapshot.status = "Active";
+        snapshot.cameraState = "Disabled";
+        api.ApplyLocalState(session, snapshot);
+        Assert.Empty(snapshot.gaze);
+        snapshot.cameraState = "Processing";
+        api.CameraStatus = () => "Unavailable";
+        api.ApplyLocalState(session, snapshot);
+        Assert.Empty(snapshot.gaze);
+    }
+
+    [Fact]
     public void HonorsVisibilityAndCelebratesOnlyObservedCompletion()
     {
         var snapshot = AvatarMessage.Reply(Guid.NewGuid(), "ok");

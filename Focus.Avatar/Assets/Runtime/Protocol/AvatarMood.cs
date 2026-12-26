@@ -15,7 +15,7 @@ namespace Focus.Avatar.Protocol
             if (snapshot.status == "Paused")
                 return AvatarMood.Break;
 
-            return snapshot.estimate switch
+            return DisplayState(snapshot) switch
             {
                 "Focused" => AvatarMood.Focused,
                 "Distracted" => AvatarMood.Distracted,
@@ -25,6 +25,9 @@ namespace Focus.Avatar.Protocol
                 _ => AvatarMood.Neutral
             };
         }
+
+        public static string DisplayState(AvatarMessage snapshot) =>
+            string.IsNullOrEmpty(snapshot.live) ? snapshot.estimate : snapshot.live;
 
         public static bool ShowCompanion(AvatarMessage snapshot, bool celebrating) => snapshot.visibility switch
         {

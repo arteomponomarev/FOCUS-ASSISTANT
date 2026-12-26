@@ -6,7 +6,7 @@ namespace Focus.Agent.Sync;
 
 internal static class AgentRuntime
 {
-    internal static async Task CollectAsync(Uri origin, Guid account, Guid session, IAgentEndpoint api,
+    internal static async Task CollectAsync(Uri origin, Guid account, Guid session, AgentApi api,
         Action<string> log, CancellationToken ct, Func<bool>? mayFlush = null)
     {
         using var capture = OpenCaptureLease("activity");
@@ -16,7 +16,7 @@ internal static class AgentRuntime
         var source = new TelemetryService(new ActiveWindowCollector(), new IdleTimeCollector(), counts,
             new WindowSwitchTracker(), TimeProvider.System);
         log("event=agent_connected collection=awaiting_session_and_consent");
-        await new SessionAgent(session, api, source, queue, TimeProvider.System, log, mayFlush: mayFlush).RunAsync(ct);
+        await new SessionAgent(session, api, source, queue, TimeProvider.System, log, mayFlush: mayFlush, live: api.Live).RunAsync(ct);
     }
 
     internal static async Task CollectCameraAsync(Uri origin, Guid account, Guid session, AgentApi api,
@@ -26,13 +26,16 @@ internal static class AgentRuntime
         using var queue = ActivityQueue.ForWindowsAccount(origin, account, camera: true);
         using var camera = new CameraSource(options, TimeProvider.System, log);
         api.CameraStatus = () => camera.Status;
+        api.CameraGaze = () => camera.Gaze;
         try
         {
-            await new SessionAgent(session, api, camera, queue, TimeProvider.System, log, camera: true, mayFlush: mayFlush).RunAsync(ct);
+            await new SessionAgent(session, api, camera, queue, TimeProvider.System, log, camera: true,
+                mayFlush: mayFlush, live: api.Live).RunAsync(ct);
         }
         finally
         {
             api.CameraStatus = null;
+            api.CameraGaze = null;
         }
     }
 

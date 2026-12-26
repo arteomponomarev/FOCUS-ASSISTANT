@@ -17,6 +17,10 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
     internal bool AppearanceAvailable { get; private set; }
     internal bool ActivityApproved { get; private set; }
     internal bool CameraApproved { get; private set; }
+    private Guid? _gazeSession;
+    internal bool CanTestGaze => Session is { Status: SessionStatus.Active } && CameraApproved &&
+        Privacy.Consent(true) is not null;
+    internal bool GazeEnabled => CanTestGaze && _gazeSession == Session?.Id;
     internal SessionComponents Components { get; } = new();
     internal DesktopConnection? Connection { get; private set; }
     internal DesktopApi Api => Connection?.Api ?? throw new InvalidOperationException("Sign in first.");
@@ -129,6 +133,7 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
         }
         if (!enabled && camera)
         {
+            _gazeSession = null;
             CameraApproved = false;
             await Components.Vision.StopAsync(discard: true);
         }
@@ -139,6 +144,14 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
         else
             ActivityApproved = enabled && Privacy.Consent(false) is not null;
         await ReconcileAsync();
+    }
+
+    internal Task ToggleGazeAsync()
+    {
+        if (!CanTestGaze)
+            throw new InvalidOperationException("Сначала запустите сессию и разрешите камеру.");
+        _gazeSession = GazeEnabled ? null : Session!.Id;
+        return ReconcileAsync();
     }
 
     internal async Task ApplyAvatarAsync(AvatarVisibility visibility, NotificationIntensity intensity, CancellationToken ct)
@@ -175,7 +188,9 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
             return;
         var plan = ComponentPlan.For(Session?.Status, Privacy, ActivityApproved, CameraApproved,
             Settings.ShowAvatar && AvatarPreferences.Visibility != AvatarVisibility.Hidden);
-        await Components.ApplyAsync(Settings, Api, Account.Id, Session?.Id, plan, () => Appearance);
+        if (!GazeEnabled)
+            _gazeSession = null;
+        await Components.ApplyAsync(Settings, Api, Account.Id, Session?.Id, plan, () => Appearance, GazeEnabled);
     }
 
     internal async Task CloseAsync(bool revoke, bool expired = false)
@@ -202,6 +217,7 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
                 Focus = null;
                 ActivityApproved = false;
                 CameraApproved = false;
+                _gazeSession = null;
                 Privacy = new(false, null);
                 Appearance = AppearanceSettings.Default;
                 AppearanceAvailable = false;

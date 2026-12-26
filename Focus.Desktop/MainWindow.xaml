@@ -138,7 +138,10 @@
                             <WrapPanel>
                                 <Button Content="Разрешить камеру" Click="AllowCamera_Click" IsEnabled="{Binding CanUse}"/>
                                 <Button Content="Отключить камеру" Click="DenyCamera_Click" IsEnabled="{Binding CanUse}"/>
+                                <Button Content="{Binding GazeButton}" Click="Gaze_Click" IsEnabled="{Binding CanTestGaze}"
+                                        ToolTip="Экспериментальная оценка направления глаз только на этом компьютере."/>
                             </WrapPanel>
+                            <TextBlock Text="{Binding GazeLabel}" Foreground="{DynamicResource Ink}" TextWrapping="Wrap"/>
                             <TextBlock Text="Аватар" FontWeight="SemiBold" Margin="0,8,0,0"/>
                             <TextBlock Text="{Binding AvatarStatus}" AutomationProperties.LiveSetting="Polite"/>
                             <Button Content="Переподключить" Click="Retry_Click" IsEnabled="{Binding CanUse}" HorizontalAlignment="Left"/>

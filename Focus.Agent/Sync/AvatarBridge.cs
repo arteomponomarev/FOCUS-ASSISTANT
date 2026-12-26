@@ -9,6 +9,7 @@ namespace Focus.Agent.Sync;
 internal interface IAvatarEndpoint
 {
     Task<AvatarMessage> ReadAvatarAsync(Guid session, CancellationToken ct);
+    void ApplyLocalState(Guid session, AvatarMessage snapshot) { }
     Task TransitionAvatarAsync(Guid session, string action, CancellationToken ct);
 }
 
@@ -20,6 +21,7 @@ internal sealed class AvatarBridge(Guid session, IAvatarEndpoint endpoint, Actio
     public async Task RunAsync(CancellationToken stop, Action? ready = null, Action? snapshotDelivered = null)
     {
         using var listener = LocalAvatarPipe.Open(AvatarProtocol.PipeName(session));
+        using var snapshots = new AvatarSnapshots(ct => HandleAsync(AvatarProtocol.Snapshot, ct), TimeProvider.System, stop);
         ready?.Invoke();
         while (!stop.IsCancellationRequested)
         {
@@ -32,9 +34,12 @@ internal sealed class AvatarBridge(Guid session, IAvatarEndpoint endpoint, Actio
                 deadline.CancelAfter(TimeSpan.FromSeconds(8));
                 var request = await AvatarProtocol.ReadAsync(listener, deadline.Token);
                 var action = Encoding.ASCII.GetString(request);
-                var reply = await HandleAsync(action, deadline.Token);
+                var reply = action == AvatarProtocol.Snapshot
+                    ? await snapshots.ReadAsync(deadline.Token)
+                    : await HandleAsync(action, deadline.Token);
                 if (action == AvatarProtocol.Snapshot)
                 {
+                    endpoint.ApplyLocalState(session, reply);
                     if (appearance?.Invoke().Palette() is { } colors)
                     {
                         reply.themeBackground = colors.Background;
@@ -44,6 +49,8 @@ internal sealed class AvatarBridge(Guid session, IAvatarEndpoint endpoint, Actio
                     }
                     reply.showRequest = showRequest?.Invoke() ?? 0;
                 }
+                else if (AvatarProtocol.IsCommand(action))
+                    snapshots.Invalidate();
                 await AvatarProtocol.WriteAsync(listener, JsonSerializer.SerializeToUtf8Bytes(reply, Json), deadline.Token);
                 // The peer acknowledges receipt before this server reuses the pipe instance.
                 await listener.ReadExactlyAsync(new byte[1], deadline.Token);

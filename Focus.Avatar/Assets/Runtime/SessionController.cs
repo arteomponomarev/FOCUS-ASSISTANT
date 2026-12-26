@@ -106,14 +106,14 @@ namespace Focus.Avatar
                 {
                     if (AvatarPresentation.ShouldCelebrate(Snapshot.status, reply.status))
                         celebrationEnds = now + (reply.intensity == "Active" ? 4 : 2);
-                    var idle = reply.estimate == "Idle";
+                    var idle = AvatarPresentation.DisplayState(reply) == "Idle";
                     if (idle && !continuousIdle)
                         idleSince = now;
                     continuousIdle = idle;
                     Snapshot = reply;
                     snapshotAt = now;
                     failures = 0;
-                    nextAttempt = now + 2;
+                    nextAttempt = now + (reply.status == "Active" && (reply.telemetryAllowed || reply.cameraState == "Processing") ? .4f : 2f);
                 }
                 else if (verb != AvatarProtocol.Snapshot)
                 {

@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     private readonly Forms.ToolStripMenuItem _pause;
     private readonly Forms.ToolStripMenuItem _resume;
     private readonly DispatcherTimer _poll;
+    private readonly DispatcherTimer _live = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private bool _shutdown;
     private bool _allowClose;
     private AppearanceSettings _appliedAppearance = AppearanceSettings.Default;
@@ -44,8 +45,10 @@ public partial class MainWindow : Window
             Visible = true
         };
         _tray.DoubleClick += (_, _) => RestoreWindow();
-        _model.PropertyChanged += (_, _) =>
+        _model.PropertyChanged += (_, args) =>
         {
+            if (args.PropertyName is nameof(DesktopViewModel.FocusLabel) or nameof(DesktopViewModel.GazeLabel))
+                return;
             if (_appliedAppearance != _model.Appearance)
             {
                 _appliedAppearance = _model.Appearance;
@@ -56,6 +59,14 @@ public partial class MainWindow : Window
 
         _poll = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
         _poll.Tick += async (_, _) => await _model.PollAsync();
+        _live.Tick += (_, _) => _model.RefreshLiveLabel();
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible && !_shutdown)
+                _live.Start();
+            else
+                _live.Stop();
+        };
         Loaded += async (_, _) =>
         {
             await _model.InitializeAsync();
@@ -192,6 +203,7 @@ public partial class MainWindow : Window
 
     private async void DenyActivity_Click(object sender, RoutedEventArgs e) => await _model.ConsentAsync(camera: false, enabled: false);
     private async void DenyCamera_Click(object sender, RoutedEventArgs e) => await _model.ConsentAsync(camera: true, enabled: false);
+    private async void Gaze_Click(object sender, RoutedEventArgs e) => await _model.ToggleGazeAsync();
     private void Tray_Click(object sender, RoutedEventArgs e) => HideToTray();
 
     protected override void OnStateChanged(EventArgs e)
@@ -235,6 +247,7 @@ public partial class MainWindow : Window
         if (_shutdown)
             return;
         _shutdown = true;
+        _live.Stop();
         _poll.Stop();
         IsEnabled = false;
         try { await _model.CloseAsync(); }

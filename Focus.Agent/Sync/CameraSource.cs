@@ -4,7 +4,7 @@ using System.Globalization;
 
 namespace Focus.Agent.Sync;
 
-internal sealed record CameraOptions(string Python, string Script, int Index, int Fps);
+internal sealed record CameraOptions(string Python, string Script, int Index, int Fps, bool Gaze = false);
 
 internal sealed class CameraSource(CameraOptions options, TimeProvider clock, Action<string> log) : ISignalSource, IDisposable
 {
@@ -13,6 +13,7 @@ internal sealed class CameraSource(CameraOptions options, TimeProvider clock, Ac
     private readonly VisionSamples _samples = new(TimeSpan.FromSeconds(1.45 / options.Fps));
     private Process? _process;
     private string _status = "Waiting";
+    private string _gaze = "";
     private DateTimeOffset _cursor;
     private DateTimeOffset _restart;
     private DateTimeOffset _lastOutput;
@@ -21,6 +22,15 @@ internal sealed class CameraSource(CameraOptions options, TimeProvider clock, Ac
     private bool _enabled;
 
     public string Status => Volatile.Read(ref _status);
+    internal string Gaze
+    {
+        get
+        {
+            lock (_gate)
+                return Status == "Processing" && clock.GetUtcNow() - _lastOutput <= TimeSpan.FromSeconds(1)
+                    ? _gaze : "";
+        }
+    }
 
     public void Start()
     {
@@ -97,6 +107,8 @@ internal sealed class CameraSource(CameraOptions options, TimeProvider clock, Ac
         foreach (var argument in new[] { "-I", "-B", options.Script, "worker", "--camera",
             options.Index.ToString(CultureInfo.InvariantCulture), "--fps", options.Fps.ToString(CultureInfo.InvariantCulture) })
             info.ArgumentList.Add(argument);
+        if (options.Gaze)
+            info.ArgumentList.Add("--gaze");
 
         try
         {
@@ -124,7 +136,7 @@ internal sealed class CameraSource(CameraOptions options, TimeProvider clock, Ac
 
     private async Task ReadAsync(Process process)
     {
-        // At most two output characters per message. A malformed child is treated as unavailable.
+        // One observation, an optional local direction, then LF. Never forward the direction to the outbox.
         var field = new char[1];
         try
         {
@@ -133,7 +145,26 @@ internal sealed class CameraSource(CameraOptions options, TimeProvider clock, Ac
             {
                 var code = field[0];
                 if (code is not ('N' or 'P' or 'F' or 'A' or 'U' or 'X') ||
-                    await output.ReadAsync(field.AsMemory()) != 1 || field[0] != '\n')
+                    await output.ReadAsync(field.AsMemory()) != 1)
+                    break;
+                var gaze = "";
+                if (options.Gaze && (code is 'P' or 'F' or 'A') && field[0] != '\n')
+                {
+                    gaze = field[0] switch
+                    {
+                        'K' => "Calibrating",
+                        'C' => "Center",
+                        'L' => "Left",
+                        'R' => "Right",
+                        'U' => "Up",
+                        'D' => "Down",
+                        '?' => "Unknown",
+                        _ => ""
+                    };
+                    if (gaze.Length == 0 || await output.ReadAsync(field.AsMemory()) != 1)
+                        break;
+                }
+                if (field[0] != '\n')
                     break;
                 lock (_gate)
                 {
@@ -141,6 +172,7 @@ internal sealed class CameraSource(CameraOptions options, TimeProvider clock, Ac
                         return;
                     var now = Precision(clock.GetUtcNow());
                     _lastOutput = now;
+                    _gaze = gaze;
                     if (code == 'X')
                     {
                         _samples.Clear();
@@ -182,6 +214,7 @@ internal sealed class CameraSource(CameraOptions options, TimeProvider clock, Ac
         {
             process = _process;
             _process = null;
+            _gaze = "";
             _samples.Clear();
         }
         if (process is null)

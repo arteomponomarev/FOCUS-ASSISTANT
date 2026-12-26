@@ -4,7 +4,8 @@ using Focus.Domain.Entities;
 namespace Focus.Agent.Sync;
 
 internal sealed record SignalSample(DateTimeOffset StartedAt, DateTimeOffset EndedAt,
-    string? ProcessName, int Keys, int Clicks, int Switches, double IdleSeconds, VisionSlice? Vision = null);
+    string? ProcessName, int Keys, int Clicks, int Switches, double IdleSeconds, VisionSlice? Vision = null,
+    TimeSpan? TimeSinceInput = null);
 
 internal interface ISignalSource
 {

@@ -70,6 +70,8 @@ namespace Focus.Avatar.Protocol
         public string result = "";
         public string status = "";
         public string estimate = "";
+        public string live = "";
+        public string gaze = "";
         public string ruleVersion = "";
         public string goal = "";
         public string visibility = "OnlyWhenNeeded";
@@ -91,6 +93,10 @@ namespace Focus.Avatar.Protocol
             status is "" or "Planned" or "Active" or "Paused" or "Completed" or "Cancelled" &&
             (estimate == "" || (status == "Active" && telemetryAllowed &&
                 estimate is "Neutral" or "Focused" or "Distracted" or "Idle" or "Break" or "Absent")) &&
+            (live == "" || (status == "Active" && telemetryAllowed && result == "ok" &&
+                (live is "Active" or "Idle" || (cameraState == "Processing" && live is "Present" or "Absent")))) &&
+            (gaze == "" || (status == "Active" && cameraState == "Processing" && result == "ok" &&
+                gaze is "Calibrating" or "Unknown" or "Center" or "Left" or "Right" or "Up" or "Down")) &&
             ruleVersion != null && ruleVersion.Length <= 128 && (estimate == "" || ruleVersion.Length > 0) &&
             goal != null && goal.Length <= 500 &&
             visibility is "AlwaysVisible" or "OnlyWhenNeeded" or "NotificationsOnly" or "Hidden" &&

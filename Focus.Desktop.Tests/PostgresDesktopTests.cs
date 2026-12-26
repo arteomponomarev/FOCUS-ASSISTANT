@@ -58,6 +58,18 @@ public sealed class PostgresDesktopTests
             Assert.Equal(theme.Palette().Background, snapshot.themeBackground);
             Assert.Equal(1, snapshot.showRequest);
             Assert.True(snapshot.hasTiming);
+            var now = host.Clock.GetUtcNow();
+            desktop.Agent.Live.Observe(session.Id, new SignalSample(now.AddMilliseconds(-250), now, null, 0, 0, 0, .25,
+                TimeSinceInput: TimeSpan.FromSeconds(6)));
+            var idle = await SendAvatarCommandAsync(session.Id, AvatarProtocol.Snapshot, stop.Token);
+            Assert.Equal("Idle", idle.live);
+            Assert.Equal(AvatarMood.Idle, AvatarPresentation.Mood(idle, false));
+            desktop.Agent.Live.Observe(session.Id, new SignalSample(now, now.AddMilliseconds(250), null, 1, 0, 0, .25,
+                TimeSinceInput: TimeSpan.Zero));
+            var awake = await SendAvatarCommandAsync(session.Id, AvatarProtocol.Snapshot, stop.Token);
+            Assert.Equal(AvatarMood.Neutral, AvatarPresentation.Mood(awake, false));
+            Assert.Equal(snapshot.estimate, awake.estimate);
+            desktop.Agent.Live.Clear(session.Id, camera: false);
             var command = await SendAvatarCommandAsync(session.Id, AvatarProtocol.OpenDesktop, stop.Token);
             Assert.Equal("accepted", command.result);
             await opened.Task.WaitAsync(stop.Token);

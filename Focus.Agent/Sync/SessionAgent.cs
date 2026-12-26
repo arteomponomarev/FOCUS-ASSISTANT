@@ -5,7 +5,7 @@ namespace Focus.Agent.Sync;
 
 internal sealed class SessionAgent(
     Guid sessionId, IAgentEndpoint endpoint, ISignalSource source, ActivityQueue queue,
-    TimeProvider clock, Action<string> log, bool camera = false, Func<bool>? mayFlush = null)
+    TimeProvider clock, Action<string> log, bool camera = false, Func<bool>? mayFlush = null, LiveActivity? live = null)
 {
     private static readonly TimeSpan SamplePeriod = TimeSpan.FromMilliseconds(250);
     private static readonly TimeSpan CheckPeriod = TimeSpan.FromSeconds(1);
@@ -119,7 +119,10 @@ internal sealed class SessionAgent(
                 }
 
                 if (_capturing && source.Sample() is { } sample)
+                {
                     _buffer.Add(sample);
+                    live?.Observe(sessionId, sample);
+                }
 
                 if (state is SessionStatus.Completed or SessionStatus.Cancelled && upload is null && queue.IsEmpty)
                     return;
@@ -206,6 +209,7 @@ internal sealed class SessionAgent(
     {
         if (!_capturing)
             return;
+        live?.Clear(sessionId, camera);
         source.Stop();
         _capturing = false;
         log("event=capture_stopped");
