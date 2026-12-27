@@ -5,7 +5,7 @@ namespace Focus.Agent.Sync;
 
 internal sealed record SignalSample(DateTimeOffset StartedAt, DateTimeOffset EndedAt,
     string? ProcessName, int Keys, int Clicks, int Switches, double IdleSeconds, VisionSlice? Vision = null,
-    TimeSpan? TimeSinceInput = null);
+    TimeSpan? TimeSinceInput = null, string? ForegroundProcess = null);
 
 internal interface ISignalSource
 {

@@ -203,6 +203,9 @@ public sealed class AgentSyncTests
         public Task<Authority> CheckAsync(Guid session, CancellationToken ct) =>
             Task.FromResult(At(30, SessionStatus.Active) with { Privacy = Privacy });
 
+        public Task<Dictionary<string, ProcessCategory>> ReadRulesAsync(Guid session, CancellationToken ct) =>
+            Task.FromResult(new Dictionary<string, ProcessCategory>());
+
         public Task<UploadReceipt> UploadAsync(Guid session, IReadOnlyList<Activity> items, CancellationToken ct)
         {
             if (!Privacy.TelemetryEnabled)

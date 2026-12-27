@@ -81,6 +81,9 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
             return (live.Length == 0 ? estimate : live) switch
             {
                 "Active" => "Активность",
+                "Allowed" => "Разрешённое приложение",
+                "Distracting" => "Отвлекающее приложение",
+                "Neutral" when live.Length != 0 => "Нейтральное приложение",
                 "Present" => "Лицо в кадре",
                 "Focused" => "Сосредоточенная работа",
                 "Distracted" => "Отвлечение",

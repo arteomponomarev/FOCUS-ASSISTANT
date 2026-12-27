@@ -1,5 +1,6 @@
 using Focus.Agent.Sync;
 using Focus.Avatar.Protocol;
+using Focus.Domain.Enums;
 
 namespace Focus.Backend.Tests;
 
@@ -10,6 +11,34 @@ public sealed class LiveActivityTests
     private readonly LiveActivity _live;
 
     public LiveActivityTests() => _live = new LiveActivity(_clock);
+
+    [Fact]
+    public void ForegroundChangesOverrideStaleEstimatesWithoutChangingTheIntervalProcess()
+    {
+        Input(0, foreground: "discord");
+        _live.SetRules(_session, new Dictionary<string, ProcessCategory>
+        {
+            ["discord"] = ProcessCategory.Distracting,
+            ["code"] = ProcessCategory.Allowed,
+            ["notes"] = ProcessCategory.Neutral
+        });
+        Assert.Equal("Distracting", _live.Read(_session, "Focused", false));
+        Input(0, foreground: "code");
+        Assert.Equal("Allowed", _live.Read(_session, "Distracted", false));
+        Input(0, foreground: "notes");
+        Assert.Equal("Neutral", _live.Read(_session, "Focused", false));
+        Input(0, foreground: "unknown");
+        Assert.Equal("Active", _live.Read(_session, "Distracted", false));
+        Input(6, foreground: "discord");
+        Assert.Equal("Idle", _live.Read(_session, "Focused", false));
+        Input(0, foreground: "discord");
+        Assert.Equal("", _live.Read(_session, "Break", false));
+        _clock.Advance(2001);
+        Assert.Equal("", _live.Read(_session, "Focused", false));
+        _live.Clear(_session, camera: false);
+        Input(0, foreground: "discord");
+        Assert.Equal("", _live.Read(_session, "Focused", false));
+    }
 
     [Theory]
     [InlineData(1, 0)]
@@ -120,12 +149,12 @@ public sealed class LiveActivityTests
         Assert.Equal(3, calls);
     }
 
-    private void Input(int seconds, int keys = 0, int clicks = 0)
+    private void Input(int seconds, int keys = 0, int clicks = 0, string? foreground = null)
     {
         var start = _clock.GetUtcNow();
         _clock.Advance(250);
-        _live.Observe(_session, new SignalSample(start, _clock.GetUtcNow(), null, keys, clicks, 0, .25,
-            TimeSinceInput: TimeSpan.FromSeconds(seconds)));
+        _live.Observe(_session, new SignalSample(start, _clock.GetUtcNow(), "previous", keys, clicks, 0, .25,
+            TimeSinceInput: TimeSpan.FromSeconds(seconds), ForegroundProcess: foreground));
     }
 
     private void Camera(bool? present)

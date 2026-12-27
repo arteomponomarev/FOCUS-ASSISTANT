@@ -53,6 +53,15 @@ internal sealed class AgentApi(HttpClient http, TimeProvider clock) : IAgentEndp
         return new Authority(privacy, timeline, through);
     }
 
+    public async Task<Dictionary<string, ProcessCategory>> ReadRulesAsync(Guid session, CancellationToken ct)
+    {
+        var timing = await GetAsync<AvatarTiming>($"api/v1/sessions/{session:D}", ct);
+        if (timing.Status != SessionStatus.Active || timing.WorkProfileId is not { } profileId)
+            return [];
+        var profile = await GetAsync<ProfileRules>($"api/v1/settings/work-profiles/{profileId:D}", ct);
+        return profile.Rules.ToDictionary(rule => rule.ProcessName, rule => rule.Category, StringComparer.OrdinalIgnoreCase);
+    }
+
     public async Task<UploadReceipt> UploadAsync(Guid session, IReadOnlyList<Activity> items, CancellationToken ct)
     {
         using var reply = await SendAsync(HttpMethod.Post, $"api/v1/sessions/{session:D}/activity/batch", new { items }, ct);
@@ -110,7 +119,9 @@ internal sealed class AgentApi(HttpClient http, TimeProvider clock) : IAgentEndp
     }
 
     private sealed record AvatarState(SessionStatus SessionStatus, AvatarEstimate? LatestEstimate, AvatarGoal[] Goals);
-    private sealed record AvatarTiming(SessionStatus Status, double ActiveSeconds, double PlannedDurationSeconds);
+    private sealed record AvatarTiming(SessionStatus Status, double ActiveSeconds, double PlannedDurationSeconds, Guid? WorkProfileId);
+    private sealed record ProfileRules(ProcessRuleDto[] Rules);
+    private sealed record ProcessRuleDto(string ProcessName, ProcessCategory Category);
     private sealed record AvatarEstimate(FocusStateType EstimatedState, string RuleVersion, DateTimeOffset EndedAt);
     private sealed record AvatarGoal(string Description, GoalStatus Status);
 

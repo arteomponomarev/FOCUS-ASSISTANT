@@ -46,7 +46,16 @@ reads and starts a refresh after two seconds. A session command invalidates
 the snapshot. Other sessions poll every two seconds. Offline retries still
 back off to two, four and eight seconds.
 
-The optional `live` field changes only the display. Agent samples Windows
+The optional `live` field changes only the display. For an active session
+with activity consent, Agent loads the selected work profile's rules at
+capture start and refreshes them every 15 seconds independently of sampling.
+The current foreground process is matched locally by process name without
+the .exe suffix. On a match, `Allowed`, `Distracting` or `Neutral` appears
+in the Avatar and Desktop. The profile lookup does not send the foreground
+process. The elapsed interval still belongs to the previous window. A
+missing profile or failed lookup falls back to the existing live hints.
+
+Agent samples Windows
 input every 250 ms and reacts to a return from idle without waiting for the
 15-second upload. With camera consent, a face transition needs 400 ms of
 supporting observations. Recent input takes priority over non-detection.

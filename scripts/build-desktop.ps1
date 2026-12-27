@@ -41,7 +41,8 @@ if (Test-Path -LiteralPath $AvatarFolder) {
 
 Push-Location $root
 try {
-    $publish = @('-c', 'Release', '-p:RestoreLockedMode=true', "-p:AssemblyVersion=$Version.0",
+    # Keep project references in the generated deps.json in sync across incremental releases.
+    $publish = @('-c', 'Release', '-p:RestoreLockedMode=true', "-p:Version=$Version", "-p:AssemblyVersion=$Version.0",
         "-p:FileVersion=$Version.0", "-p:InformationalVersion=$Version", '-o', $Output)
     if ($Portable) {
         $publish += @('-r', 'win-x64', '--self-contained', '-p:RuntimeFrameworkVersion=10.0.12',

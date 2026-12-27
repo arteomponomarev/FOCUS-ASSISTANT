@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Focus.Domain.Enums;
 
 namespace Focus.Agent.Sync;
@@ -28,6 +29,8 @@ internal sealed class SessionAgent(
         SessionStatus? state = null;
         Task<Authority>? check = null;
         Task<Delivery>? upload = null;
+        Task<Dictionary<string, ProcessCategory>>? rules = null;
+        var nextRules = DateTimeOffset.MinValue;
 
         try
         {
@@ -110,6 +113,8 @@ internal sealed class SessionAgent(
                 {
                     source.Start();
                     _capturing = true;
+                    nextRules = now;
+                    rules = null;
                     log("event=capture_started");
                 }
                 else if (!shouldCapture && _capturing)
@@ -122,6 +127,19 @@ internal sealed class SessionAgent(
                 {
                     _buffer.Add(sample);
                     live?.Observe(sessionId, sample);
+                    if (!camera && live is not null)
+                    {
+                        if (rules?.IsCompleted == true)
+                        {
+                            live.SetRules(sessionId, await rules);
+                            rules = null;
+                        }
+                        if (rules is null && now >= nextRules)
+                        {
+                            rules = ReadRulesAsync(workers.Token);
+                            nextRules = now.AddSeconds(15);
+                        }
+                    }
                 }
 
                 if (state is SessionStatus.Completed or SessionStatus.Cancelled && upload is null && queue.IsEmpty)
@@ -157,12 +175,31 @@ internal sealed class SessionAgent(
             await workers.CancelAsync();
             await ObserveAsync(check);
             await ObserveAsync(upload);
+            await ObserveAsync(rules);
             if (ct.IsCancellationRequested && mayFlush?.Invoke() == false)
                 Revoke();
             else if (ct.IsCancellationRequested)
                 await FinishAsync();
             else
                 _buffer.Suspend();
+        }
+    }
+
+    private async Task<Dictionary<string, ProcessCategory>> ReadRulesAsync(CancellationToken ct)
+    {
+        // A slow profile request must never delay consent checks or the sampling loop.
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(TimeSpan.FromSeconds(5));
+        try
+        {
+            return await endpoint.ReadRulesAsync(sessionId, limit.Token);
+        }
+        catch (Exception error) when (error is HttpRequestException or RemoteFailure or OperationCanceledException
+            or JsonException or InvalidOperationException)
+        {
+            if (!ct.IsCancellationRequested)
+                log("event=profile_rules_unavailable");
+            return [];
         }
     }
 

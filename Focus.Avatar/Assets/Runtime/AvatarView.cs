@@ -127,7 +127,9 @@ namespace Focus.Avatar
             }
             var display = AvatarPresentation.DisplayState(state);
             var compact = display.Length == 0 ? state.status : display;
-            Label(new Rect(84, 55, 96, 29), state.gaze.Length == 0 ? compact : state.gaze, caption, Text);
+            var showRule = AvatarPresentation.ShowsAppRule(state);
+            Label(new Rect(84, 55, 96, 29), showRule || state.gaze.Length == 0 ? compact : state.gaze,
+                caption, showRule ? EstimateTone(display) : Text);
             var verb = SessionVerb(state.status);
             Control(new Rect(173, 12, 105, 36), session.Busy ? "Sending…" : CommandLabel(verb), verb,
                 verb.Length > 0 && session.CanCommand(verb), true);
@@ -182,7 +184,7 @@ namespace Focus.Avatar
             var estimate = display.Length != 0 ? display : "Unavailable";
             Label(new Rect(41, 201, 155, 19), state.hasTiming ? $"Planned {Duration(state.plannedSeconds)}" : "",
                 caption, Muted);
-            var label = string.IsNullOrEmpty(state.live) ? "Estimate" : "Live";
+            var label = AvatarPresentation.ShowsAppRule(state) ? "App" : string.IsNullOrEmpty(state.live) ? "Estimate" : "Live";
             Label(new Rect(207, 199, 153, 23), $"{label} · {estimate}", center, EstimateTone(display));
 
             Label(new Rect(24, 233, 260, 19), "Current goal", strong, Text);
@@ -313,8 +315,8 @@ namespace Focus.Avatar
 
         private Color EstimateTone(string estimate) => estimate switch
         {
-            "Focused" => Mint,
-            "Distracted" => Amber,
+            "Focused" or "Allowed" => Mint,
+            "Distracted" or "Distracting" => Amber,
             "" => Muted,
             _ => Text
         };

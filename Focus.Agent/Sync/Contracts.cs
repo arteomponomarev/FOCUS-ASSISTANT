@@ -33,5 +33,6 @@ internal sealed class RemoteFailure(HttpStatusCode status, TimeSpan? retryAfter)
 internal interface IAgentEndpoint
 {
     Task<Authority> CheckAsync(Guid session, CancellationToken ct);
+    Task<Dictionary<string, ProcessCategory>> ReadRulesAsync(Guid session, CancellationToken ct);
     Task<UploadReceipt> UploadAsync(Guid session, IReadOnlyList<Activity> items, CancellationToken ct);
 }

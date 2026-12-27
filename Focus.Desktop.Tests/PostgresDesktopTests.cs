@@ -27,7 +27,14 @@ public sealed class PostgresDesktopTests
         using var desktop = new DesktopApi(host.CreateClient(), host.Clock);
         using var web = new DesktopApi(host.CreateClient(), host.Clock);
         Assert.Equal((await desktop.SignInAsync(email, password, default)).Id, (await web.SignInAsync(email, password, default)).Id);
-        var session = await desktop.CreateAsync(120, null, ["First goal"], default);
+        var profile = await web.Agent.WriteAsync<Services.WorkProfile>(HttpMethod.Post, "api/v1/settings/work-profiles", new
+        {
+            name = "Desktop fixture",
+            focusMinutes = 25,
+            breakMinutes = 5,
+            rules = new[] { new { processName = "Discord", category = "Distracting" }, new { processName = "code", category = "Allowed" } }
+        }, default);
+        var session = await desktop.CreateAsync(120, profile.Id, ["First goal"], default);
         var goal = await desktop.AddGoalAsync(session.Id, "Read history", default);
         Assert.Equal(SessionStatus.Planned, session.Status);
         Assert.Null((await desktop.Agent.CheckAsync(session.Id, default)).Session);
@@ -69,6 +76,18 @@ public sealed class PostgresDesktopTests
             var awake = await SendAvatarCommandAsync(session.Id, AvatarProtocol.LiveSnapshot, stop.Token);
             Assert.Equal(AvatarMood.Neutral, AvatarPresentation.Mood(awake, false));
             Assert.Equal(snapshot.estimate, awake.estimate);
+            desktop.Agent.Live.SetRules(session.Id, await desktop.Agent.ReadRulesAsync(session.Id, stop.Token));
+            desktop.Agent.Live.Observe(session.Id, new SignalSample(now, now.AddMilliseconds(250), "editor", 0, 0, 1, 0,
+                ForegroundProcess: "discord"));
+            var discord = await SendAvatarCommandAsync(session.Id, AvatarProtocol.LiveSnapshot, stop.Token);
+            Assert.Equal("Distracting", discord.live);
+            Assert.Equal(AvatarMood.Distracted, AvatarPresentation.Mood(discord, false));
+            desktop.Agent.Live.Observe(session.Id, new SignalSample(now, now.AddMilliseconds(250), "discord", 0, 0, 1, 0,
+                ForegroundProcess: "code"));
+            var code = await SendAvatarCommandAsync(session.Id, AvatarProtocol.LiveSnapshot, stop.Token);
+            Assert.Equal("Allowed", code.live);
+            Assert.Equal(AvatarMood.Focused, AvatarPresentation.Mood(code, false));
+            Assert.Equal(snapshot.estimate, code.estimate);
             desktop.Agent.Live.Clear(session.Id, camera: false);
             var command = await SendAvatarCommandAsync(session.Id, AvatarProtocol.OpenDesktop, stop.Token);
             Assert.Equal("accepted", command.result);

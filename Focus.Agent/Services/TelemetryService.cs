@@ -42,16 +42,19 @@ internal sealed class TelemetryService(
         var counts = input.SnapshotAndReset();
         var switchCount = switches.SnapshotAndReset();
         var end = clock.GetUtcNow();
-        var process = ProcessIdentity.TryNormalize(_previousWindow?.ProcessName, out var normalized)
-            ? normalized : null;
-        var sample = new SignalSample(start, end, process,
+        // Attribute elapsed time to the previous window, but present the new one immediately.
+        var sample = new SignalSample(start, end, Normalize(_previousWindow),
             counts.KeyboardEvents, counts.MouseEvents, switchCount,
-            _wasIdle ? (end - start).TotalSeconds : 0, TimeSinceInput: timeSinceInput);
+            _wasIdle ? (end - start).TotalSeconds : 0, TimeSinceInput: timeSinceInput,
+            ForegroundProcess: Normalize(window));
         _previousAt = end;
         _previousWindow = window;
         _wasIdle = timeSinceInput >= IdleThreshold;
         return sample;
     }
+
+    private static string? Normalize(ActiveWindowInfo? window) =>
+        ProcessIdentity.TryNormalize(window?.ProcessName, out var name) ? name : null;
 
     public void Stop()
     {

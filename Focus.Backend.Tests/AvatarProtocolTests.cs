@@ -35,6 +35,25 @@ public sealed class AvatarProtocolTests
         Assert.Equal(AvatarMood.Celebrating, AvatarPresentation.Mood(snapshot, true));
     }
 
+    [Theory]
+    [InlineData("Allowed", AvatarMood.Focused)]
+    [InlineData("Distracting", AvatarMood.Distracted)]
+    [InlineData("Neutral", AvatarMood.Neutral)]
+    public void LocalAppRulesRequireConsentAndAnActiveSession(string category, AvatarMood expected)
+    {
+        var session = Guid.NewGuid();
+        var snapshot = AvatarMessage.Reply(session, "ok");
+        snapshot.status = "Active";
+        snapshot.live = category;
+        Assert.False(snapshot.IsValid(session));
+        snapshot.telemetryAllowed = true;
+        Assert.True(snapshot.IsValid(session));
+        Assert.True(AvatarPresentation.ShowsAppRule(snapshot));
+        Assert.Equal(expected, AvatarPresentation.Mood(snapshot, false));
+        snapshot.status = "Paused";
+        Assert.False(snapshot.IsValid(session));
+    }
+
     [Fact]
     public void OnlyActiveConsentedSnapshotsCanHaveAnEstimate()
     {

@@ -96,7 +96,8 @@ namespace Focus.Avatar.Protocol
             (estimate == "" || (status == "Active" && telemetryAllowed &&
                 estimate is "Neutral" or "Focused" or "Distracted" or "Idle" or "Break" or "Absent")) &&
             (live == "" || (status == "Active" && telemetryAllowed && result == "ok" &&
-                (live is "Active" or "Idle" || (cameraState == "Processing" && live is "Present" or "Absent")))) &&
+                (live is "Active" or "Idle" or "Allowed" or "Distracting" or "Neutral" ||
+                    (cameraState == "Processing" && live is "Present" or "Absent")))) &&
             (gaze == "" || (status == "Active" && cameraState == "Processing" && result == "ok" &&
                 gaze is "Calibrating" or "Unknown" or "Center" or "Left" or "Right" or "Up" or "Down")) &&
             ruleVersion != null && ruleVersion.Length <= 128 && (estimate == "" || ruleVersion.Length > 0) &&

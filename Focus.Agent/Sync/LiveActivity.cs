@@ -1,4 +1,5 @@
 using Focus.Agent.Services;
+using Focus.Domain.Enums;
 
 namespace Focus.Agent.Sync;
 
@@ -10,6 +11,8 @@ internal sealed class LiveActivity(TimeProvider clock)
     private static readonly TimeSpan RecentInput = TimeSpan.FromSeconds(1);
     private readonly object _gate = new();
     private Guid _session;
+    private string? _foreground;
+    private IReadOnlyDictionary<string, ProcessCategory>? _rules;
     private DateTimeOffset _inputAt;
     private TimeSpan _sinceInput;
     private DateTimeOffset _cameraAt;
@@ -26,6 +29,7 @@ internal sealed class LiveActivity(TimeProvider clock)
             {
                 _session = session;
                 _inputAt = default;
+                _rules = null;
                 ResetCamera();
             }
 
@@ -36,6 +40,7 @@ internal sealed class LiveActivity(TimeProvider clock)
             }
 
             _inputAt = sample.EndedAt;
+            _foreground = sample.ForegroundProcess;
             _sinceInput = sample.Keys > 0 || sample.Clicks > 0 ? TimeSpan.Zero :
                 sample.TimeSinceInput ?? TimeSpan.FromSeconds(sample.IdleSeconds);
             if (_sinceInput < RecentInput)
@@ -65,6 +70,15 @@ internal sealed class LiveActivity(TimeProvider clock)
         _present = present;
     }
 
+    internal void SetRules(Guid session, IReadOnlyDictionary<string, ProcessCategory> rules)
+    {
+        lock (_gate)
+        {
+            if (session == _session)
+                _rules = rules;
+        }
+    }
+
     internal string Read(Guid session, string estimate, bool useCamera)
     {
         lock (_gate)
@@ -81,6 +95,8 @@ internal sealed class LiveActivity(TimeProvider clock)
             }
             if (_sinceInput >= TelemetryService.IdleThreshold)
                 return "Idle";
+            if (_foreground is not null && _rules is { Count: > 0 })
+                return _rules.TryGetValue(_foreground, out var category) ? category.ToString() : "Active";
             return estimate is "" or "Idle" or "Absent" ? "Active" : "";
         }
     }
@@ -94,7 +110,11 @@ internal sealed class LiveActivity(TimeProvider clock)
             if (camera)
                 ResetCamera();
             else
+            {
                 _inputAt = default;
+                _foreground = null;
+                _rules = null;
+            }
         }
     }
 
