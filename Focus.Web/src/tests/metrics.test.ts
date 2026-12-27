@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { estimateDistribution } from '../features/analytics/data'
-import { change } from '../features/analytics/Progress'
+import { change, progressHeadline } from '../features/analytics/Progress'
 import { calendarRange, duration, rating } from '../ui/format'
 
 it('keeps six estimated states and calculates duration ratios', () => {
@@ -37,4 +37,25 @@ it('renders missing ratings without inventing data and rejects reversed dates', 
   expect(duration(3700)).toBe('1h 1m')
   expect(calendarRange('2026-11-25', '2026-11-22')).toBeNull()
   expect(calendarRange('2026-11-25', '2026-11-25')?.From).toBeTruthy()
+})
+
+it('describes recent self-ratings only when a comparison is available', () => {
+  const score = {
+    name: 'Productivity',
+    unit: 'points',
+    current: 4,
+    previous: 3,
+    historicalMean: null,
+    historicalCount: 0,
+    eligible: true,
+    difference: 1,
+    relativePercent: null,
+  }
+  expect(progressHeadline([score])).toContain('higher')
+  expect(progressHeadline([{ ...score, difference: -1 }])).toContain('lower')
+  expect(progressHeadline([{ ...score, difference: 0 }])).toContain('steady')
+  expect(progressHeadline([{ ...score, eligible: false }])).toContain('More rated')
+  expect(
+    progressHeadline([score, { ...score, name: 'Distracting apps', difference: 10 }]),
+  ).toContain('mixed')
 })

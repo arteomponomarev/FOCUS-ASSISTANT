@@ -52,4 +52,4 @@ A dash denotes a bodyless request or response. Health and development OpenAPI ro
 | `GET /api/v1/settings/work-profiles/{id}` | SettingsGetProfile | Bearer | 1 | - | 200 | 400, 401, 404, 500 |
 | `PUT /api/v1/settings/work-profiles/{id}` | SettingsReplaceProfile | Bearer | 1 | yes | 200 | 400, 401, 404, 415, 500 |
 
-Verified **45 operations**, **17 request examples**, **40 successful response examples**, **206 error examples**, **59 parameter descriptions**, **64 schema descriptions** and **275 field descriptions**.
+Verified **45 operations**, **17 request examples**, **40 successful response examples**, **206 error examples**, **59 parameter descriptions**, **65 schema descriptions** and **285 field descriptions**.

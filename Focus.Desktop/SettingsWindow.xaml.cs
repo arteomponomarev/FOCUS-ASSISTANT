@@ -8,10 +8,13 @@ namespace Focus.Desktop;
 
 public partial class SettingsWindow : Window
 {
-    private sealed record Choice<T>(T Value, string Label);
+    private sealed record Choice<T>(T Value, string Label)
+    {
+        public override string ToString() => Label;
+    }
     private readonly DesktopSettings _original;
 
-    internal SettingsWindow(DesktopSettings current, bool signedIn, AvatarVisibility visibility, NotificationIntensity intensity)
+    internal SettingsWindow(DesktopSettings current, bool signedIn, AvatarVisibility visibility, NotificationIntensity intensity, string? avatarId = null)
     {
         InitializeComponent();
         _original = current;
@@ -39,13 +42,51 @@ public partial class SettingsWindow : Window
             new(NotificationIntensity.Balanced, "Сбалансированно"),
             new(NotificationIntensity.Active, "Активно")
         };
+        Characters.SelectedValue = avatarId is "fox" or "frog" ? avatarId : "orbit";
         AvatarVisibilityBox.SelectedValue = visibility;
         IntensityBox.SelectedValue = intensity;
     }
 
     internal DesktopSettings? Result { get; private set; }
     internal AvatarVisibility AvatarVisibility => (AvatarVisibility)AvatarVisibilityBox.SelectedValue;
+    internal string? AvatarId => Characters.SelectedValue is "orbit" ? null : Characters.SelectedValue as string;
     internal NotificationIntensity Intensity => (NotificationIntensity)IntensityBox.SelectedValue;
+
+    private Focus.Desktop.ViewModels.DesktopViewModel Model => (Focus.Desktop.ViewModels.DesktopViewModel)DataContext;
+    private async void Appearance_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new AppearanceWindow(Model.Appearance) { Owner = this };
+        if (dialog.ShowDialog() == true && dialog.Result is { } selected && selected != Model.Appearance)
+            await Model.UpdateAppearanceAsync(selected);
+    }
+
+    private async void SessionTracking_Click(object sender, RoutedEventArgs e)
+    {
+        if (Model.CanChangeTracking)
+            await Model.SetTrackingAsync(SessionActivity.IsChecked == true, SessionCamera.IsChecked == true);
+    }
+
+    private async void AllowActivity_Click(object sender, RoutedEventArgs e) => await ConsentAsync(false);
+    private async void AllowCamera_Click(object sender, RoutedEventArgs e) => await ConsentAsync(true);
+
+    private async Task ConsentAsync(bool camera)
+    {
+        var text = camera ? "Разрешить камеру? Кадры остаются на ПК. На сервер передаются только сводные показатели."
+            : "Разрешить сбор имён процессов, количества нажатий, кликов, переключений и времени простоя?";
+        if (System.Windows.MessageBox.Show(this, text, "Focus Assistant", MessageBoxButton.YesNo,
+            MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+            await Model.ConsentAsync(camera, true);
+    }
+
+    private async void DenyActivity_Click(object sender, RoutedEventArgs e) => await Model.ConsentAsync(false, false);
+    private async void DenyCamera_Click(object sender, RoutedEventArgs e) => await Model.ConsentAsync(true, false);
+    private async void Gaze_Click(object sender, RoutedEventArgs e) => await Model.ToggleGazeAsync();
+    private async void Retry_Click(object sender, RoutedEventArgs e) => await Model.RetryAsync();
+    private async void Logout_Click(object sender, RoutedEventArgs e)
+    {
+        await Model.SignOutAsync();
+        DialogResult = false;
+    }
 
     private void Cloud_Click(object sender, RoutedEventArgs e)
     {

@@ -18,7 +18,13 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
     internal bool ActivityApproved { get; private set; }
     internal bool CameraApproved { get; private set; }
     private Guid? _gazeSession;
-    internal bool CanTestGaze => Session is { Status: SessionStatus.Active } && CameraApproved &&
+    private Guid? _review;
+    private readonly Dictionary<Guid, (bool Activity, bool Camera)> _tracking = [];
+    private (bool Activity, bool Camera) Tracking =>
+        Session is { } session && _tracking.TryGetValue(session.Id, out var selection) ? selection : (true, true);
+    internal bool ActivityForSession => ActivityApproved && Tracking.Activity;
+    internal bool CameraForSession => CameraApproved && Tracking.Camera;
+    internal bool CanTestGaze => Session is { Status: SessionStatus.Active } && CameraForSession &&
         Privacy.Consent(true) is not null;
     internal bool GazeEnabled => CanTestGaze && _gazeSession == Session?.Id;
     internal SessionComponents Components { get; } = new();
@@ -57,7 +63,10 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
     {
         var selected = await Api.ReadAsync(session, ct);
         if (Session?.Id != selected.Id)
+        {
             Focus = null;
+            ResetSessionOptions();
+        }
         Session = selected;
         await ReconcileAsync();
     }
@@ -92,11 +101,59 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
             : null;
     }
 
-    internal async Task CreateAsync(int seconds, Guid? profile, string[] goals, CancellationToken ct)
+    internal async Task CreateAsync(int seconds, Guid? profile, string[] goals, CancellationToken ct, string? title = null,
+        bool? activity = null, bool? camera = null)
     {
-        Session = await Api.CreateAsync(seconds, profile, goals, ct);
+        Session = await Api.CreateAsync(seconds, profile, goals, ct, title);
+        ResetSessionOptions();
+        if (activity.HasValue && camera.HasValue)
+            _tracking[Session.Id] = (activity.Value, camera.Value);
         Focus = null;
         await ReconcileAsync();
+    }
+
+    private void ResetSessionOptions()
+    {
+        _review = _gazeSession = null;
+    }
+
+    internal async Task SetSessionTrackingAsync(bool activity, bool camera)
+    {
+        _tracking[RequiredSession()] = (activity, camera);
+        await ReconcileAsync();
+    }
+
+    internal async Task BeginReviewAsync(Guid id, CancellationToken ct)
+    {
+        if (_review == id && Session?.Status == SessionStatus.Paused)
+            return;
+        if (_review is not null || Session?.Id != id || Session.Status is not (SessionStatus.Active or SessionStatus.Paused))
+            return;
+        _review = id;
+        try
+        {
+            await Task.WhenAll(Components.Agent.StopAsync(), Components.Vision.StopAsync());
+            if (Session.Status == SessionStatus.Active)
+                await TransitionAsync("pause", ct);
+        }
+        catch
+        {
+            _review = null;
+            throw;
+        }
+    }
+
+    internal bool Reviewing(Guid id) => _review == id && Session?.Id == id && Session.Status == SessionStatus.Paused;
+
+    internal async Task EndReviewAsync(Guid id, bool resume, CancellationToken ct)
+    {
+        if (_review != id)
+            return;
+        _review = null;
+        if (resume && Session?.Id == id && Session.Status == SessionStatus.Paused)
+            await TransitionAsync("resume", ct);
+        else
+            await ReconcileAsync();
     }
 
     internal async Task AddGoalAsync(string description, CancellationToken ct)
@@ -109,6 +166,8 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
     internal async Task TransitionAsync(string action, CancellationToken ct)
     {
         Session = await Api.TransitionAsync(RequiredSession(), action, ct);
+        if (Session.Status == SessionStatus.Active)
+            _review = null;
         if (Session.Status != SessionStatus.Active)
             Focus = null;
         await ReconcileAsync();
@@ -117,6 +176,7 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
     internal async Task CompleteAsync(Completion completion, CancellationToken ct)
     {
         Session = await Api.CompleteAsync(RequiredSession(), completion, ct);
+        _review = null;
         Focus = null;
         await ReconcileAsync();
     }
@@ -140,9 +200,17 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
 
         Privacy = await Api.UpdatePrivacyAsync(camera, enabled, ct);
         if (camera)
+        {
             CameraApproved = enabled && Privacy.Consent(true) is not null;
+            if (enabled && Session is { } session)
+                _tracking[session.Id] = (Tracking.Activity, true);
+        }
         else
+        {
             ActivityApproved = enabled && Privacy.Consent(false) is not null;
+            if (enabled && Session is { } session)
+                _tracking[session.Id] = (true, Tracking.Camera);
+        }
         await ReconcileAsync();
     }
 
@@ -154,9 +222,9 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
         return ReconcileAsync();
     }
 
-    internal async Task ApplyAvatarAsync(AvatarVisibility visibility, NotificationIntensity intensity, CancellationToken ct)
+    internal async Task ApplyAvatarAsync(AvatarVisibility visibility, NotificationIntensity intensity, string? avatarId, CancellationToken ct)
     {
-        AvatarPreferences = await Api.UpdateAvatarAsync(AvatarPreferences with { Visibility = visibility, Intensity = intensity }, ct);
+        AvatarPreferences = await Api.UpdateAvatarAsync(AvatarPreferences with { Visibility = visibility, Intensity = intensity, AvatarId = avatarId }, ct);
         await ReconcileAsync();
     }
 
@@ -186,7 +254,11 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
     {
         if (Account is null)
             return;
-        var plan = ComponentPlan.For(Session?.Status, Privacy, ActivityApproved, CameraApproved,
+        if (Session?.Status != SessionStatus.Paused)
+            _review = null;
+        if (Session is { Status: SessionStatus.Completed or SessionStatus.Cancelled } finished)
+            _tracking.Remove(finished.Id);
+        var plan = ComponentPlan.For(Session?.Status, Privacy, ActivityForSession && _review is null, CameraForSession && _review is null,
             Settings.ShowAvatar && AvatarPreferences.Visibility != AvatarVisibility.Hidden);
         if (!GazeEnabled)
             _gazeSession = null;
@@ -217,7 +289,8 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
                 Focus = null;
                 ActivityApproved = false;
                 CameraApproved = false;
-                _gazeSession = null;
+                ResetSessionOptions();
+                _tracking.Clear();
                 Privacy = new(false, null);
                 Appearance = AppearanceSettings.Default;
                 AppearanceAvailable = false;

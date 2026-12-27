@@ -8,7 +8,10 @@ namespace Focus.Desktop;
 
 public partial class CompletionWindow : Window
 {
-    private sealed record Choice(GoalStatus Value, string Label);
+    private sealed record Choice(GoalStatus Value, string Label)
+    {
+        public override string ToString() => Label;
+    }
 
     private static readonly Choice[] Outcomes =
     [
@@ -42,10 +45,20 @@ public partial class CompletionWindow : Window
         }
     }
 
-    internal Completion? Result { get; private set; }
-
-    private void Save_Click(object sender, RoutedEventArgs e)
+    internal void SetHeader(string title, string time)
     {
+        SessionName.Text = title;
+        Time.Text = "Активное время / план · " + time;
+    }
+
+    internal Completion? Result { get; private set; }
+    internal Func<Completion, Task<string?>>? Submit { get; set; }
+    private bool _saving;
+
+    private async void Save_Click(object sender, RoutedEventArgs e)
+    {
+        if (_saving)
+            return;
         if (Concentration.SelectedItem is not int concentration || Productivity.SelectedItem is not int productivity)
         {
             Error.Text = "Оцените концентрацию и продуктивность.";
@@ -55,6 +68,24 @@ public partial class CompletionWindow : Window
         var outcomes = _goals.Where(goal => goal.Value.SelectedValue is GoalStatus and not GoalStatus.Pending)
             .Select(goal => new GoalOutcome(goal.Key, (GoalStatus)goal.Value.SelectedValue)).ToArray();
         Result = new Completion(concentration, productivity, Reflection.Text.Trim(), outcomes);
+        if (Submit is not null)
+        {
+            _saving = true;
+            IsEnabled = false;
+            try
+            {
+                if (await Submit(Result) is { } error)
+                {
+                    Error.Text = error;
+                    return;
+                }
+            }
+            finally
+            {
+                _saving = false;
+                IsEnabled = true;
+            }
+        }
         DialogResult = true;
     }
 }

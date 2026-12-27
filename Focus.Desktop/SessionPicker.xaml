@@ -1,0 +1,27 @@
+<Window x:Class="Focus.Desktop.SessionPicker"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Выбор сессии" Width="530" Height="480" MinWidth="360" MinHeight="320"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <DockPanel Margin="16">
+        <TextBlock DockPanel.Dock="Top" Text="Мои сессии" Style="{StaticResource Title}"/>
+        <StackPanel DockPanel.Dock="Bottom">
+            <WrapPanel>
+                <Button Content="Назад" Click="Back_Click" IsEnabled="{Binding CanBack}"/>
+                <Button Content="Далее" Click="Next_Click" IsEnabled="{Binding CanNext}"/>
+                <TextBlock Text="{Binding PageLabel}" VerticalAlignment="Center"/>
+            </WrapPanel>
+            <WrapPanel HorizontalAlignment="Right">
+                <Button Content="Отмена" IsCancel="True"/>
+                <Button Content="Открыть" Click="Select_Click" IsDefault="True" Style="{StaticResource Primary}"/>
+            </WrapPanel>
+        </StackPanel>
+        <ListBox x:Name="Rows" ItemsSource="{Binding Available}" SelectedValuePath="Id" SelectedValue="{Binding Picked,Mode=TwoWay}"
+                 Background="{DynamicResource Surface}" Foreground="{DynamicResource Ink}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 AutomationProperties.Name="Мои сессии" MouseDoubleClick="Select_Click">
+            <ListBox.ItemTemplate>
+                <DataTemplate><TextBlock Text="{Binding Label}" Margin="4,8"/></DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>

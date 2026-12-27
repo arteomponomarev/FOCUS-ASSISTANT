@@ -34,7 +34,8 @@ public sealed class PostgresDesktopTests
             breakMinutes = 5,
             rules = new[] { new { processName = "Discord", category = "Distracting" }, new { processName = "code", category = "Allowed" } }
         }, default);
-        var session = await desktop.CreateAsync(120, profile.Id, ["First goal"], default);
+        var session = await desktop.CreateAsync(120, profile.Id, ["First goal"], default, "Research");
+        Assert.Equal("Research", (await web.ReadAsync(session.Id, default)).Title);
         var goal = await desktop.AddGoalAsync(session.Id, "Read history", default);
         Assert.Equal(SessionStatus.Planned, session.Status);
         Assert.Null((await desktop.Agent.CheckAsync(session.Id, default)).Session);
@@ -52,15 +53,24 @@ public sealed class PostgresDesktopTests
         Assert.Equal(7, input.KeyboardEventCount);
         Assert.Equal(new UploadReceipt(0, 1), await desktop.Agent.UploadAsync(session.Id, [input], stop.Token));
 
+        await desktop.UpdateAvatarAsync(AvatarSettings.Default with { AvatarId = "frog" }, stop.Token);
+        Assert.Equal("frog", (await web.ReadAvatarAsync(stop.Token)).AvatarId);
         var opened = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var theme = await desktop.UpdateAppearanceAsync(new(ThemeMode.Dark, null, 0), stop.Token);
         Assert.Equal(theme, await web.ReadAppearanceAsync(stop.Token));
-        var bridge = new AvatarBridge(session.Id, desktop.Agent, () => opened.TrySetResult(), () => theme, () => 1)
+        var review = new TaskCompletionSource<Guid>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var bridge = new AvatarBridge(session.Id, desktop.Agent, () => opened.TrySetResult(), () => theme, () => 1,
+            id => review.TrySetResult(id))
             .RunAsync(stop.Token);
         try
         {
             var snapshot = await SendAvatarCommandAsync(session.Id, AvatarProtocol.Snapshot, stop.Token);
             Assert.Equal("Active", snapshot.status);
+            Assert.Equal("frog", snapshot.character);
+            await web.UpdateAvatarAsync(AvatarSettings.Default with { AvatarId = "fox" }, stop.Token);
+            var changed = await SendAvatarCommandAsync(session.Id, AvatarProtocol.Snapshot, stop.Token);
+            Assert.Equal("fox", changed.character);
+            Assert.Equal(snapshot.activeSeconds, changed.activeSeconds);
             Assert.Equal("Neutral", snapshot.estimate);
             Assert.Equal(theme.Palette().Background, snapshot.themeBackground);
             Assert.Equal(1, snapshot.showRequest);
@@ -89,6 +99,10 @@ public sealed class PostgresDesktopTests
             Assert.Equal(AvatarMood.Focused, AvatarPresentation.Mood(code, false));
             Assert.Equal(snapshot.estimate, code.estimate);
             desktop.Agent.Live.Clear(session.Id, camera: false);
+            var finish = await SendAvatarCommandAsync(session.Id, AvatarProtocol.FinishSession, stop.Token);
+            Assert.Equal("accepted", finish.result);
+            Assert.Equal(session.Id, await review.Task.WaitAsync(stop.Token));
+            Assert.Equal(SessionStatus.Active, (await web.ReadAsync(session.Id, stop.Token)).Status);
             var command = await SendAvatarCommandAsync(session.Id, AvatarProtocol.OpenDesktop, stop.Token);
             Assert.Equal("accepted", command.result);
             await opened.Task.WaitAsync(stop.Token);
@@ -116,6 +130,101 @@ public sealed class PostgresDesktopTests
         Assert.Equal(SessionStatus.Completed, observed.Status);
         Assert.Contains(observed.Goals, item => item.Id == goal.Id && item.Status == GoalStatus.Completed);
         await desktop.Agent.SignOutAsync(default);
+    }
+
+    [PostgresFact]
+    public async Task SessionTrackingOptOutSurvivesSwitchingAndDoesNotGrantCameraAccess()
+    {
+        await using var host = new PostgresApi();
+        await host.MigrateAsync();
+        using var browser = host.CreateClient();
+        var email = "tracking@example.invalid";
+        var password = Guid.NewGuid().ToString("N");
+        using var registration = await browser.PostAsJsonAsync("/api/v1/auth/register", new { email, password, displayName = "Tracking" });
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+        var directory = Directory.CreateTempSubdirectory("focus-tracking-");
+        var workspace = new DesktopWorkspace(directory.FullName, _ => new DesktopApi(host.CreateClient(), host.Clock))
+        {
+            Settings = new DesktopSettings(ShowAvatar: false)
+        };
+        try
+        {
+            await workspace.OpenAsync(email, password, default);
+            Assert.False(workspace.ActivityApproved);
+            Assert.False(workspace.CameraApproved);
+            await workspace.ApplyConsentAsync(false, true, default);
+            await workspace.CreateAsync(1500, null, [], default, activity: false, camera: false);
+            var first = workspace.Session!.Id;
+            Assert.False(workspace.ActivityForSession);
+            Assert.False(workspace.Components.Agent.IsRunning);
+            await workspace.CreateAsync(1500, null, [], default, activity: true, camera: false);
+            Assert.True(workspace.ActivityForSession);
+            Assert.False(workspace.CameraForSession);
+            await workspace.SelectAsync(first, default);
+            Assert.False(workspace.ActivityForSession);
+            Assert.False(workspace.Components.Agent.IsRunning);
+            Assert.False(workspace.Components.Vision.IsRunning);
+            await workspace.ApplyConsentAsync(false, false, default);
+            Assert.False(workspace.ActivityApproved);
+            Assert.False(workspace.Privacy.TelemetryEnabled);
+        }
+        finally
+        {
+            await workspace.CloseAsync(revoke: true);
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [PostgresFact]
+    public async Task ReviewPausesOnlyItsOwnSessionAndCancellationResumesOnlyPreviouslyActiveWork()
+    {
+        await using var host = new PostgresApi();
+        await host.MigrateAsync();
+        using var browser = host.CreateClient();
+        var email = "review@example.invalid";
+        var password = Guid.NewGuid().ToString("N");
+        using var registration = await browser.PostAsJsonAsync("/api/v1/auth/register", new { email, password, displayName = "Review" });
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+        var directory = Directory.CreateTempSubdirectory("focus-review-");
+        var workspace = new DesktopWorkspace(directory.FullName, _ => new DesktopApi(host.CreateClient(), host.Clock))
+        {
+            Settings = new DesktopSettings(ShowAvatar: false)
+        };
+        try
+        {
+            await workspace.OpenAsync(email, password, default);
+            await workspace.CreateAsync(1500, null, ["Read"], default, "Study");
+            var id = workspace.Session!.Id;
+            await workspace.TransitionAsync("start", default);
+            host.Clock.Advance(TimeSpan.FromMinutes(2));
+            await workspace.BeginReviewAsync(Guid.NewGuid(), default);
+            Assert.Equal(SessionStatus.Active, workspace.Session.Status);
+            await workspace.BeginReviewAsync(id, default);
+            await workspace.BeginReviewAsync(id, default);
+            Assert.True(workspace.Reviewing(id));
+            Assert.False(workspace.Components.Agent.IsRunning);
+            Assert.False(workspace.Components.Vision.IsRunning);
+            host.Clock.Advance(TimeSpan.FromMinutes(3));
+            await workspace.EndReviewAsync(id, true, default);
+            Assert.Equal(SessionStatus.Active, workspace.Session.Status);
+            Assert.Equal(120, workspace.Session.ActiveSeconds);
+            await workspace.TransitionAsync("pause", default);
+            await workspace.BeginReviewAsync(id, default);
+            await workspace.EndReviewAsync(id, false, default);
+            Assert.Equal(SessionStatus.Paused, workspace.Session.Status);
+            await workspace.BeginReviewAsync(id, default);
+            await workspace.CompleteAsync(new Completion(3, 4, null, []), default);
+            Assert.False(workspace.Reviewing(id));
+            Assert.Equal(SessionStatus.Completed, workspace.Session.Status);
+            var feedback = await workspace.Api.FeedbackAsync(id, default);
+            Assert.NotEmpty(feedback.Recommendation);
+            Assert.Null(feedback.Metrics.Single(m => m.Name == "Distracting apps").Current);
+        }
+        finally
+        {
+            await workspace.CloseAsync(revoke: true);
+            directory.Delete(recursive: true);
+        }
     }
 
     private static async Task<AvatarMessage> SendAvatarCommandAsync(Guid session, string command, CancellationToken ct)

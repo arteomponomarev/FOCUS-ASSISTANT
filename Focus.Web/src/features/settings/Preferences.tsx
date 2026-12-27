@@ -97,27 +97,18 @@ const intensities = [
 const avatarForm = z.object({
   visibility: z.enum(['AlwaysVisible', 'OnlyWhenNeeded', 'NotificationsOnly', 'Hidden']),
   intensity: z.enum(intensities),
-  avatarId: z
-    .string()
-    .trim()
-    .max(80)
-    .regex(/^[A-Za-z0-9_-]*$/),
+  avatarId: z.enum(['', 'frog', 'fox']),
 })
 
 export function Assistant() {
-  const query = useAvatarQuery()
+  const query = useAvatarQuery(undefined, { pollingInterval: 15000, skipPollingIfUnfocused: true })
   const [saveAvatar, save] = useSaveAvatarMutation()
   const [validation, setValidation] = useState<ApiError>()
 
   function submit(form: FormData) {
     const result = avatarForm.safeParse(Object.fromEntries(form))
     if (!result.success) {
-      return setValidation(
-        new ApiError(
-          'Check the preferences and use only letters, digits, hyphens or underscores for the avatar identifier.',
-          400,
-        ),
-      )
+      return setValidation(new ApiError('Check your assistant preferences.', 400))
     }
     setValidation(undefined)
     void saveAvatar({ ...result.data, avatarId: result.data.avatarId || null })
@@ -125,7 +116,7 @@ export function Assistant() {
   return (
     <Section
       title="Assistant preferences"
-      subtitle="These settings are stored for a compatible desktop avatar."
+      subtitle="Your character follows your account across sessions."
     >
       <PendingData query={query}>
         {(data) => (
@@ -156,13 +147,34 @@ export function Assistant() {
                 </select>
               </div>
             </div>
-            <Field
-              label="Avatar identifier"
-              name="avatarId"
-              defaultValue={data.avatarId ?? ''}
-              maxLength={80}
-              hint="Optional. Use letters, digits, hyphens, or underscores."
-            />
+            <fieldset>
+              <legend>Character</legend>
+              <div className="character-choices" key={data.avatarId}>
+                {['Orbit', 'Frog', 'Fox'].map((name) => {
+                  const value = name === 'Orbit' ? '' : name.toLowerCase()
+                  return (
+                    <label key={name}>
+                      <input
+                        type="radio"
+                        name="avatarId"
+                        value={value}
+                        defaultChecked={
+                          value ===
+                          (data.avatarId === 'frog' || data.avatarId === 'fox' ? data.avatarId : '')
+                        }
+                      />
+                      <img
+                        src={'/avatars/' + name.toLowerCase() + '.png'}
+                        alt=""
+                        width="68"
+                        height="68"
+                      />
+                      {name}
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
             <MutationFeedback error={validation ?? save.error} saved={save.isSuccess} />
             <Button type="submit" busy={save.isLoading}>
               Save assistant settings

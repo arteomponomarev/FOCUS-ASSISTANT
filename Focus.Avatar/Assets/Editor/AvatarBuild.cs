@@ -21,9 +21,15 @@ namespace Focus.Avatar.Editor
             if (AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/OrbitShell.png") == null)
                 throw new BuildFailedException("The Orbit character texture is missing.");
 
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/FocusIcon.png");
+            if (icon == null)
+                throw new BuildFailedException("The Focus Assistant icon is missing.");
+            var sizes = PlayerSettings.GetIconSizesForTargetGroup(BuildTargetGroup.Standalone);
+            PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Standalone,
+                System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Repeat(icon, sizes.Length)));
             PlayerSettings.companyName = "Focus Assistant";
             PlayerSettings.productName = "Focus Assistant Avatar";
-            PlayerSettings.bundleVersion = "0.2.0";
+            PlayerSettings.bundleVersion = System.Environment.GetEnvironmentVariable("RELEASE_VERSION") ?? "0.4.0";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, "org.focusassistant.avatar");
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             PlayerSettings.SetUseDefaultGraphicsAPIs(target, false);

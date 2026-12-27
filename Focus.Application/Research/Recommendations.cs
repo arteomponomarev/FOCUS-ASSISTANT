@@ -36,6 +36,41 @@ internal static class Recommendations
         return (notes.Take(4).ToArray(), Suggest(matched, productivity, distractions, patterns));
     }
 
+    internal static string? ForPeriod(MetricComparison[] metrics)
+    {
+        var productivity = metrics.Single(m => m.Name == "Productivity");
+        var distractions = metrics.Single(m => m.Name == "Distracting apps");
+        var goals = metrics.Single(m => m.Name == "Goal completion");
+        if (distractions.Difference >= 5)
+            return "Your share of distracting activity rose. Try closing one distracting app and compare the next few sessions.";
+        if (goals.Difference <= -10)
+            return "Fewer goals were completed. Try splitting a large goal into two smaller steps.";
+        if (productivity.Difference >= .1 && distractions.Difference <= -5)
+            return "You rated productivity higher while time in distracting apps fell. Try keeping the same profile rules.";
+        if (productivity.Difference >= .1)
+            return "Your ratings rose. Repeat a recent session setup and compare your next ratings.";
+        if (productivity.Difference <= -.1)
+            return "Your ratings fell. Try a shorter session and note how it feels.";
+        return null;
+    }
+
+    internal static string[] Additional(MetricComparison[] metrics, bool matched, string advice)
+    {
+        if (!matched)
+            return [];
+        var actions = new List<string>();
+        var goals = metrics.Single(m => m.Name == "Goal completion");
+        var distractions = metrics.Single(m => m.Name == "Distracting apps");
+        var switches = metrics.Single(m => m.Name == "Window switches");
+        if (goals.Difference <= -10 && !advice.Contains("smaller goal", StringComparison.Ordinal))
+            actions.Add("Goal completion fell. Break the next task into smaller steps.");
+        if (distractions.Difference >= 5 && !advice.Contains("distracting app", StringComparison.Ordinal))
+            actions.Add("Distracting activity increased. Try muting notifications in one distracting app.");
+        if (switches.Difference >= 1)
+            actions.Add("You switched windows more often. Try grouping related work in one window.");
+        return actions.Take(2).ToArray();
+    }
+
     private static string Suggest(bool matched, MetricComparison productivity, MetricComparison distractions, PersonalPattern[] patterns)
     {
         if (matched && productivity.Difference > 0)

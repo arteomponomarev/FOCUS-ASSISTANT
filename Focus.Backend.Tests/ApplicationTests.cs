@@ -22,7 +22,9 @@ public sealed class ApplicationTests
         var sessions = new SessionService(store, TestClock);
         await FailureAsync(Failure.Invalid, () => sessions.CreateAsync(Owner, 0, null, default));
         await FailureAsync(Failure.Invalid, () => sessions.CreateAsync(Owner, 900, ["   "], default));
-        var session = await sessions.CreateAsync(Owner, 900, ["  Draft "], default);
+        await FailureAsync(Failure.Invalid, () => sessions.CreateAsync(Owner, 900, null, default, title: new string('a', 121)));
+        var session = await sessions.CreateAsync(Owner, 900, ["  Draft "], default, title: "  Study  ");
+        Assert.Equal("Study", session.Title);
         var goal = await sessions.AddGoalAsync(Owner, session.Id, "Review", default);
         Assert.Equal("Review", (await sessions.UpdateGoalAsync(Owner, session.Id, goal.Id, " Review ", null, default)).Description);
         await sessions.DeleteGoalAsync(Owner, session.Id, goal.Id, default);

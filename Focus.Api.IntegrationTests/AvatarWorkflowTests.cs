@@ -64,6 +64,7 @@ public sealed class AvatarWorkflowTests(ITestOutputHelper output)
             Assert.Equal(0, planned.activeSeconds);
             Assert.Equal(60, planned.plannedSeconds);
             Assert.Equal("Review paper", planned.goal);
+            Assert.Equal("orbit", planned.character);
             Assert.Equal("AlwaysVisible", planned.visibility);
             Assert.Equal("Active", planned.intensity);
             Assert.Equal("rejected", (await ExchangeAsync(session, "complete")).result);
@@ -176,7 +177,7 @@ public sealed class AvatarWorkflowTests(ITestOutputHelper output)
         using var fields = JsonDocument.Parse(bytes);
         Assert.All(fields.RootElement.EnumerateObject(), field =>
             Assert.Contains(field.Name, new[] { "version", "sessionId", "result", "status", "estimate",
-                "ruleVersion", "goal", "visibility", "intensity", "telemetryAllowed", "hasTiming", "activeSeconds", "plannedSeconds",
+                "ruleVersion", "goal", "character", "visibility", "intensity", "telemetryAllowed", "hasTiming", "activeSeconds", "plannedSeconds",
                 "cameraState", "themeBackground", "themeSurface", "themeText", "themeAccent", "showRequest", "live", "gaze" }));
         return data;
     }

@@ -88,6 +88,7 @@ internal sealed class AgentApi(HttpClient http, TimeProvider clock) : IAgentEndp
         snapshot.telemetryAllowed = consent.TelemetryEnabled && consent.ConsentedAt.HasValue;
         snapshot.cameraState = !consent.CameraEnabled ? "Disabled" : CameraStatus?.Invoke() ?? "Waiting";
         snapshot.goal = current.Goals.FirstOrDefault(x => x.Status == GoalStatus.Pending)?.Description ?? "";
+        snapshot.character = preferences.AvatarId is "frog" or "fox" ? preferences.AvatarId : "orbit";
         snapshot.visibility = preferences.Visibility.ToString();
         snapshot.intensity = preferences.Intensity.ToString();
 

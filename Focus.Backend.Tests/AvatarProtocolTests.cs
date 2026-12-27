@@ -55,6 +55,30 @@ public sealed class AvatarProtocolTests
     }
 
     [Fact]
+    public void CharacterSelectionIsRestrictedToBundledAssets()
+    {
+        var id = Guid.NewGuid();
+        var message = AvatarMessage.Reply(id, "ok");
+        message.status = "Active";
+        foreach (var character in new[] { "orbit", "frog", "fox" })
+        {
+            message.character = character;
+            Assert.True(message.IsValid(id));
+        }
+        message.character = "../invalid";
+        Assert.False(message.IsValid(id));
+    }
+
+    [Fact]
+    public void FinishRequestsLocalReviewRatherThanAnApiTransition()
+    {
+        Assert.True(AvatarProtocol.CanSend(AvatarProtocol.FinishSession, "Active"));
+        Assert.True(AvatarProtocol.CanSend(AvatarProtocol.FinishSession, "Paused"));
+        Assert.False(AvatarProtocol.CanSend(AvatarProtocol.FinishSession, "Completed"));
+        Assert.False(AvatarProtocol.IsCommand(AvatarProtocol.FinishSession));
+    }
+
+    [Fact]
     public void OnlyActiveConsentedSnapshotsCanHaveAnEstimate()
     {
         var session = Guid.NewGuid();

@@ -13,12 +13,15 @@ public sealed record ProgressSession(Guid Id, Guid? ProfileId, DateTimeOffset St
     double ActiveMinutes, int? Productivity, int? Concentration);
 
 public sealed record PeriodComparison(DateTimeOffset From, DateTimeOffset To, DateTimeOffset PreviousFrom,
-    DateTimeOffset PreviousTo, int Count, int PreviousCount, MetricComparison[] Metrics);
+    DateTimeOffset PreviousTo, int Count, int PreviousCount, MetricComparison[] Metrics, string? Recommendation = null);
 
 public sealed record PersonalPattern(string Factor, string Outcome, int Count, double Spearman, string Interpretation);
+
+public sealed record ApplicationTime(string Name, double Seconds);
 
 public sealed record ProgressReport(string Level, int HistoryCount, int BaselineMinimum, int PatternMinimum,
     ProgressSession? Current, ProgressSession? Previous, string ComparisonNote, MetricComparison[] Metrics,
     MetricSummary[] Overall, MetricSummary[] Profile, MetricSummary[] Last7Days, MetricSummary[] Last30Days,
     PeriodComparison Week, PeriodComparison Month, ProgressSession[] BestSessions, PersonalPattern[] Patterns,
-    string[] Insights, string Recommendation);
+    string[] Insights, string Recommendation, PeriodComparison Recent7, PeriodComparison Recent30,
+    ApplicationTime[] Applications, double? UnknownActivityPercentage, string[] AdditionalRecommendations);

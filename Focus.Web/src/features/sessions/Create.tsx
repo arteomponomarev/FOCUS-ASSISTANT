@@ -16,7 +16,7 @@ export default function Create() {
   const [error, setError] = useState<unknown>()
   const form = useForm<z.infer<typeof createForm>>({
     resolver: zodResolver(createForm),
-    defaultValues: { minutes: 25, profile: '', goals: [] },
+    defaultValues: { title: '', minutes: 25, profile: '', goals: [] },
   })
   const goals = useFieldArray({ control: form.control, name: 'goals' })
   const options = useWorkProfilePickerInfiniteQuery()
@@ -37,6 +37,7 @@ export default function Create() {
               setError(undefined)
               try {
                 const item = await createSession({
+                  title: values.title || null,
                   plannedDurationSeconds: values.minutes * 60,
                   workProfileId: values.profile || null,
                   goals: values.goals.map((goal) => goal.description),
@@ -47,6 +48,12 @@ export default function Create() {
               }
             })}
           >
+            <Field
+              label="Session title (optional)"
+              {...form.register('title')}
+              maxLength={120}
+              error={errors.title?.message}
+            />
             <div className="form-grid">
               <Field
                 label="Planned duration (minutes)"

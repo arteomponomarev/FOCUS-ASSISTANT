@@ -173,6 +173,7 @@ test('updates the profile and password and recovers from a disconnected history 
     allowReport()
   }
   await expect(page.getByRole('heading', { name: 'Analytics', exact: true })).toBeInViewport()
+  await page.getByText('Detailed statistics', { exact: true }).click()
   await page.getByRole('heading', { name: 'Period totals' }).scrollIntoViewIfNeeded()
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
   await nav(page, 'Settings').click()

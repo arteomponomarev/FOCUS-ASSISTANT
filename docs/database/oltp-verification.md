@@ -1,6 +1,8 @@
 # PostgreSQL OLTP verification and normalization
 
-This record follows the eight EF migrations through `20261123161834_AddCameraObservation`. The historical dictionary and schema remain available. Use the [catalog-derived dictionary](oltp-data-dictionary.md) for all 12 tables including EF history, 72 columns, 28 named PK/FK/UNIQUE/CHECK constraints and 30 indexes. Terms below use the assignment rubric and the repository audit. The original signed university rubric was unavailable.
+The current [DDL](oltp-schema.sql) and [dictionary](oltp-data-dictionary.md) include all ten migrations through `20261227133323_AddSessionTitle`. PostgreSQL 17 applied the idempotent script twice on a disposable database. The catalog contains 12 tables, 79 columns, 28 named constraints and 30 indexes. The upgrade from nine migrations added one nullable `FocusSessions.Title` column, limited to 120 characters. No index or backfill is required for this display field. The account appearance migration added six preference columns. Neither change alters ownership.
+
+The historical performance and security measurements below covered the eight EF migrations through `20261123161834_AddCameraObservation`. The historical dictionary and schema remain available. The earlier fixture had 72 columns. Terms below use the assignment rubric and the repository audit. The original signed university rubric was unavailable.
 
 ## Logical schema
 

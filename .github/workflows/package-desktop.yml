@@ -21,6 +21,7 @@ jobs:
       RELEASE_VERSION: ${{ inputs.version }}
       UNITY_EDITOR: ${{ vars.UNITY_EDITOR }}
       VC_RUNTIME_DIRECTORY: ${{ vars.VC_RUNTIME_DIRECTORY }}
+      INNO_COMPILER: ${{ vars.INNO_COMPILER }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -54,12 +55,14 @@ jobs:
           $editor = Start-Process -FilePath $env:UNITY_EDITOR -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru
           if ($editor.ExitCode -ne 0) { Get-Content -LiteralPath $log -Tail 30; throw 'Unity build failed.' }
           ./Focus.Vision/install-model.ps1
+          if (!$env:INNO_COMPILER) { throw 'Set the trusted ISCC.exe path in desktop-packaging.' }
           $output = "artifacts/desktop-release-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
-          ./scripts/package-desktop-release.ps1 -Version $env:RELEASE_VERSION -AvatarFolder (Join-Path $scratch 'artifacts/avatar-win64') -VCRuntimeFolder $env:VC_RUNTIME_DIRECTORY -Output $output
+          ./scripts/package-desktop-release.ps1 -Version $env:RELEASE_VERSION -AvatarFolder (Join-Path $scratch 'artifacts/avatar-win64') -VCRuntimeFolder $env:VC_RUNTIME_DIRECTORY -Output $output -InnoCompiler $env:INNO_COMPILER
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-portable-${{ inputs.version }}
           path: |
+            artifacts/desktop-release-${{ github.run_id }}-${{ github.run_attempt }}/*.exe
             artifacts/desktop-release-${{ github.run_id }}-${{ github.run_attempt }}/*.zip
             artifacts/desktop-release-${{ github.run_id }}-${{ github.run_attempt }}/*.sha256
           if-no-files-found: error

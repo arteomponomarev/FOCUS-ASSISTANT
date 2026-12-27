@@ -12,7 +12,7 @@ using Focus.Domain.Enums;
 
 namespace Focus.Desktop.ViewModels;
 
-internal sealed record SessionChoice(Guid Id, string Label);
+internal sealed record SessionChoice(Guid Id, string Label, SessionStatus Status);
 internal sealed record ProfileChoice(Guid? Id, string Name);
 
 internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile file) : INotifyPropertyChanged
@@ -46,9 +46,11 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
     public string Message { get; private set; } = "";
 
     public SessionChoice[] Available { get; private set; } = [];
+    public SessionChoice[] Recent => Available.Take(3).ToArray();
     public ProfileChoice[] Profiles { get; private set; } = [new(null, "Без профиля")];
     public Guid? Picked { get; set; }
     public Guid? PickedProfile { get; set; }
+    public string NewTitle { get; set; } = "";
     public string Duration { get; set; } = "25";
     public string NewGoals { get; set; } = "";
     public string GoalText { get; set; } = "";
@@ -56,14 +58,42 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
     public bool CanBack => CanUse && _page > 1;
     public bool CanNext => CanUse && _page * 25L < _total;
     public FocusSessionInfo? Session => workspace.Session;
+    public string SessionTitle => Session?.DisplayTitle ?? "Готовы сосредоточиться?";
+    public string ProfileName => Profiles.FirstOrDefault(p => p.Id == Session?.WorkProfileId)?.Name ?? "Рабочий профиль";
+    public bool HasSession => Session is not null;
+    public bool NoSession => !HasSession || IsCompleted;
+    public bool IsActive => Session?.Status == SessionStatus.Active;
+    public bool IsPaused => Session?.Status == SessionStatus.Paused;
+    public bool IsPlanned => Session?.Status == SessionStatus.Planned;
+    public bool IsCompleted => Session?.Status == SessionStatus.Completed;
+    public bool CanReview => Session?.Status is SessionStatus.Active or SessionStatus.Paused;
+    public string ResultSummary => Session is { Status: SessionStatus.Completed } s
+        ? $"Цели · {s.Goals.Count(g => g.Status == GoalStatus.Completed)} из {s.Goals.Length}   ·   Продуктивность {s.SelfReportedProductivity?.ToString() ?? "—"} / 5" : "";
+    public string Feedback { get; private set; } = "";
     public string SessionLabel => Session is null ? "Выберите или создайте сессию" : Name(Session.Status);
-    public string SessionTime => Session is null ? "—" :
-        $"{FormatDuration(Session.ActiveSeconds)} / {FormatDuration(Session.PlannedDurationSeconds)}";
+    private FocusSessionInfo? _timedSession;
+    private long _timeReceived;
+    private string? _lastTime;
+    public string SessionTime
+    {
+        get
+        {
+            if (Session is not { } current)
+                return "—";
+            if (!ReferenceEquals(current, _timedSession))
+            {
+                _timedSession = current;
+                _timeReceived = Stopwatch.GetTimestamp();
+            }
+            var tick = IsActive ? Math.Min(5, Stopwatch.GetElapsedTime(_timeReceived).TotalSeconds) : 0;
+            return $"{FormatDuration(current.ActiveSeconds + tick)} / {FormatDuration(current.PlannedDurationSeconds)}";
+        }
+    }
     public Goal[] Goals => Session?.Goals ?? [];
     public bool CanStart => CanUse && Session?.Status == SessionStatus.Planned;
     public bool CanPause => CanUse && Session?.Status == SessionStatus.Active;
     public bool CanResume => CanUse && Session?.Status == SessionStatus.Paused;
-    public bool CanComplete => CanUse && Session?.Status is SessionStatus.Active or SessionStatus.Paused;
+    public bool CanComplete => CanUse && CanReview;
     public bool CanShowAvatar => CanUse && Visibility != AvatarVisibility.Hidden &&
         Session?.Status is SessionStatus.Planned or SessionStatus.Active or SessionStatus.Paused;
     public string FocusLabel
@@ -75,8 +105,8 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
             var estimate = workspace.Focus is { SessionStatus: SessionStatus.Active, LatestEstimate: { } latest }
                 && DateTimeOffset.UtcNow - latest.EndedAt <= TimeSpan.FromSeconds(45)
                 ? latest.EstimatedState.ToString() : "";
-            var live = workspace.ActivityApproved && workspace.Privacy.Consent(false) is not null
-                ? workspace.Api.Agent.Live.Read(session.Id, estimate, workspace.CameraApproved)
+            var live = workspace.ActivityForSession && workspace.Privacy.Consent(false) is not null
+                ? workspace.Api.Agent.Live.Read(session.Id, estimate, workspace.CameraForSession)
                 : "";
             return (live.Length == 0 ? estimate : live) switch
             {
@@ -101,6 +131,12 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
 
     internal void RefreshLiveLabel()
     {
+        var time = SessionTime;
+        if (_lastTime != time)
+        {
+            _lastTime = time;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SessionTime)));
+        }
         var current = FocusLabel;
         if (current != _lastFocusLabel)
         {
@@ -131,13 +167,22 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
         _ => "Взгляд · ожидание изображения"
     };
     public string AvatarStatus => workspace.Components.Avatar.Status;
-    public string ActivityConsent => DescribeConsent(workspace.Privacy.TelemetryEnabled, workspace.ActivityApproved);
-    public string CameraConsent => DescribeConsent(workspace.Privacy.CameraEnabled, workspace.CameraApproved);
-    public bool MayCapture => workspace.ActivityApproved || workspace.CameraApproved;
+    public string ActivityConsent => DescribeConsent(workspace.Privacy.TelemetryEnabled, ActivityApproved);
+    public string CameraConsent => DescribeConsent(workspace.Privacy.CameraEnabled, CameraApproved);
+    public bool MayCapture => workspace.ActivityForSession || workspace.CameraForSession;
     public string BackgroundStatus => MayCapture
         ? "При активной сессии разрешён сбор в фоне." : "Сбор метрик на этом компьютере выключен.";
     public AvatarVisibility Visibility => workspace.AvatarPreferences.Visibility;
+    public string? AvatarId => workspace.AvatarPreferences.AvatarId;
     public NotificationIntensity Intensity => workspace.AvatarPreferences.Intensity;
+    public bool ActivityEnabled => workspace.ActivityForSession;
+    public bool CameraEnabled => workspace.CameraForSession;
+    public bool CanChangeTracking => CanUse && Session?.Status is SessionStatus.Planned or SessionStatus.Active or SessionStatus.Paused;
+    public bool ActivityApproved => workspace.ActivityApproved;
+    public bool CameraApproved => workspace.CameraApproved;
+    internal Task SetTrackingAsync(bool activity, bool camera) =>
+        ExecuteAsync(_ => workspace.SetSessionTrackingAsync(activity, camera));
+    internal void OnReviewFromAvatar(Action<Guid> review) => workspace.Components.Review = review;
     internal void OnOpenFromAvatar(Action open) => workspace.Components.OpenDesktop = open;
 
     internal Task InitializeAsync() => ExecuteAsync(async ct =>
@@ -202,11 +247,18 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
 
     private Dictionary<string, object?> PollProperties() => new()
     {
+        [nameof(IsActive)] = IsActive, [nameof(IsPaused)] = IsPaused, [nameof(IsPlanned)] = IsPlanned,
+        [nameof(IsCompleted)] = IsCompleted, [nameof(HasSession)] = HasSession, [nameof(NoSession)] = NoSession,
+        [nameof(SessionTitle)] = SessionTitle, [nameof(ProfileName)] = ProfileName, [nameof(ResultSummary)] = ResultSummary,
+        [nameof(CanReview)] = CanReview, [nameof(Feedback)] = Feedback,
         [nameof(SessionLabel)] = SessionLabel, [nameof(SessionTime)] = SessionTime,
         [nameof(CanStart)] = CanStart, [nameof(CanPause)] = CanPause, [nameof(CanResume)] = CanResume,
         [nameof(CanComplete)] = CanComplete, [nameof(CanShowAvatar)] = CanShowAvatar,
         [nameof(AgentStatus)] = AgentStatus, [nameof(CameraStatus)] = CameraStatus, [nameof(AvatarStatus)] = AvatarStatus,
         [nameof(ActivityConsent)] = ActivityConsent, [nameof(CameraConsent)] = CameraConsent,
+        [nameof(ActivityEnabled)] = ActivityEnabled, [nameof(CameraEnabled)] = CameraEnabled,
+        [nameof(ActivityApproved)] = ActivityApproved, [nameof(CameraApproved)] = CameraApproved,
+        [nameof(CanChangeTracking)] = CanChangeTracking,
         [nameof(CanTestGaze)] = CanTestGaze, [nameof(GazeButton)] = GazeButton,
         [nameof(BackgroundStatus)] = BackgroundStatus, [nameof(ConnectionStatus)] = ConnectionStatus, [nameof(Message)] = Message,
         [nameof(CanEditAppearance)] = CanEditAppearance, [nameof(Appearance)] = Appearance
@@ -219,10 +271,15 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
     });
 
     internal Task LoadPageAsync(int direction) => RefreshAsync(Math.Max(1, _page + direction));
-    internal Task SelectAsync() => ExecuteAsync(ct =>
-        Picked is { } id ? workspace.SelectAsync(id, ct) : throw new ArgumentException("Выберите сессию из списка."));
+    internal Task SelectAsync() => ExecuteAsync(async ct =>
+    {
+        if (Picked is not { } id)
+            throw new ArgumentException("Выберите сессию из списка.");
+        await workspace.SelectAsync(id, ct);
+        Feedback = "";
+    });
 
-    internal Task CreateAsync() => ExecuteAsync(async ct =>
+    internal Task CreateAsync(bool start = false, bool? activity = null, bool? camera = null) => ExecuteAsync(async ct =>
     {
         if (!CanCreateWhileBusy())
             throw new ArgumentException("Обновите список и проверьте, сохранилась ли предыдущая сессия.");
@@ -233,7 +290,7 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
             throw new ArgumentException("Укажите до 100 целей. Длина каждой цели — до 500 символов.");
         try
         {
-            await workspace.CreateAsync(minutes * 60, PickedProfile, goals, ct);
+            await workspace.CreateAsync(minutes * 60, PickedProfile, goals, ct, NewTitle.Trim(), activity, camera);
         }
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException ||
             error is RemoteFailure { IsTransient: true })
@@ -242,7 +299,17 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
             throw new InvalidOperationException("Сервер не подтвердил создание. Обновите список перед повторной попыткой.", error);
         }
 
-        NewGoals = "";
+        NewGoals = NewTitle = Feedback = "";
+        Picked = Session?.Id;
+        if (activity.HasValue && camera.HasValue)
+        {
+            if (activity.Value && !ActivityEnabled)
+                await workspace.ApplyConsentAsync(false, true, ct);
+            if (camera.Value && !CameraEnabled)
+                await workspace.ApplyConsentAsync(true, true, ct);
+        }
+        if (start)
+            await workspace.TransitionAsync("start", ct);
         await ListAsync(1, ct);
         Picked = Session?.Id;
     });
@@ -259,9 +326,18 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
 
     internal Task TransitionAsync(string action) => ExecuteAsync(ct => workspace.TransitionAsync(action, ct));
 
+    internal Task BeginReviewAsync(Guid id) => ExecuteAsync(ct => workspace.BeginReviewAsync(id, ct));
+    internal bool Reviewing(Guid id) => workspace.Reviewing(id);
+    internal Task EndReviewAsync(Guid id, bool resume) => ExecuteAsync(ct => workspace.EndReviewAsync(id, resume, ct));
+
     internal Task CompleteAsync(Completion completion) => ExecuteAsync(async ct =>
     {
         await workspace.CompleteAsync(completion, ct);
+        Feedback = "";
+        var report = await workspace.Api.FeedbackAsync(Session!.Id, ct);
+        var rating = report.Metrics.FirstOrDefault(m => m.Name == "Productivity" && m.Eligible);
+        var comparison = rating is null ? "" : $"Прошлая сопоставимая сессия · {rating.Previous} / 5. ";
+        Feedback = comparison + report.Recommendation;
         await ListAsync(_page, ct);
     });
 
@@ -270,8 +346,8 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
 
     internal Task ToggleGazeAsync() => ExecuteAsync(_ => workspace.ToggleGazeAsync());
 
-    internal Task UpdateAvatarAsync(AvatarVisibility visibility, NotificationIntensity intensity) =>
-        ExecuteAsync(ct => workspace.ApplyAvatarAsync(visibility, intensity, ct));
+    internal Task UpdateAvatarAsync(AvatarVisibility visibility, NotificationIntensity intensity, string? avatarId) =>
+        ExecuteAsync(ct => workspace.ApplyAvatarAsync(visibility, intensity, avatarId, ct));
 
     internal Task UpdateAppearanceAsync(AppearanceSettings appearance) =>
         ExecuteAsync(ct => workspace.ApplyAppearanceAsync(appearance, ct));
@@ -344,17 +420,31 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
         await ListAsync(1, ct);
         var profiles = await workspace.Api.ProfilesAsync(ct);
         Profiles = [new(null, "Без профиля"), .. profiles.Items.Select(profile => new ProfileChoice(profile.Id, profile.Name))];
+        var selected = Available.FirstOrDefault(s => s.Status == SessionStatus.Active);
+        if (selected is null && _total > Available.Length)
+        {
+            var active = await workspace.Api.SessionsAsync(1, ct, SessionStatus.Active);
+            selected = active.Items.Select(Choice).FirstOrDefault();
+        }
+        selected ??= Available.FirstOrDefault(s => s.Status == SessionStatus.Paused);
+        if (selected is not null)
+        {
+            Picked = selected.Id;
+            await workspace.SelectAsync(selected.Id, ct);
+        }
     }
 
     private async Task ListAsync(int page, CancellationToken ct)
     {
         var result = await workspace.Api.SessionsAsync(page, ct);
-        Available = result.Items.Select(x => new SessionChoice(x.Id,
-            $"{x.CreatedAt.ToLocalTime():dd.MM HH:mm}  ·  {Name(x.Status)}  ·  {x.Goals.FirstOrDefault()?.Description ?? "Без цели"}")).ToArray();
+        Available = result.Items.Select(Choice).ToArray();
         _page = page;
         _total = result.TotalCount;
         _creationUnconfirmed = false;
     }
+
+    private static SessionChoice Choice(FocusSessionInfo x) => new(x.Id,
+        $"{Name(x.Status)} · {x.CreatedAt.ToLocalTime():dd.MM HH:mm} · {FormatDuration(x.ActiveSeconds)} · {x.DisplayTitle}", x.Status);
 
     private void SaveSettings(DesktopSettings value)
     {
@@ -437,6 +527,7 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
         Profiles = [new(null, "Без профиля")];
         Picked = null;
         PickedProfile = null;
+        Feedback = NewTitle = "";
         NewGoals = "";
         GoalText = "";
         _page = 1;

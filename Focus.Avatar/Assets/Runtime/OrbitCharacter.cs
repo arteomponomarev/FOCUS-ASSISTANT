@@ -14,11 +14,11 @@ namespace Focus.Avatar
         private readonly Texture2D shell;
         private readonly Texture2D cutout;
 
-        public OrbitCharacter()
+        public OrbitCharacter(string character = "Orbit")
         {
-            shell = Resources.Load<Texture2D>("OrbitShell");
+            shell = Resources.Load<Texture2D>(character + "Shell");
             if (shell == null)
-                throw new InvalidOperationException("OrbitShell art is missing.");
+                throw new InvalidOperationException(character + "Shell art is missing.");
 
             // The Windows color key cannot blend partial alpha with the desktop. Use a hard mask in passive mode.
             var pixels = shell.GetPixels32();

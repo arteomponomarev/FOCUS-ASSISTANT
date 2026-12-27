@@ -254,6 +254,7 @@
     "CreateSessionRequest": {
       "description": "Target duration, optional initial goals and optional owned profile.",
       "fields": {
+        "title": "Optional session title, up to 120 characters. Blank titles use the first goal as a display fallback.",
         "plannedDurationSeconds": "Required planned focus duration, integer from 1 to 86,400 seconds.",
         "goals": "Optional initial goal descriptions; each may contain at most 500 characters.",
         "workProfileId": "Optional UUID of a profile owned by the account."
@@ -519,6 +520,13 @@
       "description": "Group analytics by local calendar Day, ISO Week starting Monday, or Month.",
       "fields": {}
     },
+    "ApplicationTime": {
+      "description": "Time attributed to the dominant Windows process in observed intervals.",
+      "fields": {
+        "name": "Process name without a path.",
+        "seconds": "Observed active seconds, excluding pauses."
+      }
+    },
     "ProgressReport": {
       "description": "Personal history and a completed-session comparison.",
       "fields": {
@@ -534,6 +542,11 @@
         "profile": "Earlier sessions with the current work profile, empty without a profile.",
         "last7Days": "Earlier completions within seven days of the cutoff.",
         "last30Days": "Earlier completions within thirty days of the cutoff.",
+        "additionalRecommendations": "Up to two distinct follow-up actions supported by a comparable session.",
+        "recent7": "Last seven days versus the preceding seven days.",
+        "recent30": "Last thirty days versus the preceding thirty days.",
+        "applications": "Current session processes in descending order of observed active time.",
+        "unknownActivityPercentage": "Share of observed time without a process name. Null when no desktop time was observed.",
         "week": "Current ISO week compared with the previous week.",
         "month": "Current calendar month compared with the previous month.",
         "bestSessions": "Up to three highest self-reported productivity scores, then concentration.",
@@ -555,7 +568,7 @@
       }
     },
     "PeriodComparison": {
-      "description": "Calendar windows with an earlier period limited to the elapsed portion.",
+      "description": "Matched calendar or rolling windows ending at the report cutoff.",
       "fields": {
         "from": "Current period start, inclusive.",
         "to": "Current cutoff, inclusive.",
@@ -563,6 +576,7 @@
         "previousTo": "Earlier period end, exclusive.",
         "count": "Current period completions.",
         "previousCount": "Earlier period completions.",
+        "recommendation": "Optional action based on comparable period averages, null without a supported change.",
         "metrics": "Mean ratings and shares with at least two valid observations per period."
       }
     },
@@ -629,6 +643,7 @@
     "SessionResponse": {
       "description": "Session identifiers, lifecycle timestamps, elapsed/paused/active time, ratings and goals.",
       "fields": {
+        "title": "Optional session title, up to 120 characters. Blank titles use the first goal as a display fallback.",
         "id": "UUID of the returned resource.",
         "workProfileId": "Optional UUID of a profile owned by the account.",
         "status": "Lifecycle or goal outcome status as defined by the referenced schema.",

@@ -74,7 +74,7 @@ namespace Focus.Avatar
         {
             if (!CanCommand(action))
                 return;
-            Feedback = action == AvatarProtocol.OpenDesktop ? "Opening Focus Assistant…" : "Sending to API…";
+            Feedback = action is AvatarProtocol.OpenDesktop or AvatarProtocol.FinishSession ? "Opening Focus Assistant…" : "Sending to API…";
             if (pending == null)
                 Send(action);
             else
@@ -85,7 +85,7 @@ namespace Focus.Avatar
 
         private bool Allows(string action) => action == AvatarProtocol.OpenDesktop
             ? HasDesktop
-            : AvatarProtocol.CanSend(action, Snapshot.status);
+            : (action != AvatarProtocol.FinishSession || HasDesktop) && AvatarProtocol.CanSend(action, Snapshot.status);
 
         private void Send(string action)
         {
@@ -127,7 +127,7 @@ namespace Focus.Avatar
                 }
                 else if (!AvatarProtocol.IsSnapshot(verb))
                 {
-                    Feedback = verb == AvatarProtocol.OpenDesktop && reply.result == "accepted"
+                    Feedback = verb is AvatarProtocol.OpenDesktop or AvatarProtocol.FinishSession && reply.result == "accepted"
                         ? "Focus Assistant opened." : Message(reply.result);
                     nextAttempt = now;
                 }

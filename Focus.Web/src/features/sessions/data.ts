@@ -179,7 +179,7 @@ export const {
 } = sessionApi
 
 export function sessionTitle(session: Session) {
-  return session.goals[0]?.description || 'Session ' + session.id.slice(0, 8)
+  return session.title || session.goals[0]?.description || 'Focus session'
 }
 
 export function goalLabel(status: Model['GoalStatus']) {

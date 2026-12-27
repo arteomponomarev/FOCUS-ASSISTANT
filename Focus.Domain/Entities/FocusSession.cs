@@ -12,7 +12,7 @@ public sealed class FocusSession
     {
     }
 
-    public FocusSession(Guid userId, TimeSpan plannedDuration, DateTimeOffset? now = null, Guid? workProfileId = null)
+    public FocusSession(Guid userId, TimeSpan plannedDuration, DateTimeOffset? now = null, Guid? workProfileId = null, string? title = null)
     {
         if (userId == Guid.Empty)
             throw new ArgumentException("User ID cannot be empty.", nameof(userId));
@@ -22,6 +22,9 @@ public sealed class FocusSession
         Id = Guid.NewGuid();
         UserId = userId;
         WorkProfileId = workProfileId;
+        Title = string.IsNullOrWhiteSpace(title) ? null : title.Trim();
+        if (Title?.Length > 120)
+            throw new ArgumentException("Session title is too long.", nameof(title));
         PlannedDuration = plannedDuration;
         Status = SessionStatus.Planned;
         CreatedAt = Now(now);
@@ -29,6 +32,7 @@ public sealed class FocusSession
 
     public Guid Id { get; private set; }
     public Guid UserId { get; private set; }
+    public string? Title { get; private set; }
     public Guid? WorkProfileId { get; private set; }
     public TimeSpan PlannedDuration { get; private set; }
     public SessionStatus Status { get; private set; }

@@ -40,6 +40,17 @@ describe('Windows release metadata', () => {
         { name: 'FocusAssistant-0.3.0-win-x64.zip.sha256', size: 88, state: 'uploaded' },
       ],
     }
+    const installer = { name: 'FocusAssistantSetup.exe', size: 202, state: 'uploaded' }
+    const full = {
+      ...raw,
+      assets: [...raw.assets, installer, { ...installer, name: installer.name + '.sha256' }],
+    }
+    expect(desktopRelease(full)).toMatchObject({
+      installer: true,
+      bytes: 202,
+      portable: { bytes: 101 },
+    })
+    expect(desktopRelease({ ...raw, assets: [...raw.assets, installer] }).installer).toBe(false)
     expect(desktopRelease(raw)).toMatchObject({ version: '0.3.0', bytes: 101 })
     expect(new URL(desktopRelease(raw).url).host).toBe('github.com')
     expect(() => desktopRelease({ ...raw, prerelease: true })).toThrow()

@@ -11,12 +11,12 @@ public sealed record GoalOutcome(Guid GoalId, GoalStatus Status);
 public sealed class SessionService(ISessionStore store, TimeProvider clock)
 {
     public async Task<FocusSession> CreateAsync(Guid user, int plannedSeconds, IReadOnlyList<string>? goals,
-        CancellationToken ct, Guid? profileId = null)
+        CancellationToken ct, Guid? profileId = null, string? title = null)
     {
-        if (plannedSeconds is < 1 or > 86_400 || goals?.Count > FocusSession.MaximumGoals)
+        if (plannedSeconds is < 1 or > 86_400 || goals?.Count > FocusSession.MaximumGoals || title?.Length > 120)
             throw new UseCaseException(Failure.Invalid, "Duration or goal count is outside the supported bounds.");
 
-        var session = new FocusSession(user, TimeSpan.FromSeconds(plannedSeconds), clock.GetUtcNow(), profileId);
+        var session = new FocusSession(user, TimeSpan.FromSeconds(plannedSeconds), clock.GetUtcNow(), profileId, title);
         foreach (var description in goals ?? [])
             session.AddGoal(ValidateDescription(description));
 

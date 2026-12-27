@@ -34,6 +34,10 @@ export async function checkProgress(page: Page, request: APIRequestContext, acce
   }
   await complete('Read a chapter', 4, workProfileId)
   await nav(page, 'Analytics').click()
+  await page.getByRole('button', { name: '30 days' }).click()
+  await expect(page.getByText(/Last 30 days · 2 completed/)).toBeVisible()
+  await page.getByLabel('Trend metric').selectOption('Concentration')
+  await expect(page.getByText('View data: Concentration')).toBeVisible()
   await page.getByText('Compare two sessions', { exact: true }).click()
   await page.getByRole('button', { name: /Read a chapter/ }).click()
   await page.getByRole('button', { name: /Review the research notes/ }).click()
@@ -43,6 +47,7 @@ export async function checkProgress(page: Page, request: APIRequestContext, acce
   await page.setViewportSize({ width: 320, height: 740 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321)
   await page.getByLabel('Work profile', { exact: true }).selectOption(workProfileId)
+  await page.getByText('Latest session and personal averages', { exact: true }).click()
   await expect(page.getByText('You completed all your goals.')).toBeVisible()
   await expect(page.getByText(/Cold Start · 0 earlier sessions/)).toBeVisible()
   await expect(page.getByText(/Different profiles/)).toHaveCount(0)

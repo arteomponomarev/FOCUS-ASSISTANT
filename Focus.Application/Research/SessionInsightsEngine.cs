@@ -43,7 +43,10 @@ public sealed class SessionInsightsEngine(ProgressOptions options)
             Summarize(history.Where(x => x.Session.EndedAt > cutoff.AddDays(-7)).ToArray()),
             Summarize(history.Where(x => x.Session.EndedAt > cutoff.AddDays(-30)).ToArray()),
             Period(ordered, cutoff, zone, false), Period(ordered, cutoff, zone, true), best, patterns,
-            feedback.Insights, feedback.Advice);
+            feedback.Insights, feedback.Advice, Recent(ordered, cutoff, 7), Recent(ordered, cutoff, 30),
+            current?.Applications.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.Ordinal)
+                .Select(x => new ApplicationTime(x.Key, x.Value)).ToArray() ?? [], current?.UnknownActivityPercentage,
+            Recommendations.Additional(metrics, matched, feedback.Advice));
     }
 
     private bool Comparable(SessionMeasures current, SessionMeasures other) =>
@@ -113,6 +116,18 @@ public sealed class SessionInsightsEngine(ProgressOptions options)
         var previousTo = previousFrom + (cutoff - from);
         if (previousTo > from)
             previousTo = from;
+        return ComparePeriods(rows, cutoff, from, previousFrom, previousTo);
+    }
+
+    private PeriodComparison Recent(SessionMeasures[] rows, DateTimeOffset cutoff, int days)
+    {
+        var from = cutoff.AddDays(-days);
+        return ComparePeriods(rows, cutoff, from, from.AddDays(-days), from);
+    }
+
+    private PeriodComparison ComparePeriods(SessionMeasures[] rows, DateTimeOffset cutoff, DateTimeOffset from,
+        DateTimeOffset previousFrom, DateTimeOffset previousTo)
+    {
         var current = rows.Where(x => x.Session.EndedAt >= from).ToArray();
         var previous = rows.Where(x => x.Session.EndedAt >= previousFrom && x.Session.EndedAt < previousTo).ToArray();
         double? Average(SessionMeasures[] group, string name)
@@ -121,7 +136,8 @@ public sealed class SessionInsightsEngine(ProgressOptions options)
             return valid.Length >= 2 ? valid.Average() : null;
         }
         string[] names = ["Productivity", "Concentration", "Goal completion", "Distracting apps"];
-        return new PeriodComparison(from, cutoff, previousFrom, previousTo, current.Length, previous.Length,
-            names.Select(name => Compare(name, Average(current, name), Average(previous, name), null, true)).ToArray());
+        var metrics = names.Select(name => Compare(name, Average(current, name), Average(previous, name), null, true)).ToArray();
+        return new PeriodComparison(from, cutoff, previousFrom, previousTo, current.Length, previous.Length, metrics,
+            Recommendations.ForPeriod(metrics));
     }
 }

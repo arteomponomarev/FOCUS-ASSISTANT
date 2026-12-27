@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)][string] $VCRuntimeFolder,
     [Parameter(Mandatory)][string] $Output,
     [string] $PythonArchive,
-    [string] $BuildPython = 'python.exe'
+    [string] $BuildPython = 'python.exe',
+    [string] $InnoCompiler
 )
 
 $ErrorActionPreference = 'Stop'
@@ -71,3 +72,6 @@ $zip = "$package.zip"
 $digest = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
 "$digest  $(Split-Path -Leaf $zip)" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
 Get-Item -LiteralPath $zip,"$zip.sha256"
+if ($InnoCompiler) {
+    & (Join-Path $PSScriptRoot 'build-installer.ps1') -Package $package -Version $Version -Compiler $InnoCompiler
+}

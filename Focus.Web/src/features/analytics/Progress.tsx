@@ -62,46 +62,174 @@ function Comparison({ metrics, baseline = false }: { metrics: Metric[]; baseline
   )
 }
 
-export function Insights({ report }: { report: Report }) {
-  if (!report.current) return <p>{report.recommendation}</p>
-  const primary = report.metrics.filter((item) =>
-    ['Productivity', 'Concentration', 'Goal completion', 'Distracting apps'].includes(item.name),
+const keyMeasures = ['Productivity', 'Concentration', 'Goal completion', 'Distracting apps']
+
+function Highlights({ metrics, baseline = false }: { metrics: Metric[]; baseline?: boolean }) {
+  return (
+    <dl className="progress-highlights">
+      {metrics
+        .filter((item) => keyMeasures.includes(item.name))
+        .map((item) => (
+          <div key={item.name}>
+            <dt>{item.name}</dt>
+            {!baseline && <dd>{format(item.current, item.unit)}</dd>}
+            <dd className="muted">
+              {item.eligible
+                ? change(item) + ' vs ' + format(item.previous, item.unit)
+                : 'No comparison yet'}
+            </dd>
+            {baseline && item.historicalMean != null && (
+              <dd className="muted">
+                Similar sessions · {format(item.historicalMean, item.unit)} ({item.historicalCount})
+              </dd>
+            )}
+          </div>
+        ))}
+    </dl>
   )
+}
+
+function Findings({ report }: { report: Report }) {
+  return (
+    <>
+      {report.insights.length > 0 && (
+        <div>
+          <h3>Key findings</h3>
+          <ul className="progress-notes">
+            {report.insights.slice(0, 3).map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="progress-advice">
+        <h3>What to try next</h3>
+        <p>{report.recommendation}</p>
+        {report.additionalRecommendations.map((text) => (
+          <p key={text}>{text}</p>
+        ))}
+      </div>
+    </>
+  )
+}
+
+function Details({ report }: { report: Report }) {
+  return (
+    <details>
+      <summary className="chart-summary">All session measures</summary>
+      <p className="muted">
+        Rates use observed minutes. Shares change in percentage points (pp). A dash means missing
+        data or insufficient coverage. Window switches include changes within one app. Website
+        switches, gaze direction and the purpose of pauses are unavailable.
+      </p>
+      <Comparison metrics={report.metrics} baseline />
+      <Baselines report={report} />
+      <Period title="Calendar week" period={report.week} />
+      <Period title="Calendar month" period={report.month} />
+    </details>
+  )
+}
+
+export function Insights({ report, manual = false }: { report: Report; manual?: boolean }) {
+  if (!report.current) return <p>{report.recommendation}</p>
   return (
     <div className="stack">
+      <h3>Comparison</h3>
       <p className="muted">
         {timestamp(report.current.startedAt)}
         {report.previous && ' · Compared with ' + timestamp(report.previous.startedAt)}
       </p>
       <p>{report.comparisonNote}</p>
-      <p className="muted">
-        {report.level} · {report.historyCount} earlier sessions. Averages for similar sessions need{' '}
-        {report.baselineMinimum} valid results per measure.
-      </p>
-      {report.insights.length > 0 && (
-        <ul>
-          {report.insights.map((text) => (
-            <li key={text}>{text}</li>
-          ))}
-        </ul>
+      {manual ? (
+        <Comparison
+          metrics={report.metrics.filter((item) => keyMeasures.includes(item.name))}
+          baseline
+        />
+      ) : (
+        <Highlights metrics={report.metrics} baseline />
       )}
-      <p className="notice">{report.recommendation}</p>
-      <Comparison metrics={primary} baseline />
-      <details>
-        <summary className="chart-summary">All session measures</summary>
-        <p className="muted">
-          Rates use observed minutes. Shares change in percentage points (pp). A dash means missing
-          data or insufficient coverage. Low coverage can leave a value visible without a
-          comparison. Window switches include changes within one app. Separate app and website
-          switches, gaze direction and the purpose of pauses are unavailable.
-        </p>
-        <Comparison metrics={report.metrics} baseline />
-      </details>
+      <Findings report={report} />
+      <Details report={report} />
     </div>
   )
 }
 
-export function SessionInsights({ id, endedAt }: { id: string; endedAt: string | null }) {
+function ActivityBreakdown({ report }: { report: Report }) {
+  const values = new Map(report.metrics.map((m) => [m.name, m.current]))
+  const unknown = report.unknownActivityPercentage
+  const unclassified = values.get('Unclassified apps')
+  const rows = [
+    ['Allowed', values.get('Allowed apps')],
+    ['Distracting', values.get('Distracting apps')],
+    ['Neutral', values.get('Neutral apps')],
+    [
+      'Unclassified',
+      unclassified == null || unknown == null ? null : Math.max(0, unclassified - unknown),
+    ],
+    ['Unknown', unknown],
+  ] as const
+  const [expanded, setExpanded] = useState(false)
+  const apps = report.applications
+  return (
+    <Section title="Activity breakdown" subtitle="Share of observed desktop time">
+      {unknown == null ? (
+        <p>No desktop activity was recorded for this session.</p>
+      ) : (
+        <>
+          <div className="state-list">
+            {rows.map(([name, value]) => (
+              <div className="state-row" key={name}>
+                <span>{name}</span>
+                <span className="state-track" aria-hidden="true">
+                  <span className="state-fill" style={{ width: (value ?? 0) + '%' }} />
+                </span>
+                <span>{format(value ?? null, 'percent')}</span>
+              </div>
+            ))}
+          </div>
+          <p className="muted">
+            Unclassified apps have no matching rule. Unknown intervals have no process name.
+          </p>
+          {apps.length > 0 && (
+            <>
+              <h3>Applications</h3>
+              <dl className="progress-apps">
+                {apps.slice(0, expanded ? apps.length : 3).map((app) => (
+                  <div key={app.name}>
+                    <dt>{app.name}</dt>
+                    <dd>{duration(app.seconds)}</dd>
+                  </div>
+                ))}
+              </dl>
+              {apps.length > 3 && (
+                <Button
+                  kind="secondary"
+                  aria-expanded={expanded}
+                  onClick={() => setExpanded(!expanded)}
+                >
+                  {expanded ? 'Show fewer apps' : 'Show all ' + apps.length + ' apps'}
+                </Button>
+              )}
+            </>
+          )}
+          <p className="muted">
+            Browser activity is grouped by application. Website domains are not collected.
+          </p>
+        </>
+      )}
+    </Section>
+  )
+}
+
+export function SessionInsights({
+  id,
+  endedAt,
+  children,
+}: {
+  id: string
+  endedAt: string | null
+  children: React.ReactNode
+}) {
   const query = useProgressQuery({ CurrentId: id })
   const { refetch } = query
   useEffect(() => {
@@ -111,30 +239,26 @@ export function SessionInsights({ id, endedAt }: { id: string; endedAt: string |
     return () => window.clearTimeout(timer)
   }, [endedAt, refetch])
   return (
-    <Section
-      title="Session insights"
-      action={
-        <Button kind="secondary" busy={query.isFetching} onClick={() => void refetch()}>
-          Refresh insights
-        </Button>
-      }
-    >
-      {query.isError ? (
-        <Failure error={query.error} retry={() => void refetch()} />
-      ) : query.currentData ? (
-        <div className="stack">
+    <>
+      <Section
+        title="Session insights"
+        action={
+          <Button kind="secondary" busy={query.isFetching} onClick={() => void refetch()}>
+            Refresh insights
+          </Button>
+        }
+      >
+        {query.isError ? (
+          <Failure error={query.error} retry={() => void refetch()} />
+        ) : query.currentData ? (
           <Insights report={query.currentData} />
-          <Baselines report={query.currentData} />
-          <Period title="Week of this session vs previous week" period={query.currentData.week} />
-          <Period
-            title="Month of this session vs previous month"
-            period={query.currentData.month}
-          />
-        </div>
-      ) : (
-        <Skeleton label="Loading insights…" />
-      )}
-    </Section>
+        ) : (
+          <Skeleton label="Loading insights…" />
+        )}
+      </Section>
+      {children}
+      {query.currentData && <ActivityBreakdown report={query.currentData} />}
+    </>
   )
 }
 
@@ -298,7 +422,7 @@ function ManualComparison({ profileId }: { profileId?: string }) {
         ) : query.isError ? (
           <Failure error={query.error} retry={() => void query.refetch()} />
         ) : query.currentData ? (
-          <Insights report={query.currentData} />
+          <Insights report={query.currentData} manual />
         ) : (
           <Skeleton label="Comparing sessions…" />
         ))}
@@ -306,57 +430,151 @@ function ManualComparison({ profileId }: { profileId?: string }) {
   )
 }
 
-export function ProgressDashboard({ profileId }: { profileId?: string }) {
+export function progressHeadline(metrics: Metric[]) {
+  const score = metrics.find((m) => m.name === 'Productivity')
+  if (!score?.eligible || score.difference == null)
+    return 'More rated sessions are needed to compare productivity.'
+  const delta = score.difference
+  const higher = delta >= 0.1
+  const lower = delta <= -0.1
+  if (
+    (higher || lower) &&
+    metrics.some(
+      (item) =>
+        item.eligible &&
+        item.difference &&
+        (item.name === 'Distracting apps'
+          ? item.difference * delta > 0
+          : item.difference * delta < 0),
+    )
+  )
+    return 'Recent results are mixed.'
+  if (higher) return 'You rated your productivity higher.'
+  if (lower) return 'You rated your productivity lower.'
+  return 'Your average productivity rating stayed steady.'
+}
+
+function RecentPerformance({ report }: { report: Report }) {
+  const [days, setDays] = useState(7)
+  const period = days === 7 ? report.recent7 : report.recent30
+  const changes = period.metrics.filter(
+    (m) =>
+      m.eligible &&
+      m.difference != null &&
+      Math.abs(m.difference) >= (m.unit === 'points' ? 0.1 : 5),
+  )
+  return (
+    <>
+      <div className="row space-between">
+        <h2>{progressHeadline(period.metrics)}</h2>
+        <div className="actions" role="group" aria-label="Recent period">
+          {[7, 30].map((n) => (
+            <Button
+              key={n}
+              kind={days === n ? 'primary' : 'secondary'}
+              aria-pressed={days === n}
+              onClick={() => setDays(n)}
+            >
+              {n} days
+            </Button>
+          ))}
+        </div>
+      </div>
+      <p className="muted">
+        Last {days} days · {period.count} completed vs {period.previousCount} in the preceding{' '}
+        {days} days. Each average needs two valid sessions.
+      </p>
+      <Highlights metrics={period.metrics} />
+      <h3>What has changed?</h3>
+      {changes.length ? (
+        <ul className="progress-notes">
+          {changes.slice(0, 3).map((m) => (
+            <li key={m.name}>
+              <strong>{m.name}</strong> · {format(m.previous, m.unit)} → {format(m.current, m.unit)}{' '}
+              ({change(m)})
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>
+          {period.metrics.some((m) => m.eligible)
+            ? 'No large changes in the available measures.'
+            : 'Complete more sessions to compare these periods.'}
+        </p>
+      )}
+      <div className="progress-advice">
+        <h3>For your next session</h3>
+        <p>{period.recommendation ?? report.recommendation}</p>
+        <small>
+          {period.recommendation
+            ? 'Based on the two ' + days + '-day periods'
+            : 'Based on your latest session · ' + timestamp(report.current!.startedAt)}
+        </small>
+      </div>
+    </>
+  )
+}
+
+export function ProgressDashboard({
+  profileId,
+  children,
+}: {
+  profileId?: string
+  children: React.ReactNode
+}) {
   const query = useProgressQuery({ ProfileId: profileId })
   const report = query.currentData
   return (
-    <Section
-      title="Personal progress"
-      subtitle="Completed sessions across your history. The date range above applies to charts and session history."
-    >
-      {query.isError ? (
-        <Failure error={query.error} retry={() => void query.refetch()} />
-      ) : !report ? (
-        <Skeleton label="Loading personal progress…" />
-      ) : (
-        <div className="stack">
-          <Insights report={report} />
-          {report.current && (
-            <>
-              <ManualComparison profileId={profileId} />
-              <Period title="This week vs last week" period={report.week} />
-              <Period title="This month vs last month" period={report.month} />
-              <Baselines report={report} />
-              <details>
-                <summary className="chart-summary">Highest productivity ratings</summary>
-                {report.bestSessions.map((item) => (
-                  <Link className="button ghost" key={item.id} to={'/sessions/' + item.id}>
-                    {timestamp(item.startedAt)} · {rating(item.productivity)}
-                  </Link>
-                ))}
-              </details>
-              <details>
-                <summary className="chart-summary">Personal patterns</summary>
-                <p>
-                  Exploratory associations within one profile. At least {report.patternMinimum}{' '}
-                  valid pairs are required. These observations cannot establish cause and effect.
-                </p>
-                {report.patterns.length === 0 ? (
-                  <p>No consistent association to show yet.</p>
-                ) : (
-                  report.patterns.map((pattern) => (
-                    <p key={pattern.factor + pattern.outcome}>
-                      {pattern.factor} and {pattern.outcome.toLowerCase()} · Spearman ρ{' '}
-                      {signed.format(pattern.spearman)} · {pattern.count} sessions.{' '}
-                      {pattern.interpretation}
-                    </p>
-                  ))
-                )}
-              </details>
-            </>
+    <>
+      <Section title="Personal progress">
+        {query.isError ? (
+          <Failure error={query.error} retry={() => void query.refetch()} />
+        ) : !report ? (
+          <Skeleton label="Loading personal progress…" />
+        ) : !report.current ? (
+          <p>{report.recommendation}</p>
+        ) : (
+          <div className="stack">
+            <RecentPerformance report={report} />
+          </div>
+        )}
+      </Section>
+      {children}
+      {report?.current && (
+        <Section title="Personal patterns">
+          <p className="muted">
+            Within one profile. At least {report.patternMinimum} valid pairs are required.
+            Associations cannot establish cause and effect.
+          </p>
+          {report.patterns.length === 0 ? (
+            <p>No consistent association to show yet.</p>
+          ) : (
+            report.patterns.slice(0, 3).map((pattern) => (
+              <p key={pattern.factor + pattern.outcome}>
+                {pattern.factor} and {pattern.outcome.toLowerCase()} · Spearman ρ{' '}
+                {signed.format(pattern.spearman)} · {pattern.count} sessions.{' '}
+                {pattern.interpretation}
+              </p>
+            ))
           )}
-        </div>
+          <details>
+            <summary className="chart-summary">Latest session and personal averages</summary>
+            <Insights report={report} />
+            <p className="muted">
+              {report.level} · {report.historyCount} earlier sessions
+            </p>
+          </details>
+          <ManualComparison profileId={profileId} />
+          <details>
+            <summary className="chart-summary">Highest productivity ratings</summary>
+            {report.bestSessions.map((item) => (
+              <Link className="button ghost" key={item.id} to={'/sessions/' + item.id}>
+                {timestamp(item.startedAt)} · {rating(item.productivity)}
+              </Link>
+            ))}
+          </details>
+        </Section>
       )}
-    </Section>
+    </>
   )
 }

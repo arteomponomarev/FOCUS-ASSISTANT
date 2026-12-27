@@ -841,6 +841,16 @@ export interface components {
              */
             revision: number;
         };
+        /** @description Time attributed to the dominant Windows process in observed intervals. */
+        ApplicationTime: {
+            /** @description Process name without a path. */
+            name: string;
+            /**
+             * Format: double
+             * @description Observed active seconds, excluding pauses.
+             */
+            seconds: number;
+        };
         /** @description Saved visibility, notification intensity and optional avatar selection. */
         AvatarSettings: {
             /** @description Desktop avatar display policy. */
@@ -898,6 +908,8 @@ export interface components {
              * @description Optional UUID of a profile owned by the account.
              */
             workProfileId?: null | string;
+            /** @description Optional session title, up to 120 characters. Blank titles use the first goal as a display fallback. */
+            title?: null | string;
         };
         /** @description Snapshot of the session, goals and latest available estimate for desktop consumers. */
         CurrentStateResponse: {
@@ -1251,7 +1263,7 @@ export interface components {
              */
             endedAt: null | string;
         };
-        /** @description Calendar windows with an earlier period limited to the elapsed portion. */
+        /** @description Matched calendar or rolling windows ending at the report cutoff. */
         PeriodComparison: {
             /**
              * Format: date-time
@@ -1285,6 +1297,8 @@ export interface components {
             previousCount: number;
             /** @description Mean ratings and shares with at least two valid observations per period. */
             metrics: components["schemas"]["MetricComparison"][];
+            /** @description Optional action based on comparable period averages, null without a supported change. */
+            recommendation?: null | string;
         };
         /** @description Exploratory relationship, subject to confounding and selection effects. */
         PersonalPattern: {
@@ -1460,6 +1474,19 @@ export interface components {
             insights: string[];
             /** @description A rule-based suggestion for the next session. */
             recommendation: string;
+            /** @description Last seven days versus the preceding seven days. */
+            recent7: components["schemas"]["PeriodComparison"];
+            /** @description Last thirty days versus the preceding thirty days. */
+            recent30: components["schemas"]["PeriodComparison"];
+            /** @description Current session processes in descending order of observed active time. */
+            applications: components["schemas"]["ApplicationTime"][];
+            /**
+             * Format: double
+             * @description Share of observed time without a process name. Null when no desktop time was observed.
+             */
+            unknownActivityPercentage: null | number;
+            /** @description Up to two distinct follow-up actions supported by a comparable session. */
+            additionalRecommendations: string[];
         };
         /** @description Completed session reference and ratings. */
         ProgressSession: {
@@ -1738,6 +1765,8 @@ export interface components {
             goals: components["schemas"]["GoalResponse"][];
             /** @description Computed goal completion counters for the session. */
             goalStatistics: components["schemas"]["GoalStatistics"];
+            /** @description Optional session title, up to 120 characters. Blank titles use the first goal as a display fallback. */
+            title: null | string;
         };
         /**
          * @description Planned precedes the first start. Active permits work, Paused suspends it, Completed and Cancelled are terminal.
@@ -3568,7 +3597,123 @@ export interface operations {
                      *       "insights": [
                      *         "You completed all your goals."
                      *       ],
-                     *       "recommendation": "Choose one specific goal and rate the session afterwards to build a useful history."
+                     *       "recommendation": "Choose one specific goal and rate the session afterwards to build a useful history.",
+                     *       "recent7": {
+                     *         "from": "2026-12-19T21:45:08.670932+00:00",
+                     *         "to": "2026-12-26T21:45:08.6709325+00:00",
+                     *         "previousFrom": "2026-12-12T21:45:08.670932+00:00",
+                     *         "previousTo": "2026-12-19T21:45:08.670932+00:00",
+                     *         "count": 1,
+                     *         "previousCount": 0,
+                     *         "metrics": [
+                     *           {
+                     *             "name": "Productivity",
+                     *             "unit": "points",
+                     *             "current": null,
+                     *             "previous": null,
+                     *             "historicalMean": null,
+                     *             "historicalCount": 0,
+                     *             "eligible": false,
+                     *             "difference": null,
+                     *             "relativePercent": null
+                     *           },
+                     *           {
+                     *             "name": "Concentration",
+                     *             "unit": "points",
+                     *             "current": null,
+                     *             "previous": null,
+                     *             "historicalMean": null,
+                     *             "historicalCount": 0,
+                     *             "eligible": false,
+                     *             "difference": null,
+                     *             "relativePercent": null
+                     *           },
+                     *           {
+                     *             "name": "Goal completion",
+                     *             "unit": "percent",
+                     *             "current": null,
+                     *             "previous": null,
+                     *             "historicalMean": null,
+                     *             "historicalCount": 0,
+                     *             "eligible": false,
+                     *             "difference": null,
+                     *             "relativePercent": null
+                     *           },
+                     *           {
+                     *             "name": "Distracting apps",
+                     *             "unit": "percent",
+                     *             "current": null,
+                     *             "previous": null,
+                     *             "historicalMean": null,
+                     *             "historicalCount": 0,
+                     *             "eligible": false,
+                     *             "difference": null,
+                     *             "relativePercent": null
+                     *           }
+                     *         ]
+                     *       },
+                     *       "recent30": {
+                     *         "from": "2026-11-26T21:45:08.670932+00:00",
+                     *         "to": "2026-12-26T21:45:08.6709325+00:00",
+                     *         "previousFrom": "2026-10-27T21:45:08.670932+00:00",
+                     *         "previousTo": "2026-11-26T21:45:08.670932+00:00",
+                     *         "count": 1,
+                     *         "previousCount": 0,
+                     *         "metrics": [
+                     *           {
+                     *             "name": "Productivity",
+                     *             "unit": "points",
+                     *             "current": null,
+                     *             "previous": null,
+                     *             "historicalMean": null,
+                     *             "historicalCount": 0,
+                     *             "eligible": false,
+                     *             "difference": null,
+                     *             "relativePercent": null
+                     *           },
+                     *           {
+                     *             "name": "Concentration",
+                     *             "unit": "points",
+                     *             "current": null,
+                     *             "previous": null,
+                     *             "historicalMean": null,
+                     *             "historicalCount": 0,
+                     *             "eligible": false,
+                     *             "difference": null,
+                     *             "relativePercent": null
+                     *           },
+                     *           {
+                     *             "name": "Goal completion",
+                     *             "unit": "percent",
+                     *             "current": null,
+                     *             "previous": null,
+                     *             "historicalMean": null,
+                     *             "historicalCount": 0,
+                     *             "eligible": false,
+                     *             "difference": null,
+                     *             "relativePercent": null
+                     *           },
+                     *           {
+                     *             "name": "Distracting apps",
+                     *             "unit": "percent",
+                     *             "current": null,
+                     *             "previous": null,
+                     *             "historicalMean": null,
+                     *             "historicalCount": 0,
+                     *             "eligible": false,
+                     *             "difference": null,
+                     *             "relativePercent": null
+                     *           }
+                     *         ]
+                     *       },
+                     *       "applications": [
+                     *         {
+                     *           "name": "editor",
+                     *           "seconds": 1
+                     *         }
+                     *       ],
+                     *       "unknownActivityPercentage": 0,
+                     *       "additionalRecommendations": []
                      *     }
                      */
                     "application/json": components["schemas"]["ProgressReport"];
@@ -5907,6 +6052,7 @@ export interface operations {
                      *           "id": "4df5b5c5-e518-422c-ab45-15177889d0a7",
                      *           "workProfileId": "550f8ca5-c38a-4333-bb05-4ffc8df72afe",
                      *           "status": "Completed",
+                     *           "title": null,
                      *           "plannedDurationSeconds": 2100,
                      *           "createdAt": "2026-11-23T21:13:20.18198+00:00",
                      *           "startedAt": "2026-11-23T21:13:20.585207+00:00",
@@ -6024,6 +6170,7 @@ export interface operations {
                      *       "id": "4df5b5c5-e518-422c-ab45-15177889d0a7",
                      *       "workProfileId": "550f8ca5-c38a-4333-bb05-4ffc8df72afe",
                      *       "status": "Planned",
+                     *       "title": null,
                      *       "plannedDurationSeconds": 2100,
                      *       "createdAt": "2026-11-23T21:13:20.1819806+00:00",
                      *       "startedAt": null,
@@ -6155,6 +6302,7 @@ export interface operations {
                      *       "id": "4df5b5c5-e518-422c-ab45-15177889d0a7",
                      *       "workProfileId": "550f8ca5-c38a-4333-bb05-4ffc8df72afe",
                      *       "status": "Completed",
+                     *       "title": null,
                      *       "plannedDurationSeconds": 2100,
                      *       "createdAt": "2026-11-23T21:13:20.18198+00:00",
                      *       "startedAt": "2026-11-23T21:13:20.585207+00:00",
@@ -6276,6 +6424,7 @@ export interface operations {
                      *       "id": "4df5b5c5-e518-422c-ab45-15177889d0a7",
                      *       "workProfileId": "550f8ca5-c38a-4333-bb05-4ffc8df72afe",
                      *       "status": "Active",
+                     *       "title": null,
                      *       "plannedDurationSeconds": 2100,
                      *       "createdAt": "2026-11-23T21:13:20.18198+00:00",
                      *       "startedAt": "2026-11-23T21:13:20.5852078+00:00",
@@ -6413,6 +6562,7 @@ export interface operations {
                      *       "id": "4df5b5c5-e518-422c-ab45-15177889d0a7",
                      *       "workProfileId": "550f8ca5-c38a-4333-bb05-4ffc8df72afe",
                      *       "status": "Paused",
+                     *       "title": null,
                      *       "plannedDurationSeconds": 2100,
                      *       "createdAt": "2026-11-23T21:13:20.18198+00:00",
                      *       "startedAt": "2026-11-23T21:13:20.585207+00:00",
@@ -6548,6 +6698,7 @@ export interface operations {
                      *       "id": "4df5b5c5-e518-422c-ab45-15177889d0a7",
                      *       "workProfileId": "550f8ca5-c38a-4333-bb05-4ffc8df72afe",
                      *       "status": "Active",
+                     *       "title": null,
                      *       "plannedDurationSeconds": 2100,
                      *       "createdAt": "2026-11-23T21:13:20.18198+00:00",
                      *       "startedAt": "2026-11-23T21:13:20.585207+00:00",
@@ -6683,6 +6834,7 @@ export interface operations {
                      *       "id": "8a2233db-7925-4471-81cf-9b041124d5e4",
                      *       "workProfileId": null,
                      *       "status": "Cancelled",
+                     *       "title": null,
                      *       "plannedDurationSeconds": 600,
                      *       "createdAt": "2026-11-23T21:13:22.982708+00:00",
                      *       "startedAt": null,
@@ -6831,6 +6983,7 @@ export interface operations {
                      *       "id": "4df5b5c5-e518-422c-ab45-15177889d0a7",
                      *       "workProfileId": "550f8ca5-c38a-4333-bb05-4ffc8df72afe",
                      *       "status": "Completed",
+                     *       "title": null,
                      *       "plannedDurationSeconds": 2100,
                      *       "createdAt": "2026-11-23T21:13:20.18198+00:00",
                      *       "startedAt": "2026-11-23T21:13:20.585207+00:00",

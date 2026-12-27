@@ -22,6 +22,7 @@ internal sealed class SessionComponents
     internal ManagedWorker Vision { get; } = new();
     internal ManagedWorker Avatar { get; } = new();
     internal Action? OpenDesktop { get; set; }
+    internal Action<Guid>? Review { get; set; }
     private Guid? _session;
     private bool _gaze;
     private int _showRequest;
@@ -59,7 +60,7 @@ internal sealed class SessionComponents
             Vision.Start((report, mayFlush, ct) => AgentRuntime.CollectCameraAsync(settings.Api, owner, id, api.Agent,
                 settings.Camera() with { Gaze = gaze }, entry => ReportCapture(entry, report), ct, mayFlush), Explain);
         if (plan.Avatar)
-            Avatar.Start((report, _, ct) => RunAvatarAsync(settings, api, id, report, OpenDesktop, appearance,
+            Avatar.Start((report, _, ct) => RunAvatarAsync(settings, api, id, report, OpenDesktop, Review, appearance,
                 () => Volatile.Read(ref _showRequest), ct), Explain);
     }
 
@@ -67,12 +68,12 @@ internal sealed class SessionComponents
         await Task.WhenAll(Avatar.StopAsync(), Agent.StopAsync(), Vision.StopAsync());
 
     private static async Task RunAvatarAsync(DesktopSettings settings, DesktopApi api, Guid session, Action<string> report,
-        Action? openDesktop, Func<AppearanceSettings> appearance, Func<int> showRequest, CancellationToken ct)
+        Action? openDesktop, Action<Guid>? review, Func<AppearanceSettings> appearance, Func<int> showRequest, CancellationToken ct)
     {
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var connected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var bridge = new AvatarBridge(session, api.Agent, openDesktop, appearance, showRequest).RunAsync(lifetime.Token, () => ready.TrySetResult(),
+        var bridge = new AvatarBridge(session, api.Agent, openDesktop, appearance, showRequest, review).RunAsync(lifetime.Token, () => ready.TrySetResult(),
             () => connected.TrySetResult());
         Task? player = null;
         try

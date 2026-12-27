@@ -472,3 +472,74 @@ BEGIN
     END IF;
 END $EF$;
 COMMIT;
+
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261220214038_AddAccountAppearance') THEN
+    ALTER TABLE "UserPreferences" ADD "ThemeAccent" character varying(7);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261220214038_AddAccountAppearance') THEN
+    ALTER TABLE "UserPreferences" ADD "ThemeBackground" character varying(7);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261220214038_AddAccountAppearance') THEN
+    ALTER TABLE "UserPreferences" ADD "ThemeMode" integer NOT NULL DEFAULT 0;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261220214038_AddAccountAppearance') THEN
+    ALTER TABLE "UserPreferences" ADD "ThemeRevision" integer NOT NULL DEFAULT 0;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261220214038_AddAccountAppearance') THEN
+    ALTER TABLE "UserPreferences" ADD "ThemeSurface" character varying(7);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261220214038_AddAccountAppearance') THEN
+    ALTER TABLE "UserPreferences" ADD "ThemeText" character varying(7);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261220214038_AddAccountAppearance') THEN
+    INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261220214038_AddAccountAppearance', '10.0.13');
+    END IF;
+END $EF$;
+COMMIT;
+
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261227133323_AddSessionTitle') THEN
+    ALTER TABLE "FocusSessions" ADD "Title" character varying(120);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261227133323_AddSessionTitle') THEN
+    INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261227133323_AddSessionTitle', '10.0.13');
+    END IF;
+END $EF$;
+COMMIT;

@@ -29,6 +29,29 @@ test('shows a verified Windows ZIP and handles unavailable releases at mobile wi
   await expect(page.getByText('Version 0.3.0', { exact: false })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   await page.unroute(releasesApi)
+  await page.route(releasesApi, (route) =>
+    route.fulfill({
+      json: {
+        tag_name: 'desktop-v0.4.0',
+        draft: false,
+        prerelease: false,
+        published_at: '2026-12-27T18:00:00Z',
+        assets: [
+          'FocusAssistantSetup.exe',
+          'FocusAssistantSetup.exe.sha256',
+          'FocusAssistant-0.4.0-win-x64.zip',
+          'FocusAssistant-0.4.0-win-x64.zip.sha256',
+        ].map((name) => ({ name, state: 'uploaded', size: 1024 })),
+      },
+    }),
+  )
+  await page.reload()
+  await expect(page.getByRole('link', { name: 'Download for Windows' })).toHaveAttribute(
+    'href',
+    /desktop-v0.4.0\/FocusAssistantSetup.exe$/,
+  )
+  await expect(page.getByRole('link', { name: 'Portable ZIP' })).toBeVisible()
+  await page.unroute(releasesApi)
   await page.route(releasesApi, (route) => route.fulfill({ status: 404 }))
   await page.reload()
   await expect(page.getByRole('status')).toContainText('Windows build is unavailable')

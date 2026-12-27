@@ -22,7 +22,7 @@ public sealed class SessionsController(SessionService sessions, TimeProvider clo
     [ProducesResponseType<SessionResponse>(201)]
     public async Task<ActionResult<SessionResponse>> Create(CreateSessionRequest request, CancellationToken ct)
     {
-        var session = await sessions.CreateAsync(User.UserId(), request.PlannedDurationSeconds, request.Goals, ct, request.WorkProfileId);
+        var session = await sessions.CreateAsync(User.UserId(), request.PlannedDurationSeconds, request.Goals, ct, request.WorkProfileId, request.Title);
         logger.LogInformation("Session {SessionId} created", session.Id);
         return CreatedAtAction(nameof(Get), new { id = session.Id }, Project(session));
     }
@@ -127,14 +127,15 @@ public sealed class SessionsController(SessionService sessions, TimeProvider clo
             session.CreatedAt, session.StartedAt, session.EndedAt, duration.Elapsed.TotalSeconds,
             duration.Paused.TotalSeconds, duration.Active.TotalSeconds,
             session.SelfReportedConcentration, session.SelfReportedProductivity, session.Reflection,
-            goals, GoalStatistics.From(session.Goals));
+            goals, GoalStatistics.From(session.Goals), session.Title);
     }
 }
 
 public sealed record CreateSessionRequest(
     [Range(1, 86400)] int PlannedDurationSeconds,
     [MaxLength(FocusSession.MaximumGoals)] IReadOnlyList<string>? Goals = null,
-    Guid? WorkProfileId = null);
+    Guid? WorkProfileId = null,
+    [StringLength(120)] string? Title = null);
 
 public sealed record CompleteSessionRequest(
     [Range(1, 5)] int SelfReportedConcentration,
@@ -175,4 +176,4 @@ public sealed record GoalResponse(Guid Id, string Description, GoalStatus Status
 public sealed record SessionResponse(Guid Id, Guid? WorkProfileId, SessionStatus Status, double PlannedDurationSeconds, DateTimeOffset CreatedAt,
     DateTimeOffset? StartedAt, DateTimeOffset? EndedAt, double ElapsedSeconds, double PausedSeconds, double ActiveSeconds,
     int? SelfReportedConcentration, int? SelfReportedProductivity, string? Reflection,
-    GoalResponse[] Goals, GoalStatistics GoalStatistics);
+    GoalResponse[] Goals, GoalStatistics GoalStatistics, string? Title);

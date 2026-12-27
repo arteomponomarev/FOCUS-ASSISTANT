@@ -14,6 +14,15 @@ namespace Focus.Avatar
         public const float Height = 478;
         private Color Panel, Surface, Raised, Outline, Text, Muted, Lavender, OnPrimary, Mint, Amber;
         private readonly OrbitCharacter orbit = new OrbitCharacter();
+        private readonly OrbitCharacter frog = new OrbitCharacter("Frog");
+        private readonly OrbitCharacter fox = new OrbitCharacter("Fox");
+
+        private OrbitCharacter Character(AvatarMessage snapshot) => snapshot.character switch
+        {
+            "frog" => frog,
+            "fox" => fox,
+            _ => orbit
+        };
         private Texture2D frame;
         private (string Background, string Surface, string Text, string Accent)? palette;
         private AvatarLayout? previousLayout;
@@ -117,7 +126,7 @@ namespace Focus.Avatar
             var state = session.Snapshot;
             var character = minimal ? new Rect(10, 7, 46, 46) : new Rect(9, 12, 72, 72);
             if (Event.current.type == EventType.Repaint)
-                orbit.Render(character, pose, mood, false);
+                Character(state).Render(character, pose, mood, false);
             Label(minimal ? new Rect(56, 9, 69, 42) : new Rect(84, 15, 96, 38),
                 state.hasTiming ? Duration(session.ActiveSeconds(Time.realtimeSinceStartup)) : "—", smallTimer, Text);
             if (minimal)
@@ -177,7 +186,7 @@ namespace Focus.Avatar
             {
                 Card(new Rect(245, 88, 110, 110), Raised, 55);
                 Card(new Rect(246, 89, 108, 108), Surface, 54);
-                orbit.Render(new Rect(244, 76, 111, 111), pose, mood, false);
+                Character(state).Render(new Rect(244, 76, 111, 111), pose, mood, false);
             }
 
             var display = AvatarPresentation.DisplayState(state);
@@ -196,8 +205,9 @@ namespace Focus.Avatar
             Control(new Rect(24, 323, session.HasDesktop ? 102 : 171, 40), session.Busy ? "Sending…" : command, verb,
                 verb.Length > 0 && session.CanCommand(verb), true);
             Control(session.HasDesktop ? new Rect(132, 323, 115, 40) : new Rect(205, 323, 171, 40),
-                session.HasDesktop ? "Finish in web ↗" : "Finish in browser ↗", "finish",
-                hasWeb && state.status is "Active" or "Paused");
+                session.HasDesktop ? "Finish Session" : "Finish in browser ↗",
+                session.HasDesktop ? AvatarProtocol.FinishSession : "finish",
+                session.HasDesktop ? session.CanCommand(AvatarProtocol.FinishSession) : hasWeb && state.status is "Active" or "Paused");
             if (session.HasDesktop)
                 Control(new Rect(253, 323, 123, 40), "Open Desktop", AvatarProtocol.OpenDesktop,
                     session.CanCommand(AvatarProtocol.OpenDesktop));
@@ -377,6 +387,8 @@ namespace Focus.Avatar
         public void Dispose()
         {
             orbit.Dispose();
+            frog.Dispose();
+            fox.Dispose();
             UnityEngine.Object.Destroy(frame);
             if (font != null)
                 UnityEngine.Object.Destroy(font);

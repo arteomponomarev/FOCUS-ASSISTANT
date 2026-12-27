@@ -111,29 +111,35 @@ export default function Detail() {
       </PageTitle>
       <div className="stack roomy">
         {query.isError && <Failure error={query.error} retry={() => void refetch()} />}
-        <div className="session-focus">
-          <Section title="Focus timer" action={<Badge status={session.status} />}>
-            <div className="timer-wrap">
-              <div className="timer-value" aria-label="Active session time">
-                {clockLabel(activeTime)}
+        <div className={session.status === 'Completed' ? 'session-result' : 'session-focus'}>
+          {session.status !== 'Completed' && (
+            <Section title="Focus timer" action={<Badge status={session.status} />}>
+              <div className="timer-wrap">
+                <div className="timer-value" aria-label="Active session time">
+                  {clockLabel(activeTime)}
+                </div>
+                <p className="muted">
+                  Active time · {duration(session.plannedDurationSeconds)} planned
+                </p>
+                <progress
+                  value={Math.min(activeTime, session.plannedDurationSeconds)}
+                  max={session.plannedDurationSeconds}
+                  aria-label="Planned time progress"
+                />
+                <SessionActions
+                  status={session.status}
+                  busy={transition.isLoading}
+                  onAction={act}
+                />
+                {transition.isError && !modal && <Failure error={transition.error} />}
               </div>
-              <p className="muted">
-                Active time · {duration(session.plannedDurationSeconds)} planned
-              </p>
-              <progress
-                value={Math.min(activeTime, session.plannedDurationSeconds)}
-                max={session.plannedDurationSeconds}
-                aria-label="Planned time progress"
-              />
-              <SessionActions status={session.status} busy={transition.isLoading} onAction={act} />
-              {transition.isError && !modal && <Failure error={transition.error} />}
-            </div>
-          </Section>
+            </Section>
+          )}
           <Section title={session.status === 'Completed' ? 'Completed session' : 'Session summary'}>
             <dl className="kv">
               <div>
-                <dt>Elapsed time</dt>
-                <dd>{duration(session.elapsedSeconds + elapsed)}</dd>
+                <dt>Active time</dt>
+                <dd>{duration(activeTime)}</dd>
               </div>
               <div>
                 <dt>Paused time</dt>
@@ -164,9 +170,17 @@ export default function Detail() {
             )}
           </Section>
         </div>
-        {session.status === 'Completed' && <SessionInsights id={id} endedAt={session.endedAt} />}
-        <Goals session={session} />
-        <Signals key={id} id={id} status={session.status} endedAt={session.endedAt} />
+        {session.status === 'Completed' ? (
+          <SessionInsights id={id} endedAt={session.endedAt}>
+            <Goals session={session} />
+          </SessionInsights>
+        ) : (
+          <Goals session={session} />
+        )}
+        <details className="card" open={watchLifecycle}>
+          <summary className="chart-summary">Detailed metrics and signals</summary>
+          <Signals key={id} id={id} status={session.status} endedAt={session.endedAt} />
+        </details>
       </div>
       {modal === 'complete' && (
         <Completion session={session} close={() => setModal(undefined)} save={complete} />

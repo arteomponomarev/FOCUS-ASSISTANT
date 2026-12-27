@@ -6,6 +6,8 @@ namespace Focus.Application.Research;
 internal sealed class ProgressSample(FocusSession session)
 {
     private readonly Dictionary<ProcessCategory, double> _categories = [];
+    private readonly Dictionary<string, double> _apps = new(StringComparer.OrdinalIgnoreCase);
+    private double _unknown;
     private double _observed, _idle, _focused, _distracted, _estimated;
     private long _clicks, _keys, _switches, _present, _missing, _facing, _away;
 
@@ -25,6 +27,10 @@ internal sealed class ProgressSample(FocusSession session)
         if (seconds <= 0)
             return;
         _observed += seconds;
+        if (row.ProcessName is { Length: > 0 } name)
+            _apps[name] = _apps.GetValueOrDefault(name) + seconds;
+        else
+            _unknown += seconds;
         _idle += Math.Min(row.IdleSeconds, seconds);
         _clicks += row.MouseClicks;
         _keys += row.KeyboardEvents;
@@ -79,7 +85,7 @@ internal sealed class ProgressSample(FocusSession session)
             ["Telemetry coverage"] = Percent(Math.Min(_observed, active), active),
             ["Camera coverage"] = Percent(Math.Min(_present + _missing, active * 1000), active * 1000)
         };
-        return new SessionMeasures(identity, measures);
+        return new SessionMeasures(identity, measures, _apps, Percent(_unknown, _observed));
     }
 
     private double? Rate(long count) => _observed > 0 ? count * 60 / _observed : null;
@@ -87,4 +93,5 @@ internal sealed class ProgressSample(FocusSession session)
     private static double? Percent(double numerator, double denominator) => denominator > 0 ? 100 * numerator / denominator : null;
 }
 
-internal sealed record SessionMeasures(ProgressSession Session, IReadOnlyDictionary<string, double?> Values);
+internal sealed record SessionMeasures(ProgressSession Session, IReadOnlyDictionary<string, double?> Values,
+    IReadOnlyDictionary<string, double> Applications, double? UnknownActivityPercentage);

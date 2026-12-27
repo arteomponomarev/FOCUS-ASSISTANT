@@ -12,6 +12,7 @@ export const createForm = z.object({
     .int('Enter a whole number.')
     .min(1, 'Enter at least one minute.')
     .max(1440, 'Use at most 1440 minutes.'),
+  title: z.string().trim().max(120).optional(),
   profile: z.string(),
   goals: z.array(z.object({ description: goalDescription })).max(100, 'Use at most 100 goals.'),
 })

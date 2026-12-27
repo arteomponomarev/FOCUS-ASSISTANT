@@ -30,8 +30,13 @@ const profileForm = z
           processName: z
             .string()
             .trim()
-            .max(200)
-            .regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/, 'Use a process name without a file path.'),
+            .transform((name) => name.replace(/\.exe$/i, ''))
+            .pipe(
+              z
+                .string()
+                .max(200)
+                .regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/, 'Use a process name without a file path.'),
+            ),
           category: z.enum(categories),
         }),
       )
@@ -109,6 +114,7 @@ function Editor({ profile, close }: { profile?: Profile; close: () => void }) {
               <div className="form-grid">
                 <Field
                   label={'Process name ' + (index + 1)}
+                  hint="Use the process name without .exe, for example discord or code."
                   {...form.register(`rules.${index}.processName`)}
                   error={errors.rules?.[index]?.processName?.message}
                 />

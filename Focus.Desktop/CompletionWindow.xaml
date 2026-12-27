@@ -5,7 +5,7 @@
         MinWidth="420" MinHeight="365" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <DockPanel Margin="18">
         <StackPanel DockPanel.Dock="Bottom">
-            <TextBlock x:Name="Error" Foreground="{DynamicResource Attention}" AutomationProperties.LiveSetting="Polite"/>
+            <TextBlock x:Name="Error" MaxHeight="64" Foreground="{DynamicResource Attention}" AutomationProperties.LiveSetting="Polite"/>
             <WrapPanel HorizontalAlignment="Right">
                 <Button Content="Назад" IsCancel="True"/>
                 <Button Content="Сохранить и завершить" Style="{StaticResource Primary}" IsDefault="True" Click="Save_Click"/>
@@ -13,6 +13,8 @@
         </StackPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,10,4">
+                <TextBlock x:Name="SessionName" Style="{StaticResource Section}"/>
+                <TextBlock x:Name="Time" Foreground="{DynamicResource Muted}" Margin="0,0,0,12"/>
                 <TextBlock Text="Как прошла работа?" Style="{StaticResource Title}" Margin="0,0,0,12"/>
                 <TextBlock Text="Концентрация, от 1 до 5"/>
                 <ComboBox x:Name="Concentration" AutomationProperties.Name="Концентрация"/>

@@ -5,6 +5,21 @@ profile, expand **Compare two sessions** and select two completed sessions. The 
 completion is the current one. The date range controls charts and the paged session
 history. Personal progress uses the history of the selected profile or all profiles.
 
+The overview compares rolling 7- and 30-day windows with immediately preceding
+windows of equal length. The cutoff is the current time or selected completion.
+The current window includes its start and cutoff. The earlier window excludes
+the shared boundary. Each metric requires two valid sessions per window. Calendar
+week and month comparisons remain in the detailed view. The chart date filter
+does not change these comparisons. The work profile filter applies to both.
+
+The [rules](../../Focus.Application/Research/Recommendations.cs) choose an action
+for an observed period change. Session feedback may include two additional actions
+when the comparison supports them. Activity breakdown separates named processes
+without rules from intervals where the process was unavailable. The top apps
+use observed active seconds from intervals, excluding pauses. Browser domains
+are unavailable. Raw signals, camera summaries and research tables remain in
+the expandable sections.
+
 The existing [analytics service](../../Focus.Application/Research/AnalyticsService.cs)
 reads the account's completed sessions, activity windows and non-overlapping estimates.
 The [insights engine](../../Focus.Application/Research/SessionInsightsEngine.cs)

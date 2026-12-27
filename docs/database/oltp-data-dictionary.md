@@ -87,6 +87,7 @@ UNIQUE indexes are listed even when the catalog represents them as indexes rathe
 | `Reflection` | `character varying(1000)` | Yes | - |
 | `SelfReportedProductivity` | `integer` | Yes | - |
 | `WorkProfileId` | `uuid` | Yes | - |
+| `Title` | `character varying(120)` | Yes | - |
 
 | Constraint | Definition |
 | --- | --- |
@@ -198,6 +199,12 @@ UNIQUE indexes are listed even when the catalog represents them as indexes rathe
 | `Visibility` | `integer` | No | - |
 | `Intensity` | `integer` | No | - |
 | `AvatarId` | `character varying(80)` | Yes | - |
+| `ThemeAccent` | `character varying(7)` | Yes | - |
+| `ThemeBackground` | `character varying(7)` | Yes | - |
+| `ThemeMode` | `integer` | No | `0` |
+| `ThemeRevision` | `integer` | No | `0` |
+| `ThemeSurface` | `character varying(7)` | Yes | - |
+| `ThemeText` | `character varying(7)` | Yes | - |
 
 | Constraint | Definition |
 | --- | --- |

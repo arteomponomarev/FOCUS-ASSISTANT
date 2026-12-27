@@ -14,6 +14,7 @@ public partial class MainWindow : Window
 {
     private readonly DesktopViewModel _model;
     private readonly Forms.NotifyIcon _tray;
+    private readonly System.Drawing.Icon _icon;
     private readonly Forms.ToolStripMenuItem _pause;
     private readonly Forms.ToolStripMenuItem _resume;
     private readonly DispatcherTimer _poll;
@@ -29,6 +30,15 @@ public partial class MainWindow : Window
         DataContext = model;
         _model.OnOpenFromAvatar(() => _ = Dispatcher.BeginInvoke(new Action(RestoreWindow)));
 
+        _model.OnReviewFromAvatar(id => _ = Dispatcher.BeginInvoke(new Action(async () =>
+        {
+            if (_model.Session?.Id == id && !_shutdown && !_reviewing)
+            {
+                RestoreWindow();
+                await ReviewAsync(id);
+            }
+        })));
+
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Открыть Focus Assistant", null, (_, _) => RestoreWindow());
         _pause = new Forms.ToolStripMenuItem("Пауза", null, async (_, _) => await _model.TransitionAsync("pause"));
@@ -37,9 +47,11 @@ public partial class MainWindow : Window
         menu.Items.Add(_resume);
         menu.Items.Add("Завершить приложение", null, async (_, _) => await ExitAsync());
 
+        _icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!)
+            ?? throw new InvalidOperationException("Application icon missing.");
         _tray = new Forms.NotifyIcon
         {
-            Icon = System.Drawing.SystemIcons.Application,
+            Icon = _icon,
             ContextMenuStrip = menu,
             Text = "Focus Assistant",
             Visible = true
@@ -47,7 +59,7 @@ public partial class MainWindow : Window
         _tray.DoubleClick += (_, _) => RestoreWindow();
         _model.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName is nameof(DesktopViewModel.FocusLabel) or nameof(DesktopViewModel.GazeLabel))
+            if (args.PropertyName is nameof(DesktopViewModel.FocusLabel) or nameof(DesktopViewModel.GazeLabel) or nameof(DesktopViewModel.SessionTime))
                 return;
             if (_appliedAppearance != _model.Appearance)
             {
@@ -100,29 +112,13 @@ public partial class MainWindow : Window
         _poll.Stop();
         try
         {
-            var dialog = new SettingsWindow(_model.Settings, _model.SignedIn, _model.Visibility, _model.Intensity) { Owner = this };
+            var dialog = new SettingsWindow(_model.Settings, _model.SignedIn, _model.Visibility, _model.Intensity, _model.AvatarId) { Owner = this, DataContext = _model };
             if (dialog.ShowDialog() != true || dialog.Result is not { } settings)
                 return;
             await _model.ApplySettingsAsync(settings);
             Remember.IsChecked = _model.Settings.RememberLogin;
-            if (_model.SignedIn && (_model.Visibility != dialog.AvatarVisibility || _model.Intensity != dialog.Intensity))
-                await _model.UpdateAvatarAsync(dialog.AvatarVisibility, dialog.Intensity);
-        }
-        finally
-        {
-            if (!_shutdown)
-                _poll.Start();
-        }
-    }
-
-    private async void Appearance_Click(object sender, RoutedEventArgs e)
-    {
-        _poll.Stop();
-        try
-        {
-            var dialog = new AppearanceWindow(_model.Appearance) { Owner = this };
-            if (dialog.ShowDialog() == true && dialog.Result is { } selected && selected != _model.Appearance)
-                await _model.UpdateAppearanceAsync(selected);
+            if (_model.SignedIn && (_model.Visibility != dialog.AvatarVisibility || _model.Intensity != dialog.Intensity || _model.AvatarId != dialog.AvatarId))
+                await _model.UpdateAvatarAsync(dialog.AvatarVisibility, dialog.Intensity, dialog.AvatarId);
         }
         finally
         {
@@ -132,7 +128,12 @@ public partial class MainWindow : Window
     }
 
     private void Register_Click(object sender, RoutedEventArgs e) => OpenWeb("register");
-    private void Analytics_Click(object sender, RoutedEventArgs e) => OpenWeb("analytics");
+    private void Analytics_Click(object sender, RoutedEventArgs e) => OpenWeb("dashboard");
+    private void Analysis_Click(object sender, RoutedEventArgs e)
+    {
+        if (_model.Session is { } session)
+            OpenWeb($"sessions/{session.Id:D}");
+    }
 
     private void OpenWeb(string route)
     {
@@ -148,62 +149,84 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void Logout_Click(object sender, RoutedEventArgs e) => await _model.SignOutAsync();
-    private async void Select_Click(object sender, RoutedEventArgs e) => await _model.SelectAsync();
-    private async void Create_Click(object sender, RoutedEventArgs e) => await _model.CreateAsync();
+    private async void Select_Click(object sender, RoutedEventArgs e)
+    {
+        var picker = new SessionPicker(_model) { Owner = this };
+        if (picker.ShowDialog() == true)
+            await _model.SelectAsync();
+    }
+
+    private async void Recent_Click(object sender, RoutedEventArgs e)
+    {
+        _model.Picked = (Guid)((System.Windows.Controls.Button)sender).Tag;
+        await _model.SelectAsync();
+    }
+
+    private async void Create_Click(object sender, RoutedEventArgs e)
+    {
+        if (_model.IsActive && System.Windows.MessageBox.Show(this,
+            "Текущая сессия будет поставлена на паузу перед созданием новой. Продолжить?",
+            "Focus Assistant", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+            return;
+        var dialog = new NewSessionWindow(_model) { Owner = this };
+        if (dialog.ShowDialog() != true)
+            return;
+        if (_model.IsActive)
+        {
+            await _model.TransitionAsync("pause");
+            if (!_model.IsPaused)
+                return;
+        }
+        await _model.CreateAsync(dialog.StartNow, dialog.Activity, dialog.Camera);
+    }
+
     private async void Goal_Click(object sender, RoutedEventArgs e) => await _model.AddGoalAsync();
     private async void Start_Click(object sender, RoutedEventArgs e) => await _model.TransitionAsync("start");
     private async void Pause_Click(object sender, RoutedEventArgs e) => await _model.TransitionAsync("pause");
     private async void Resume_Click(object sender, RoutedEventArgs e) => await _model.TransitionAsync("resume");
     private async void ShowAvatar_Click(object sender, RoutedEventArgs e) => await _model.ShowAvatarAsync();
     private async void List_Click(object sender, RoutedEventArgs e) => await _model.RefreshAsync(1);
-    private async void Back_Click(object sender, RoutedEventArgs e) => await _model.LoadPageAsync(-1);
-    private async void Next_Click(object sender, RoutedEventArgs e) => await _model.LoadPageAsync(1);
-    private async void Retry_Click(object sender, RoutedEventArgs e) => await _model.RetryAsync();
+
+    private bool _reviewing;
 
     private async void Finish_Click(object sender, RoutedEventArgs e)
     {
-        if (_model.Session is not { } current)
-            return;
-        _poll.Stop();
-        try
-        {
-            var dialog = new CompletionWindow(current.Goals) { Owner = this };
-            if (dialog.ShowDialog() == true && dialog.Result is { } result && _model.Session?.Id == current.Id)
-                await _model.CompleteAsync(result);
-        }
-        finally
-        {
-            if (!_shutdown)
-                _poll.Start();
-        }
+        if (_model.Session is { } current)
+            await ReviewAsync(current.Id);
     }
 
-    private async void AllowActivity_Click(object sender, RoutedEventArgs e) => await ConfirmConsentAsync(camera: false,
-        "Разрешить учёт количества нажатий, кликов, переключений окон и времени бездействия во время работы?");
-
-    private async void AllowCamera_Click(object sender, RoutedEventArgs e) => await ConfirmConsentAsync(camera: true,
-        "Разрешить использование камеры в активной сессии? Кадры обрабатываются на этом компьютере. На сервер передаются только сводные длительности.");
-
-    private async Task ConfirmConsentAsync(bool camera, string message)
+    private async Task ReviewAsync(Guid id)
     {
+        if (_reviewing || !_model.CanComplete || _model.Session?.Id != id || !IsEnabled)
+            return;
+        _reviewing = true;
+        var wasActive = _model.IsActive;
         _poll.Stop();
         try
         {
-            if (System.Windows.MessageBox.Show(this, message, "Focus Assistant", MessageBoxButton.YesNo,
-                MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
-                await _model.ConsentAsync(camera, enabled: true);
+            await _model.BeginReviewAsync(id);
+            if (!_model.Reviewing(id) || _model.Session is not { } session)
+                return;
+            var dialog = new CompletionWindow(session.Goals) { Owner = this };
+            dialog.SetHeader(session.DisplayTitle, _model.SessionTime);
+            dialog.Submit = async result =>
+            {
+                if (!_model.Reviewing(id))
+                    return "Состояние сессии изменилось. Обновите список.";
+                await _model.CompleteAsync(result);
+                return _model.Session?.Id == id && _model.IsCompleted ? null : _model.Message;
+            };
+            if (dialog.ShowDialog() != true)
+                await _model.EndReviewAsync(id, wasActive);
         }
         finally
         {
+            _reviewing = false;
             if (!_shutdown)
                 _poll.Start();
         }
     }
 
-    private async void DenyActivity_Click(object sender, RoutedEventArgs e) => await _model.ConsentAsync(camera: false, enabled: false);
-    private async void DenyCamera_Click(object sender, RoutedEventArgs e) => await _model.ConsentAsync(camera: true, enabled: false);
-    private async void Gaze_Click(object sender, RoutedEventArgs e) => await _model.ToggleGazeAsync();
     private void Tray_Click(object sender, RoutedEventArgs e) => HideToTray();
 
     protected override void OnStateChanged(EventArgs e)
@@ -242,6 +265,12 @@ public partial class MainWindow : Window
         _ = ExitAsync();
     }
 
+    internal void RequestUpdateExit()
+    {
+        if (!_shutdown && !_reviewing && !_model.Busy && IsEnabled)
+            _ = ExitAsync();
+    }
+
     private async Task ExitAsync()
     {
         if (_shutdown)
@@ -256,6 +285,7 @@ public partial class MainWindow : Window
         {
             _tray.ContextMenuStrip?.Dispose();
             _tray.Dispose();
+            _icon.Dispose();
             _allowClose = true;
             // Exit can be initiated inside the current Closing event.
             _ = Dispatcher.BeginInvoke(new Action(Close));

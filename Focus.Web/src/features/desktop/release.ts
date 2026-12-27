@@ -21,17 +21,27 @@ const releasePayload = z.object({
 export function desktopRelease(raw: unknown) {
   const release = releasePayload.parse(raw)
   const version = release.tag_name.slice('desktop-v'.length)
-  const name = `FocusAssistant-${version}-win-x64.zip`
-  const zip = release.assets.find((asset) => asset.name === name)
-  if (!zip || !release.assets.some((asset) => asset.name === name + '.sha256'))
-    throw new Error('Desktop release is incomplete')
   const base = `${releases}/download/${release.tag_name}/`
+  function asset(name: string) {
+    const file = release.assets.find((entry) => entry.name === name)
+    const checksum = release.assets.find((entry) => entry.name === name + '.sha256')
+    if (!file || !checksum) return undefined
+    return {
+      bytes: file.size,
+      url: base + name,
+      checksum: base + name + '.sha256',
+      sha256: file.digest?.match(/^sha256:([a-f0-9]{64})$/)?.[1],
+    }
+  }
+  const installer = asset('FocusAssistantSetup.exe')
+  const portable = asset(`FocusAssistant-${version}-win-x64.zip`)
+  const primary = installer ?? portable
+  if (!primary) throw new Error('Desktop release is incomplete')
   return {
     version,
-    bytes: zip.size,
     date: release.published_at,
-    url: base + name,
-    checksum: base + name + '.sha256',
-    sha256: zip.digest?.match(/^sha256:([a-f0-9]{64})$/)?.[1],
+    ...primary,
+    installer: !!installer,
+    portable: installer ? portable : undefined,
   }
 }

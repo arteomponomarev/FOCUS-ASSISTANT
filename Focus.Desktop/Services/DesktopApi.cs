@@ -12,7 +12,13 @@ internal sealed record DesktopAccount(Guid Id, string DisplayName, string Email)
 internal sealed record Goal(Guid Id, string Description, GoalStatus Status);
 internal sealed record WorkProfile(Guid Id, string Name);
 internal sealed record FocusSessionInfo(Guid Id, SessionStatus Status, DateTimeOffset CreatedAt, double PlannedDurationSeconds,
-    double ActiveSeconds, Goal[] Goals);
+    double ActiveSeconds, Goal[] Goals, Guid? WorkProfileId = null, string? Title = null,
+    int? SelfReportedProductivity = null)
+{
+    internal string DisplayTitle => Title ?? Goals.FirstOrDefault()?.Description ?? "Рабочая сессия";
+}
+internal sealed record SessionFeedback(string Recommendation, FeedbackMetric[] Metrics);
+internal sealed record FeedbackMetric(string Name, double? Previous, double? Current, bool Eligible);
 internal sealed record Estimate(FocusStateType EstimatedState, DateTimeOffset EndedAt);
 internal sealed record CurrentFocus(SessionStatus SessionStatus, Estimate? LatestEstimate);
 internal sealed record GoalOutcome(Guid GoalId, GoalStatus Status);
@@ -97,8 +103,8 @@ internal sealed class DesktopApi(HttpClient http, TimeProvider clock) : IDisposa
     private static DesktopAccount Validate(DesktopAccount account) =>
         account.Id != Guid.Empty ? account : throw new InvalidDataException("Missing account ID.");
 
-    internal Task<Page<FocusSessionInfo>> SessionsAsync(int page, CancellationToken ct) =>
-        Agent.GetAsync<Page<FocusSessionInfo>>($"{Sessions}?Page={page}&PageSize=25", ct);
+    internal Task<Page<FocusSessionInfo>> SessionsAsync(int page, CancellationToken ct, SessionStatus? status = null) =>
+        Agent.GetAsync<Page<FocusSessionInfo>>($"{Sessions}?Page={page}&PageSize=25" + (status is null ? "" : $"&Status={status}"), ct);
 
     internal Task<Page<WorkProfile>> ProfilesAsync(CancellationToken ct) =>
         Agent.GetAsync<Page<WorkProfile>>("api/v1/settings/work-profiles?PageSize=25", ct);
@@ -106,8 +112,11 @@ internal sealed class DesktopApi(HttpClient http, TimeProvider clock) : IDisposa
     internal Task<FocusSessionInfo> ReadAsync(Guid session, CancellationToken ct) =>
         Agent.GetAsync<FocusSessionInfo>($"{Sessions}/{session:D}", ct);
 
-    internal Task<FocusSessionInfo> CreateAsync(int seconds, Guid? profile, string[] goals, CancellationToken ct) =>
-        Agent.WriteAsync<FocusSessionInfo>(HttpMethod.Post, Sessions, new { plannedDurationSeconds = seconds, workProfileId = profile, goals }, ct);
+    internal Task<FocusSessionInfo> CreateAsync(int seconds, Guid? profile, string[] goals, CancellationToken ct, string? title = null) =>
+        Agent.WriteAsync<FocusSessionInfo>(HttpMethod.Post, Sessions, new { plannedDurationSeconds = seconds, workProfileId = profile, goals, title }, ct);
+
+    internal Task<SessionFeedback> FeedbackAsync(Guid id, CancellationToken ct) =>
+        Agent.GetAsync<SessionFeedback>($"api/v1/analytics/progress?CurrentId={id:D}", ct);
 
     internal Task<Goal> AddGoalAsync(Guid session, string description, CancellationToken ct) =>
         Agent.WriteAsync<Goal>(HttpMethod.Post, $"{Sessions}/{session:D}/goals", new { description }, ct);

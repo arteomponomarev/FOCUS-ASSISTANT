@@ -26,4 +26,15 @@ The Web and Desktop pickers offer Light, Dark, Ocean, Forest and Sand. The three
 
 The account theme is current after a successful read or write. The browser polls every ten seconds and Desktop polls after sign-in. Avatar receives the Desktop palette on its next local snapshot. The application preserves the current palette during read failures and loads it from the account again after a restart. PUT uses a revision to reject a stale edit with HTTP 409. Clients do not write when background data arrives.
 
+The Windows EXEs, tray, Start menu and installer use the same mark as the
+[site favicon](../../Focus.Web/public/focus.svg). The WPF icon is a multi-size
+[ICO](../../Focus.Desktop/Focus.ico). The Player build sets the Windows icons
+from the [PNG](../../Focus.Avatar/Assets/FocusIcon.png). The three clients
+prefer Segoe UI. The session timer uses the same family as the surrounding UI.
+
+Frog and Fox are original project artwork. Their [shells](../../Focus.Avatar/Assets/Resources)
+and [previews](../../Focus.Web/public/avatars) use the existing Orbit character's
+animated face and pose system. The previews are static only in settings.
+The shell artwork uses no external asset pack.
+
 The native Avatar modes use logical sizes of 400 × 478, 290 × 104 and 168 × 60. The same timer and session model drive all three. Window position and always-on-top preference are machine-local. Changes to appearance never instruct the collectors or Player to restart.

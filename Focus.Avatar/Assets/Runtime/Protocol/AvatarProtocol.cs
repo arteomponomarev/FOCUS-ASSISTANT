@@ -14,12 +14,14 @@ namespace Focus.Avatar.Protocol
         public const string Start = "start";
         public const string Pause = "pause";
         public const string Resume = "resume";
+        public const string FinishSession = "finish-session";
         public const string OpenDesktop = "open-desktop";
         private const int MaximumFrame = 8192;
 
         public static string PipeName(Guid session) => $"focus-assistant.avatar.v1.{session:N}";
 
         public static bool CanSend(string action, string status) =>
+            (action == FinishSession && status is "Active" or "Paused") ||
             (action == Start && status == "Planned") ||
             (action == Pause && status == "Active") ||
             (action == Resume && status == "Paused");
@@ -76,6 +78,7 @@ namespace Focus.Avatar.Protocol
         public string gaze = "";
         public string ruleVersion = "";
         public string goal = "";
+        public string character = "orbit";
         public string visibility = "OnlyWhenNeeded";
         public string intensity = "Balanced";
         public bool telemetryAllowed;
@@ -102,6 +105,7 @@ namespace Focus.Avatar.Protocol
                 gaze is "Calibrating" or "Unknown" or "Center" or "Left" or "Right" or "Up" or "Down")) &&
             ruleVersion != null && ruleVersion.Length <= 128 && (estimate == "" || ruleVersion.Length > 0) &&
             goal != null && goal.Length <= 500 &&
+            character is "orbit" or "frog" or "fox" &&
             visibility is "AlwaysVisible" or "OnlyWhenNeeded" or "NotificationsOnly" or "Hidden" &&
             intensity is "Quiet" or "Balanced" or "Active" &&
             cameraState is "" or "Disabled" or "Waiting" or "Starting" or "Processing" or "Unavailable" &&

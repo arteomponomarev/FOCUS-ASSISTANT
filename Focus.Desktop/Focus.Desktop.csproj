@@ -8,10 +8,13 @@
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>Focus.Desktop</AssemblyName>
+    <ApplicationIcon>Focus.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
+    <Resource Include="Focus.ico" />
+    <Resource Include="../Focus.Web/public/avatars/*.png" Link="Avatars/%(Filename)%(Extension)" />
     <ProjectReference Include="../Focus.Agent/Focus.Agent.csproj" />
     <InternalsVisibleTo Include="Focus.Desktop.Tests" />
   </ItemGroup>

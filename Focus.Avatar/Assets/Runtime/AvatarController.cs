@@ -137,6 +137,7 @@ namespace Focus.Avatar
                 case AvatarProtocol.Start:
                 case AvatarProtocol.Pause:
                 case AvatarProtocol.Resume:
+                case AvatarProtocol.FinishSession:
                 case AvatarProtocol.OpenDesktop:
                     session.Command(action);
                     break;

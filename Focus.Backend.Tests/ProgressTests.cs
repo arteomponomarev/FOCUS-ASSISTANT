@@ -135,6 +135,28 @@ public sealed class ProgressTests
     }
 
     [Fact]
+    public void RecentWindowsExcludeFutureRowsAndDoNotCountBoundarySessionsTwice()
+    {
+        var report = Analyze([Sample(-1, 1), Sample(0, 5), Sample(7, 3), Sample(8, 2), Sample(14, 2)]);
+        Assert.Equal(2, report.Recent7.Count);
+        Assert.Equal(2, report.Recent7.PreviousCount);
+        Assert.Equal(2, report.Recent7.Metrics.Single(x => x.Name == "Productivity").Difference);
+        Assert.Contains("ratings rose", report.Recent7.Recommendation);
+        Assert.Null(report.Recent30.Recommendation);
+        Assert.Null(report.Recent30.Metrics.Single(x => x.Name == "Productivity").Difference);
+    }
+
+    [Fact]
+    public void AdditionalAdviceRequiresComparableAndSufficientActivity()
+    {
+        var earlier = Sample(2, 4, category: ProcessCategory.Allowed);
+        var current = Sample(0, 5, category: ProcessCategory.Distracting);
+        Assert.Contains("notifications", Assert.Single(Analyze([current, earlier]).AdditionalRecommendations));
+        Assert.Empty(Analyze([Sample(0, 5, category: ProcessCategory.Distracting, observed: 1), earlier]).AdditionalRecommendations);
+        Assert.Empty(Analyze([Sample(0, 5, profile: Guid.NewGuid()), earlier]).AdditionalRecommendations);
+    }
+
+    [Fact]
     public void VisionAndPausesDoNotInflateDesktopTime()
     {
         var start = Today.AddMinutes(-11);
@@ -146,7 +168,7 @@ public sealed class ProgressTests
         session.SetGoalOutcome(goal.Id, GoalStatus.Completed);
         session.Complete(4, selfReportedProductivity: 5, now: Today);
         var sample = new ProgressSample(session);
-        sample.Observe(new ObservedActivity(session.Id, start, 30, 10, 4, 60, start.AddMinutes(5), ProcessCategory.Allowed));
+        sample.Observe(new ObservedActivity(session.Id, start, 30, 10, 4, 60, start.AddMinutes(5), ProcessCategory.Allowed, ProcessName: "editor"));
         sample.Observe(new ObservedActivity(session.Id, start.AddMinutes(5), 10, 10, 0, 0, start.AddMinutes(6)));
         sample.Observe(new ObservedActivity(session.Id, start, 0, 0, 0, 0, start.AddMinutes(5), null,
             new VisionAggregate(180000, 120000, 0, 120000, 60000, 300)));
@@ -155,6 +177,8 @@ public sealed class ProgressTests
         var report = Analyze([sample.Build()]);
         Assert.Equal(60, Metric(report, "Face presence").Current);
         Assert.Equal(100d * 2 / 3, Metric(report, "Head facing screen").Current);
+        Assert.Equal(new ApplicationTime("editor", 300), Assert.Single(report.Applications));
+        Assert.Equal(0, report.UnknownActivityPercentage);
         Assert.Equal(50, Metric(report, "Telemetry coverage").Current);
         Assert.Equal(2, Metric(report, "Clicks").Current);
         Assert.Equal(20, Metric(report, "Idle").Current);

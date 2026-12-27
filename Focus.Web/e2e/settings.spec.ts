@@ -40,6 +40,7 @@ test('saves backend settings, exports real data and deletes the isolated test ac
   await expect(page.getByRole('status')).toContainText('Changes saved')
 
   await tabs.getByRole('link', { name: 'Assistant' }).click()
+  await page.getByRole('radio', { name: 'Fox' }).check()
   await page.getByLabel('Visibility').selectOption('Hidden')
   await page.getByRole('button', { name: 'Save assistant settings' }).click()
   await expect(page.getByRole('status')).toContainText('Changes saved')
@@ -56,6 +57,8 @@ test('saves backend settings, exports real data and deletes the isolated test ac
 
   const credentials: { accessToken: string } = await login.json()
   const headers = { Authorization: 'Bearer ' + credentials.accessToken }
+  const avatar = await request.get('/api/v1/settings/avatar', { headers })
+  expect(await avatar.json()).toMatchObject({ avatarId: 'fox', visibility: 'Hidden' })
   const appearance = await request.get('/api/v1/settings/appearance', { headers })
   expect(await appearance.json()).toMatchObject({
     mode: 'Custom',

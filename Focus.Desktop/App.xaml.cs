@@ -11,6 +11,11 @@ namespace Focus.Desktop;
 public partial class App : System.Windows.Application
 {
     private Mutex? _instance;
+    private Mutex? _installation;
+    private EventWaitHandle? _update;
+    private RegisteredWaitHandle? _watch;
+    private const string Installation = @"Local\FocusAssistant.Installation";
+    private const string Update = @"Local\FocusAssistant.Update";
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -21,6 +26,11 @@ public partial class App : System.Windows.Application
                 .Equals(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory), StringComparison.OrdinalIgnoreCase);
             Shutdown(bundledRuntime && File.Exists(Path.Combine(AppContext.BaseDirectory, "Avatar", "FocusAvatar.exe")) &&
                 File.Exists(Path.Combine(AppContext.BaseDirectory, "Vision", "Python", "python.exe")) ? 0 : 1);
+            return;
+        }
+        if (e.Args is ["--prepare-update"])
+        {
+            Shutdown(RequestExit());
             return;
         }
         using var identity = WindowsIdentity.GetCurrent();
@@ -36,16 +46,42 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        _installation = new Mutex(false, Installation);
+        _update = new EventWaitHandle(false, EventResetMode.AutoReset, Update);
         var directory = SettingsFile.DefaultDirectory;
         DesktopTheme.Apply(Resources, Focus.Domain.Entities.AppearanceSettings.Default);
         var view = new MainWindow(new DesktopViewModel(new DesktopWorkspace(directory), new SettingsFile(directory)));
         MainWindow = view;
         view.Title = $"Focus Assistant · {version}";
         view.Show();
+        _watch = ThreadPool.RegisterWaitForSingleObject(_update, (_, _) =>
+            Dispatcher.BeginInvoke(new Action(view.RequestUpdateExit)), null, Timeout.Infinite, false);
+    }
+
+    private static int RequestExit()
+    {
+        if (!Mutex.TryOpenExisting(Installation, out var running))
+            return 0;
+        running.Dispose();
+        if (!EventWaitHandle.TryOpenExisting(Update, out var signal))
+            return 1;
+        using (signal)
+            signal.Set();
+        for (var attempt = 0; attempt < 150; attempt++)
+        {
+            if (!Mutex.TryOpenExisting(Installation, out running))
+                return 0;
+            running.Dispose();
+            Thread.Sleep(100);
+        }
+        return 1;
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _watch?.Unregister(null);
+        _update?.Dispose();
+        _installation?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);
     }

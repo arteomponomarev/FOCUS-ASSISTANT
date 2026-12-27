@@ -8,7 +8,10 @@ flowchart LR
     Engine --> DB[(PostgreSQL)]
     API -->|Owned session state, consent and preferences| Agent
     Agent <-->|Current-user Windows named pipe| Unity[Focus.Avatar]
-    Unity -->|Dashboard and completion links| Web[Focus.Web]
+    Desktop[Focus.Desktop] -->|Session commands, review and settings| API
+    Desktop -->|Hosts the bridge and workers| Agent
+    Agent -->|finish-session callback| Desktop
+    Unity -->|Dashboard and standalone completion links| Web[Focus.Web]
     Web <-->|Existing REST endpoints| API
 ```
 
@@ -37,7 +40,14 @@ the recent processed estimate and rule version if available, and optional
 active and planned seconds from the existing owned-session API. It carries no
 browser sessions, tokens or raw activity. Process name is also omitted. The
 pipe accepts frames up to 8 KiB, one request per connection, and only snapshot,
-live-snapshot, start, pause, resume and open-desktop verbs.
+live-snapshot, start, pause, resume, open-desktop and finish-session verbs.
+
+Desktop handles finish-session only for the paired session. It restores the window,
+stops local collection and pauses active work before showing the review. The pipe
+cannot submit ratings or complete a session. Standalone Player retains browser completion.
+The character field maps the account's avatarId to orbit, frog or fox. Missing and
+legacy IDs use Orbit. All three shells use the same animated eyes, expressions, pose
+transitions and reduced-motion policy. Character changes use the next snapshot.
 
 The regular `snapshot` always reads current server state. During an active,
 consented session Unity requests `live-snapshot` every 400 ms

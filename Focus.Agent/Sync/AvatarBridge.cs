@@ -14,7 +14,7 @@ internal interface IAvatarEndpoint
 }
 
 internal sealed class AvatarBridge(Guid session, IAvatarEndpoint endpoint, Action? openDesktop = null,
-    Func<Focus.Domain.Entities.AppearanceSettings>? appearance = null, Func<int>? showRequest = null)
+    Func<Focus.Domain.Entities.AppearanceSettings>? appearance = null, Func<int>? showRequest = null, Action<Guid>? review = null)
 {
     private static readonly JsonSerializerOptions Json = new() { IncludeFields = true };
 
@@ -80,6 +80,12 @@ internal sealed class AvatarBridge(Guid session, IAvatarEndpoint endpoint, Actio
             if (action == AvatarProtocol.OpenDesktop && openDesktop is not null)
             {
                 openDesktop();
+                return AvatarMessage.Reply(session, "accepted");
+            }
+
+            if (action == AvatarProtocol.FinishSession && review is not null)
+            {
+                review(session);
                 return AvatarMessage.Reply(session, "accepted");
             }
 
