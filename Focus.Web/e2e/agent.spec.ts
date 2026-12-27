@@ -109,6 +109,7 @@ test('shows live aggregates and the final partial window after browser completio
   await dialog.getByRole('button', { name: 'Save completion' }).click()
   const completed: { endedAt: string } = await (await finishing).json()
   await expect(page.getByRole('heading', { name: 'Completed session' })).toBeVisible()
+  await page.getByText('Detailed metrics and signals', { exact: true }).click()
   const beforeTail = await page.waitForResponse(
     (reply) =>
       reply.ok() &&
@@ -138,6 +139,7 @@ test('shows live aggregates and the final partial window after browser completio
   await expect(page).toHaveURL(/\/login$/)
   await signIn(page, account)
   await expect(page).toHaveURL(detail)
+  await page.getByText('Detailed metrics and signals', { exact: true }).click()
   await page.getByRole('button', { name: 'Estimated states' }).click()
   await expect(page.getByText(/^Rule version:/)).toHaveCount(2)
   await page.getByRole('button', { name: 'Timeline', exact: true }).click()
