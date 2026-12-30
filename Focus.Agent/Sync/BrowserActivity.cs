@@ -5,7 +5,7 @@ using Focus.Domain.Entities;
 
 namespace Focus.Agent.Sync;
 
-internal sealed class BrowserActivity(TimeProvider clock) : IDisposable
+internal sealed class BrowserActivity(TimeProvider clock, string pipeName = BrowserActivity.PipeName) : IDisposable
 {
     internal const string PipeName = "FocusAssistant.Browser.v1";
     private readonly object _gate = new();
@@ -78,7 +78,7 @@ internal sealed class BrowserActivity(TimeProvider clock) : IDisposable
         {
             try
             {
-                using var pipe = new NamedPipeServerStream(PipeName, PipeDirection.InOut, 1,
+                using var pipe = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 1,
                     PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
                 using var stop = ct.Register(pipe.Dispose);
                 await pipe.WaitForConnectionAsync(ct).ConfigureAwait(false);

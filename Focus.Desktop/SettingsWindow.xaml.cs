@@ -1,4 +1,8 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Security;
 using System.Windows;
 using Focus.Agent.Sync;
 using Focus.Desktop.Services;
@@ -17,6 +21,8 @@ public partial class SettingsWindow : Window
     internal SettingsWindow(DesktopSettings current, bool signedIn, AvatarVisibility visibility, NotificationIntensity intensity, string? avatarId = null)
     {
         InitializeComponent();
+        ExtensionBrowser.ItemsSource = new[] { ExtensionTarget.Chrome, ExtensionTarget.Edge };
+        ExtensionBrowser.SelectedIndex = 0;
         _original = current;
         ApiAddress.Text = current.ApiOrigin;
         WebAddress.Text = current.DashboardOrigin;
@@ -80,6 +86,58 @@ public partial class SettingsWindow : Window
 
     private async void DenyActivity_Click(object sender, RoutedEventArgs e) => await Model.ConsentAsync(false, false);
     private async void DenyCamera_Click(object sender, RoutedEventArgs e) => await Model.ConsentAsync(true, false);
+    private void ExtensionBrowser_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        ExtensionHint.Text = "";
+        ExtensionPath.Visibility = Visibility.Collapsed;
+    }
+
+    private void ConnectExtension_Click(object sender, RoutedEventArgs e)
+    {
+        if (ExtensionBrowser.SelectedItem is not ExtensionTarget browser)
+            return;
+        var folder = BrowserExtension.FindFolder(AppContext.BaseDirectory);
+        if (folder is null)
+        {
+            ExtensionHint.Text = "Не найдены файлы расширения. Переустановите Focus Assistant или распакуйте весь ZIP.";
+            ExtensionPath.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        ExtensionPath.Text = folder;
+        ExtensionPath.Visibility = Visibility.Visible;
+        try
+        {
+            var launch = BrowserExtension.GetLaunchInfo(browser);
+            if (launch is null)
+            {
+                ExtensionHint.Text = $"Не найден {browser.Name}. Выберите другой браузер или откройте {browser.Page} вручную.";
+                return;
+            }
+            Process.Start(launch)?.Dispose();
+        }
+        catch (Exception error) when (error is Win32Exception or InvalidOperationException or IOException
+                                      or UnauthorizedAccessException or SecurityException)
+        {
+            ExtensionHint.Text = $"Не удалось открыть браузер. Откройте {browser.Page} вручную и выберите папку ниже.";
+            return;
+        }
+
+        string copyHint;
+        try
+        {
+            Clipboard.SetText(folder);
+            copyHint = "Путь скопирован.";
+        }
+        catch (ExternalException)
+        {
+            copyHint = "Скопируйте путь из поля ниже.";
+        }
+        ExtensionHint.Text = $"{copyHint} Включите режим разработчика и нажмите «Загрузить распакованное расширение». " +
+                             "Вставьте путь в адресную строку окна выбора папки и подтвердите выбор.";
+        ExtensionPath.BringIntoView();
+    }
+
     private async void Websites_Click(object sender, RoutedEventArgs e)
     {
         await Model.SetWebsiteTrackingAsync(Websites.IsChecked == true);

@@ -43,7 +43,7 @@ internal static class BrowserHost
         return Relay(input, output);
     }
 
-    internal static int Relay(Stream input, Stream output)
+    internal static int Relay(Stream input, Stream output, string pipeName = BrowserActivity.PipeName)
     {
         try
         {
@@ -52,7 +52,7 @@ internal static class BrowserHost
                 var browser = Read(input);
                 if (!ActivityRules.IsBrowser(browser))
                     return 1;
-                using var pipe = new NamedPipeClientStream(".", BrowserActivity.PipeName, PipeDirection.InOut,
+                using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut,
                     PipeOptions.Asynchronous);
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(1));
                 var token = timeout.Token;

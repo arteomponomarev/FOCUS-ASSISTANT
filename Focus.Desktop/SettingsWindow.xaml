@@ -65,6 +65,17 @@
                               Click="Websites_Click"/>
                     <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}"
                                Text="Нужно расширение Focus Assistant. На сервер передаются только домены из профиля. Адреса страниц и заголовки не сохраняются."/>
+                    <DockPanel Margin="0,6,0,0">
+                        <ComboBox x:Name="ExtensionBrowser" DockPanel.Dock="Left" DisplayMemberPath="Name"
+                                  Margin="0,4,8,4" AutomationProperties.Name="Браузер для установки расширения"
+                                  SelectionChanged="ExtensionBrowser_Changed"/>
+                        <Button Content="Подключить расширение" Click="ConnectExtension_Click"
+                                ToolTip="Открыть страницу расширений и скопировать путь к папке Browser"/>
+                    </DockPanel>
+                    <TextBlock x:Name="ExtensionHint" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                               Foreground="{DynamicResource Muted}"/>
+                    <TextBox x:Name="ExtensionPath" IsReadOnly="True" Visibility="Collapsed"
+                             AutomationProperties.Name="Путь к папке расширения"/>
                     <TextBlock x:Name="RuleMessage" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
                 </StackPanel>
                 <TextBlock Text="Общие" Style="{StaticResource Section}" Margin="0,12,0,5"/>
