@@ -1,0 +1,17 @@
+# Existing PostgreSQL and focus-key.xml are provisioned separately.
+services:
+  - type: web
+    name: focus-assistant
+    runtime: docker
+    branch: main
+    region: frankfurt
+    plan: free
+    autoDeployTrigger: "off"
+    dockerfilePath: ./deployment/render.Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/ready
+    envVars:
+      - key: ConnectionStrings__PostgreSQL
+        sync: false
+      - key: FOCUS_KEY_FILE
+        value: /etc/secrets/focus-key.xml

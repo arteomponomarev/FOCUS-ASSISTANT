@@ -1,0 +1,181 @@
+                                                                           QUERY PLAN
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=241.17..241.23 rows=25 width=36) (actual time=0.490..0.493 rows=25 loops=1)
+   Buffers: shared hit=11
+   ->  Sort  (cost=241.17..241.30 rows=50 width=36) (actual time=0.490..0.491 rows=25 loops=1)
+         Sort Key: (COALESCE("StartedAt", "CreatedAt")) DESC, "Id" DESC
+         Sort Method: top-N heapsort  Memory: 28kB
+         Buffers: shared hit=11
+         ->  Bitmap Heap Scan on "FocusSessions"  (cost=5.42..239.76 rows=50 width=36) (actual time=0.060..0.089 rows=121 loops=1)
+               Recheck Cond: ("UserId" = '51603006-8120-2aa4-047e-157b847d1482'::uuid)
+               Filter: (COALESCE("StartedAt", "CreatedAt") >= '2026-11-05 02:00:00+02'::timestamp with time zone)
+               Rows Removed by Filter: 29
+               Heap Blocks: exact=3
+               Buffers: shared hit=5
+               ->  Bitmap Index Scan on "IX_FocusSessions_UserId_WorkProfileId"  (cost=0.00..5.41 rows=150 width=0) (actual time=0.030..0.030 rows=150 loops=1)
+                     Index Cond: ("UserId" = '51603006-8120-2aa4-047e-157b847d1482'::uuid)
+                     Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=146
+ Planning Time: 1.135 ms
+ Execution Time: 0.532 ms
+(19 rows)
+
+                                                                        QUERY PLAN
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Nested Loop  (cost=0.57..16.62 rows=1 width=20) (actual time=0.038..0.039 rows=1 loops=1)
+   Buffers: shared hit=6
+   ->  Index Scan using "IX_SessionGoals_FocusSessionId" on "SessionGoals" g  (cost=0.29..8.30 rows=1 width=36) (actual time=0.020..0.021 rows=1 loops=1)
+         Index Cond: ("FocusSessionId" = '44721fe6-e484-9857-10da-5248fdbf06d4'::uuid)
+         Buffers: shared hit=3
+   ->  Index Scan using "PK_FocusSessions" on "FocusSessions" s  (cost=0.29..8.30 rows=1 width=16) (actual time=0.016..0.017 rows=1 loops=1)
+         Index Cond: ("Id" = '44721fe6-e484-9857-10da-5248fdbf06d4'::uuid)
+         Filter: ("UserId" = '51603006-8120-2aa4-047e-157b847d1482'::uuid)
+         Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=62
+ Planning Time: 0.619 ms
+ Execution Time: 0.063 ms
+(13 rows)
+
+                                                                                  QUERY PLAN
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=39.74..39.76 rows=6 width=28) (actual time=0.112..0.113 rows=6 loops=1)
+   Buffers: shared hit=13
+   ->  Sort  (cost=39.74..39.76 rows=6 width=28) (actual time=0.111..0.112 rows=6 loops=1)
+         Sort Key: a."StartedAt", a."Id"
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=13
+         ->  Nested Loop  (cost=4.76..39.67 rows=6 width=28) (actual time=0.060..0.101 rows=6 loops=1)
+               Buffers: shared hit=13
+               ->  Index Scan using "PK_FocusSessions" on "FocusSessions" s  (cost=0.29..8.30 rows=1 width=16) (actual time=0.014..0.014 rows=1 loops=1)
+                     Index Cond: ("Id" = '44721fe6-e484-9857-10da-5248fdbf06d4'::uuid)
+                     Filter: ("UserId" = '51603006-8120-2aa4-047e-157b847d1482'::uuid)
+                     Buffers: shared hit=3
+               ->  Bitmap Heap Scan on "ActivityAggregates" a  (cost=4.47..31.30 rows=6 width=44) (actual time=0.046..0.085 rows=6 loops=1)
+                     Recheck Cond: ("FocusSessionId" = '44721fe6-e484-9857-10da-5248fdbf06d4'::uuid)
+                     Filter: ("Vision" IS NULL)
+                     Rows Removed by Filter: 1
+                     Heap Blocks: exact=7
+                     Buffers: shared hit=10
+                     ->  Bitmap Index Scan on "IX_ActivityAggregates_FocusSessionId_ClientEventId"  (cost=0.00..4.47 rows=7 width=0) (actual time=0.028..0.028 rows=7 loops=1)
+                           Index Cond: ("FocusSessionId" = '44721fe6-e484-9857-10da-5248fdbf06d4'::uuid)
+                           Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=90
+ Planning Time: 0.573 ms
+ Execution Time: 0.130 ms
+(25 rows)
+
+                                                                            QUERY PLAN
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Nested Loop  (cost=4.76..39.61 rows=1 width=168) (actual time=0.029..0.029 rows=1 loops=1)
+   Buffers: shared hit=13
+   ->  Bitmap Heap Scan on "ActivityAggregates" a  (cost=4.47..31.30 rows=1 width=184) (actual time=0.020..0.021 rows=1 loops=1)
+         Recheck Cond: ("FocusSessionId" = '44721fe6-e484-9857-10da-5248fdbf06d4'::uuid)
+         Filter: ("Vision" IS NOT NULL)
+         Rows Removed by Filter: 6
+         Heap Blocks: exact=7
+         Buffers: shared hit=10
+         ->  Bitmap Index Scan on "IX_ActivityAggregates_FocusSessionId_ClientEventId"  (cost=0.00..4.47 rows=7 width=0) (actual time=0.007..0.007 rows=7 loops=1)
+               Index Cond: ("FocusSessionId" = '44721fe6-e484-9857-10da-5248fdbf06d4'::uuid)
+               Buffers: shared hit=3
+   ->  Index Scan using "PK_FocusSessions" on "FocusSessions" s  (cost=0.29..8.30 rows=1 width=16) (actual time=0.007..0.008 rows=1 loops=1)
+         Index Cond: ("Id" = '44721fe6-e484-9857-10da-5248fdbf06d4'::uuid)
+         Filter: ("UserId" = '51603006-8120-2aa4-047e-157b847d1482'::uuid)
+         Buffers: shared hit=3
+ Planning Time: 0.113 ms
+ Execution Time: 0.042 ms
+(17 rows)
+
+                                                                                            QUERY PLAN
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Nested Loop  (cost=5.87..3797.67 rows=717 width=28) (actual time=0.295..1.331 rows=720 loops=1)
+   Buffers: shared hit=1295
+   ->  Bitmap Heap Scan on "FocusSessions" s  (cost=5.45..239.41 rows=150 width=16) (actual time=0.022..0.032 rows=150 loops=1)
+         Recheck Cond: ("UserId" = '51603006-8120-2aa4-047e-157b847d1482'::uuid)
+         Heap Blocks: exact=3
+         Buffers: shared hit=5
+         ->  Bitmap Index Scan on "IX_FocusSessions_UserId_WorkProfileId"  (cost=0.00..5.41 rows=150 width=0) (actual time=0.008..0.008 rows=150 loops=1)
+               Index Cond: ("UserId" = '51603006-8120-2aa4-047e-157b847d1482'::uuid)
+               Buffers: shared hit=2
+   ->  Index Scan using "IX_ActivityAggregates_FocusSessionId_StartedAt" on "ActivityAggregates" a  (cost=0.42..23.67 rows=5 width=28) (actual time=0.006..0.008 rows=5 loops=150)
+         Index Cond: (("FocusSessionId" = s."Id") AND ("StartedAt" >= '2026-11-05 02:00:00+02'::timestamp with time zone) AND ("StartedAt" < '2026-11-20 02:00:00+02'::timestamp with time zone))
+         Filter: ("Vision" IS NULL)
+         Rows Removed by Filter: 1
+         Buffers: shared hit=1290
+ Planning:
+   Buffers: shared hit=29
+ Planning Time: 0.462 ms
+ Execution Time: 1.371 ms
+(18 rows)
+
+                                                             QUERY PLAN
+-------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using "PK_FocusSessions" on "FocusSessions"  (cost=0.29..8.30 rows=1 width=16) (actual time=0.007..0.008 rows=1 loops=1)
+   Index Cond: ("Id" = '44721fe6-e484-9857-10da-5248fdbf06d4'::uuid)
+   Filter: ("UserId" = '51603006-8120-2aa4-047e-157b847d1482'::uuid)
+   Buffers: shared hit=3
+ Planning Time: 0.074 ms
+ Execution Time: 0.015 ms
+(6 rows)
+
+                                                                            QUERY PLAN
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=8.32..8.33 rows=1 width=28) (actual time=0.053..0.058 rows=133 loops=1)
+   Sort Key: "EndedAt" DESC
+   Sort Method: quicksort  Memory: 31kB
+   Buffers: shared hit=5
+   ->  Index Scan using "IX_FocusSessions_UserId_WorkProfileId" on "FocusSessions"  (cost=0.29..8.31 rows=1 width=28) (actual time=0.009..0.035 rows=133 loops=1)
+         Index Cond: (("UserId" = '51603006-8120-2aa4-047e-157b847d1482'::uuid) AND ("WorkProfileId" = 'f568923d-ad1d-e495-024b-36b85de90277'::uuid))
+         Filter: (("EndedAt" < '2026-11-18 02:00:00+02'::timestamp with time zone) AND ("Status" = 2))
+         Rows Removed by Filter: 17
+         Buffers: shared hit=5
+ Planning:
+   Buffers: shared hit=14
+ Planning Time: 0.138 ms
+ Execution Time: 0.069 ms
+(13 rows)
+
+                                                                                  QUERY PLAN
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=39.74..39.86 rows=2 width=52) (actual time=0.073..0.077 rows=2 loops=1)
+   Group Key: a."ActiveProcessName", a."Website"
+   Buffers: shared hit=16
+   ->  Sort  (cost=39.74..39.76 rows=6 width=36) (actual time=0.045..0.045 rows=6 loops=1)
+         Sort Key: a."ActiveProcessName", a."Website"
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=16
+         ->  Nested Loop  (cost=4.76..39.67 rows=6 width=36) (actual time=0.019..0.025 rows=6 loops=1)
+               Buffers: shared hit=13
+               ->  Index Scan using "PK_FocusSessions" on "FocusSessions" s  (cost=0.29..8.30 rows=1 width=16) (actual time=0.003..0.003 rows=1 loops=1)
+                     Index Cond: ("Id" = '44721fe6-e484-9857-10da-5248fdbf06d4'::uuid)
+                     Filter: ("UserId" = '51603006-8120-2aa4-047e-157b847d1482'::uuid)
+                     Buffers: shared hit=3
+               ->  Bitmap Heap Scan on "ActivityAggregates" a  (cost=4.47..31.30 rows=6 width=52) (actual time=0.015..0.020 rows=6 loops=1)
+                     Recheck Cond: ("FocusSessionId" = '44721fe6-e484-9857-10da-5248fdbf06d4'::uuid)
+                     Filter: ("Vision" IS NULL)
+                     Rows Removed by Filter: 1
+                     Heap Blocks: exact=7
+                     Buffers: shared hit=10
+                     ->  Bitmap Index Scan on "IX_ActivityAggregates_FocusSessionId_ClientEventId"  (cost=0.00..4.47 rows=7 width=0) (actual time=0.005..0.005 rows=7 loops=1)
+                           Index Cond: ("FocusSessionId" = '44721fe6-e484-9857-10da-5248fdbf06d4'::uuid)
+                           Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=35
+ Planning Time: 0.167 ms
+ Execution Time: 0.108 ms
+(26 rows)
+
+                                                                                   QUERY PLAN
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.29..94.77 rows=25 width=36) (actual time=0.040..0.044 rows=25 loops=1)
+   Buffers: shared hit=1 read=2
+   ->  Index Scan Backward using task20_history_candidate on "FocusSessions"  (cost=0.29..189.26 rows=50 width=36) (actual time=0.039..0.042 rows=25 loops=1)
+         Index Cond: (("UserId" = '51603006-8120-2aa4-047e-157b847d1482'::uuid) AND (COALESCE("StartedAt", "CreatedAt") >= '2026-11-05 02:00:00+02'::timestamp with time zone))
+         Buffers: shared hit=1 read=2
+ Planning:
+   Buffers: shared hit=8 read=1
+ Planning Time: 0.309 ms
+ Execution Time: 0.056 ms
+(9 rows)

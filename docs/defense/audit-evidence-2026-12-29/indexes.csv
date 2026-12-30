@@ -1,0 +1,31 @@
+tab,idx,def,kind,scans
+AccountCredentials,IX_AccountCredentials_NormalizedEmail,"CREATE UNIQUE INDEX ""IX_AccountCredentials_NormalizedEmail"" ON public.""AccountCredentials"" USING btree (""NormalizedEmail"")",,1
+AccountCredentials,PK_AccountCredentials,"CREATE UNIQUE INDEX ""PK_AccountCredentials"" ON public.""AccountCredentials"" USING btree (""UserId"")",p,2
+AccountLogins,IX_AccountLogins_UserId_ExpiresAt,"CREATE INDEX ""IX_AccountLogins_UserId_ExpiresAt"" ON public.""AccountLogins"" USING btree (""UserId"", ""ExpiresAt"")",,1
+AccountLogins,IX_AccountLogins_UserId_FamilyId,"CREATE UNIQUE INDEX ""IX_AccountLogins_UserId_FamilyId"" ON public.""AccountLogins"" USING btree (""UserId"", ""FamilyId"")",,0
+AccountLogins,PK_AccountLogins,"CREATE UNIQUE INDEX ""PK_AccountLogins"" ON public.""AccountLogins"" USING btree (""Id"")",p,8
+ActivityAggregates,AK_ActivityAggregates_FocusSessionId_Id,"CREATE UNIQUE INDEX ""AK_ActivityAggregates_FocusSessionId_Id"" ON public.""ActivityAggregates"" USING btree (""FocusSessionId"", ""Id"")",u,0
+ActivityAggregates,IX_ActivityAggregates_FocusSessionId_ClientEventId,"CREATE UNIQUE INDEX ""IX_ActivityAggregates_FocusSessionId_ClientEventId"" ON public.""ActivityAggregates"" USING btree (""FocusSessionId"", ""ClientEventId"")",,2
+ActivityAggregates,IX_ActivityAggregates_FocusSessionId_StartedAt,"CREATE INDEX ""IX_ActivityAggregates_FocusSessionId_StartedAt"" ON public.""ActivityAggregates"" USING btree (""FocusSessionId"", ""StartedAt"")",,0
+ActivityAggregates,PK_ActivityAggregates,"CREATE UNIQUE INDEX ""PK_ActivityAggregates"" ON public.""ActivityAggregates"" USING btree (""Id"")",p,0
+FocusSessions,IX_FocusSessions_StartedAt,"CREATE INDEX ""IX_FocusSessions_StartedAt"" ON public.""FocusSessions"" USING btree (""StartedAt"")",,0
+FocusSessions,IX_FocusSessions_UserId,"CREATE INDEX ""IX_FocusSessions_UserId"" ON public.""FocusSessions"" USING btree (""UserId"")",,0
+FocusSessions,IX_FocusSessions_UserId_CreatedAt,"CREATE INDEX ""IX_FocusSessions_UserId_CreatedAt"" ON public.""FocusSessions"" USING btree (""UserId"", ""CreatedAt"")",,0
+FocusSessions,IX_FocusSessions_UserId_WorkProfileId,"CREATE INDEX ""IX_FocusSessions_UserId_WorkProfileId"" ON public.""FocusSessions"" USING btree (""UserId"", ""WorkProfileId"")",,20
+FocusSessions,PK_FocusSessions,"CREATE UNIQUE INDEX ""PK_FocusSessions"" ON public.""FocusSessions"" USING btree (""Id"")",p,2
+FocusStateRecords,IX_FocusStateRecords_ActivityAggregateId,"CREATE UNIQUE INDEX ""IX_FocusStateRecords_ActivityAggregateId"" ON public.""FocusStateRecords"" USING btree (""ActivityAggregateId"")",,0
+FocusStateRecords,IX_FocusStateRecords_FocusSessionId_ActivityAggregateId,"CREATE UNIQUE INDEX ""IX_FocusStateRecords_FocusSessionId_ActivityAggregateId"" ON public.""FocusStateRecords"" USING btree (""FocusSessionId"", ""ActivityAggregateId"")",,2
+FocusStateRecords,IX_FocusStateRecords_FocusSessionId_StartedAt,"CREATE INDEX ""IX_FocusStateRecords_FocusSessionId_StartedAt"" ON public.""FocusStateRecords"" USING btree (""FocusSessionId"", ""StartedAt"")",,0
+FocusStateRecords,PK_FocusStateRecords,"CREATE UNIQUE INDEX ""PK_FocusStateRecords"" ON public.""FocusStateRecords"" USING btree (""Id"")",p,0
+ProcessRules,PK_ProcessRules,"CREATE UNIQUE INDEX ""PK_ProcessRules"" ON public.""ProcessRules"" USING btree (""WorkProfileId"", ""ProcessName"")",p,0
+SessionGoals,IX_SessionGoals_FocusSessionId,"CREATE INDEX ""IX_SessionGoals_FocusSessionId"" ON public.""SessionGoals"" USING btree (""FocusSessionId"")",,4
+SessionGoals,PK_SessionGoals,"CREATE UNIQUE INDEX ""PK_SessionGoals"" ON public.""SessionGoals"" USING btree (""Id"")",p,1
+SessionPauses,IX_SessionPauses_FocusSessionId,"CREATE UNIQUE INDEX ""IX_SessionPauses_FocusSessionId"" ON public.""SessionPauses"" USING btree (""FocusSessionId"") WHERE (""EndedAt"" IS NULL)",,0
+SessionPauses,IX_SessionPauses_FocusSessionId_StartedAt,"CREATE INDEX ""IX_SessionPauses_FocusSessionId_StartedAt"" ON public.""SessionPauses"" USING btree (""FocusSessionId"", ""StartedAt"")",,4
+SessionPauses,PK_SessionPauses,"CREATE UNIQUE INDEX ""PK_SessionPauses"" ON public.""SessionPauses"" USING btree (""Id"")",p,0
+UserPreferences,PK_UserPreferences,"CREATE UNIQUE INDEX ""PK_UserPreferences"" ON public.""UserPreferences"" USING btree (""UserId"")",p,1
+Users,IX_Users_Email,"CREATE UNIQUE INDEX ""IX_Users_Email"" ON public.""Users"" USING btree (""Email"")",,0
+Users,PK_Users,"CREATE UNIQUE INDEX ""PK_Users"" ON public.""Users"" USING btree (""Id"")",p,6
+WorkProfiles,AK_WorkProfiles_UserId_Id,"CREATE UNIQUE INDEX ""AK_WorkProfiles_UserId_Id"" ON public.""WorkProfiles"" USING btree (""UserId"", ""Id"")",u,0
+WorkProfiles,PK_WorkProfiles,"CREATE UNIQUE INDEX ""PK_WorkProfiles"" ON public.""WorkProfiles"" USING btree (""Id"")",p,0
+__EFMigrationsHistory,PK___EFMigrationsHistory,"CREATE UNIQUE INDEX ""PK___EFMigrationsHistory"" ON public.""__EFMigrationsHistory"" USING btree (""MigrationId"")",p,0

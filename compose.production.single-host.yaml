@@ -1,0 +1,28 @@
+services:
+  api:
+    volumes:
+      - type: bind
+        source: /var/run/postgresql
+        target: /var/run/postgresql
+        read_only: true
+        bind:
+          create_host_path: false
+
+  migrate:
+    volumes:
+      - type: bind
+        source: /var/run/postgresql
+        target: /var/run/postgresql
+        read_only: true
+        bind:
+          create_host_path: false
+
+  proxy:
+    volumes:
+      - ./deployment/Caddyfile.single-host:/etc/caddy/Caddyfile:ro
+      - type: bind
+        source: "${FOCUS_WEB_ROOT:?Set FOCUS_WEB_ROOT to the built frontend directory}"
+        target: /srv/focus/web
+        read_only: true
+        bind:
+          create_host_path: false

@@ -1,5 +1,7 @@
 # Stage 4 CI/CD evidence
 
+The following Stage 4 deployment record is historical. See the [December review](../defense/final-diploma-audit.ru.md) and [local verification](../defense/final-criteria-improvements.ru.md) for subsequent revisions.
+
 The [public Focus Assistant application](https://focus-assistant-5rnu.onrender.com) is LIVE on Render Free in Frankfurt. The reviewed release is `e9e7b3c22d8529dd72ae480610afc8ad4484fec1`. Its current LIVE deploy, `dep-dc8umjafngtc73994gng`, was triggered through the Render API. GitHub Actions has verified the source and build. The separate GitHub production workflow still needs a scoped Render key before it can deploy.
 
 | Area | Evidence | Reviewer verification |
@@ -20,7 +22,31 @@ The [public Focus Assistant application](https://focus-assistant-5rnu.onrender.c
 
 ## Release controls
 
-- The operator dispatches `Deploy reviewed Render release` from `main`, enters a full lowercase SHA and sets `deploy=true`. With the default `false` the deploy job is skipped.
+```mermaid
+flowchart TD
+    PR[PR or main push] --> CI[Backend Web Vision ML Desktop CI]
+    CI --> Artifacts[Reports and tested outputs]
+    Main[Manual dispatch on main] --> Check[Verify requested SHA and CI]
+    Check --> Dry[Default preflight report]
+    Check --> Approval[Explicit deployment and schema review]
+    Approval --> Render[Protected production-render environment]
+    Render --> Readiness[Render revision and public health checks]
+    Readiness --> Smoke[Disposable API smoke and evidence]
+    Local[Reviewed clean Windows source] --> Windows[Manual Windows packaging and verification]
+    Windows --> Draft[Approved release draft]
+    Smoke --> Publish[Separate release authorization]
+    Draft --> Publish
+```
+
+Local development uses the working tree, a disposable PostgreSQL instance and a separate
+Windows output folder. Browser tests start isolated servers. CI uses locked dependencies
+and publishes test results. Production uses a reviewed revision, external PostgreSQL and
+a mounted secret file. The December audit recorded a Render API deployment on 7957e0f
+and Windows 0.4.0. The local 0.4.1 candidate requires newer API contracts and migrations.
+[Artifact inventory and compatibility](../desktop/distribution.md).
+
+
+- The operator dispatches `Deploy reviewed Render release` from `main`, enters a full lowercase SHA and sets `deploy=true`. The default `false` executes preflight only. Production also requires `schema_ready=true` after the compatibility review.
 - The requested commit must be in the history of the dispatched `main` and contain the Render Dockerfile. The latest push run for each of Backend, Frontend and Vision CI must have succeeded on that exact SHA. Missing, pending or failed runs stop the release.
 - The documentation-only commit `cc0fc3b67d8284e0272415e859fca1dfa2b2d50d` had successful [Backend](https://github.com/arteomponomarev/FOCUS-ASSISTANT/actions/runs/47216922500), [Frontend](https://github.com/arteomponomarev/FOCUS-ASSISTANT/actions/runs/47216922301), [Vision](https://github.com/arteomponomarev/FOCUS-ASSISTANT/actions/runs/47216922300), and [ML](https://github.com/arteomponomarev/FOCUS-ASSISTANT/actions/runs/47216922241) jobs. The chosen deployment target remains the application revision already verified in production.
 - The GitHub token has `contents: read` and `actions: read`. Checkout credentials are not persisted. The two production actions are pinned to commit SHAs. The Render key travels through the HTTP header on standard input and is confined to the Render deployment step.
@@ -31,7 +57,7 @@ The [public Focus Assistant application](https://focus-assistant-5rnu.onrender.c
 
 In the existing Render workspace, create a scoped API key with **Deploys → Run**. In the GitHub repository, open **Settings → Environments → production-render → Add environment secret** and store it as `RENDER_API_KEY`. The two environment variables `RENDER_SERVICE_ID` and `RENDER_PUBLIC_HOST` already match the LIVE service. Repository-level credentials are unnecessary for this configuration. [Render scoped key permissions](https://render.com/docs/api-keys#deploys) · [GitHub environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
 
-Run the [GitHub production workflow](https://github.com/arteomponomarev/FOCUS-ASSISTANT/actions/workflows/deploy-render.yml) with branch `main`, source SHA `e9e7b3c22d8529dd72ae480610afc8ad4484fec1` and `deploy=true`. Require a successful job, a LIVE Render deployment with the same SHA, and a passing public smoke in the `render-deployment-evidence` artifact. The artifact records the Render deployment ID after acceptance, even if a later check fails.
+Run the [GitHub production workflow](https://github.com/arteomponomarev/FOCUS-ASSISTANT/actions/workflows/deploy-render.yml) with branch `main`, a currently reviewed compatible SHA, `schema_ready=true` and `deploy=true`. Require a successful job, a LIVE Render deployment with the same SHA, and a passing public smoke in the `render-deployment-evidence` artifact. The artifact records the Render deployment ID after acceptance, even if a later check fails.
 
 | Failure | Expected behavior |
 |---|---|

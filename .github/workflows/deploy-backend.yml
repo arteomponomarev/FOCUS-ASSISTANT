@@ -22,12 +22,13 @@ concurrency:
 
 jobs:
   deploy:
-    if: inputs.deploy
+    if: inputs.deploy && github.ref == 'refs/heads/main'
     environment: production
     runs-on: [self-hosted, linux, focus-production]
     env:
       FOCUS_API_IMAGE: ${{ inputs.image }}
       FOCUS_PUBLIC_HOSTNAME: ${{ vars.FOCUS_PUBLIC_HOSTNAME }}
+      FOCUS_PROXY_IMAGE: ${{ vars.FOCUS_PROXY_IMAGE }}
       FOCUS_DB_CONNECTION: ${{ secrets.FOCUS_DB_CONNECTION }}
     steps:
       - uses: actions/checkout@v4
@@ -42,11 +43,18 @@ jobs:
           [[ "$FOCUS_PUBLIC_HOSTNAME" =~ ^[A-Za-z0-9][A-Za-z0-9.-]+$ ]]
           docker compose -f compose.production.yaml config --quiet
           docker compose -f compose.production.yaml pull api proxy
+          revision=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$FOCUS_API_IMAGE")
+          [[ "$revision" == "$GITHUB_SHA" ]]
       - name: Apply reviewed migrations
         env:
           FOCUS_DB_MIGRATION_CONNECTION: ${{ secrets.FOCUS_DB_MIGRATION_CONNECTION }}
-        run: docker compose -f compose.production.yaml --profile migration run --rm migrate
+        shell: bash
+        run: |
+          test -n "$FOCUS_DB_MIGRATION_CONNECTION"
+          docker compose -f compose.production.yaml --profile migration run --rm migrate
       - name: Start serving and verify readiness
         run: |
           docker compose -f compose.production.yaml up --wait api proxy
-          curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 15 "https://$FOCUS_PUBLIC_HOSTNAME/health/ready"
+          for probe in live ready; do
+            curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 15 "https://$FOCUS_PUBLIC_HOSTNAME/health/$probe"
+          done

@@ -70,3 +70,67 @@ The example returns `{"target":"pass_or_distinction","prediction":1,"probability
 | Runtime integration | Optional offline CLI | Live Agent, Camera and Focus Engine need no ML runtime |
 
 The author did not receive any further ML grading rubric for this checkpoint. The table covers the stated Stage 4 submission instructions.
+
+## Repeated experiments and interpretation
+
+Run `python -B Focus.ML/experiment.py --root artifacts/improvements-1798571511252/runs`
+to compare local runs from the December verification. The [receipts](evidence/) record
+the first two experiments and two repeats after adding the optional CLI audit. The
+`--audit` flag emits one JSON event on stderr with the accepted input and output schema
+or a rejection. It omits vectors, identifiers, probabilities and predicted classes.
+The default CLI remains unchanged. The privacy tests include malformed inputs.
+
+The [coverage record](evidence/coverage.txt) combines seven tests and real experiments.
+Coverage 7.10.7 measured 243 of 285 statements (85%) in train, inference, experiment
+and benchmark. The test harness and standalone plotting utility are outside this scope.
+CLI subprocesses are not traced. This is combined execution coverage. For reproduction
+use `python -B -m coverage run --source=Focus.ML -m unittest discover -s Focus.ML -v`,
+then `coverage run --append --source=Focus.ML` with experiment.py and benchmark.py
+and `coverage report --omit="*/test_model.py,*/plot_evidence.py"`. Measure latency
+separately without instrumentation. The [final raw series](evidence/latency.json) and
+[chart](evidence/latency.png) use an uninstrumented process.
+
+
+The local [experiment runner](../../Focus.ML/experiment.py) records a unique run under `oulad-early-vle-v1`. Its receipt is written last. History validates the hashes of the archived source, model, metrics and importance before displaying comparable results. The Git base is recorded separately from working-tree hashes. Four runs on 29 December 2026 reproduced the original model and metrics byte for byte. The validation macro F1 was 0.619617 and test macro F1 was 0.596164. The 4,164 held-out probabilities agreed with scikit-learn. The original task, label, five features, split and limitations remain as described above.
+
+[Run 1](evidence/5867e10e15e2427cb7bab5488b50f5d9.json) · [Run 2](evidence/75885d82835e487fb1d748592a3861bc.json) · [Model](../../Focus.ML/model.json)
+
+```powershell
+python -B Focus.ML/experiment.py artifacts/stage4/oulad.zip
+python -B Focus.ML/experiment.py
+python -B Focus.ML/benchmark.py --output artifacts/ml-runs/latency.json
+python -m pip install -r Focus.ML/requirements-plots.txt
+```
+
+For reproduction, verify the archive digest above and install the pinned training requirements. In a saved run directory execute `python -B experiment.py <archive> --root <new-root>`. Copy one run's importance.json alongside latency.json and run `python -B Focus.ML/plot_evidence.py artifacts/ml-runs`. Run directories contain the original code and artifacts. Published receipts reference the versioned model and metrics. The history is local and provides no remote dashboard or shared service.
+
+### Inference latency
+
+[Script](../../Focus.ML/benchmark.py) · [Raw timings and versions](evidence/latency.json) · [Chart](evidence/latency.png)
+
+Windows 11 build 26300, AMD Ryzen 7 5800H, 8 cores and 16 logical processors, Python 3.12.9. Input example.json, one record, identical model. Each warm path used 30 warm-ups and 1,000 paired measurements with alternating order. Units are microseconds. The first JSON load took 137.0 µs and the first prediction took 23.1 µs. The separate CLI test includes a new process and JSON I/O, 20 runs without warm-up. No disk cache flushing was performed.
+
+| Path | Median µs | p95 µs | SD µs |
+|---|---:|---:|---:|
+| Load JSON only | 111.00 | 126.41 | 8.34 |
+| Load and predict per request | 125.60 | 151.63 | 12.82 |
+| Reuse loaded model | 5.40 | 6.61 | 1.27 |
+| Fresh CLI | 58581.90 | 61587.28 | 1316.81 |
+
+Reuse reduced the warm median by a factor of 23.3 for this input. Both paths use the same validated feature vector and predictor. Every paired prediction matched. The one-shot CLI continues to load the model once per invocation. The measured improvement applies to repeated calls in one process. It cannot be extrapolated to a network service or other hardware.
+
+### Permutation importance
+
+[Measurements](evidence/importance.json) · [Chart](evidence/importance.png)
+
+The selected fitted pipeline was evaluated on 4,178 validation records. The test set was excluded. Each feature was shuffled 30 times with seed 20261203. The table shows the decrease in macro F1 from the validation baseline. Values are mean and standard deviation across permutations.
+
+| Feature | Mean decrease | SD |
+|---|---:|---:|
+| total_clicks | 0.06999 | 0.00765 |
+| active_days | 0.02599 | 0.00432 |
+| second_week_clicks | 0.01453 | 0.00376 |
+| distinct_sites | 0.00602 | 0.00247 |
+| last_day_gap | -0.00075 | 0.00087 |
+
+Total clicks had the largest measured contribution here. The small negative estimate for last_day_gap is close to zero. Correlated counts can substitute for each other. Shuffling can produce implausible combinations and the variation across permutations is not a population confidence interval. These observations concern course outcomes in OULAD. They give no causal or real-time concentration interpretation.

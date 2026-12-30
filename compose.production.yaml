@@ -1,8 +1,19 @@
 name: focus-production
+x-log-policy: &log-policy
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+x-api-security: &api-security
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
 services:
   api:
+    <<: *api-security
     image: "${FOCUS_API_IMAGE:?Set FOCUS_API_IMAGE to a reviewed image digest}"
     restart: unless-stopped
+    stop_grace_period: 40s
+    logging: *log-policy
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       AllowedHosts: "${FOCUS_PUBLIC_HOSTNAME:?Set FOCUS_PUBLIC_HOSTNAME};127.0.0.1"
@@ -16,6 +27,7 @@ services:
       - backend
 
   migrate:
+    <<: *api-security
     image: "${FOCUS_API_IMAGE:?Set FOCUS_API_IMAGE to a reviewed image digest}"
     profiles: [migration]
     command: ["--migrate"]
@@ -28,8 +40,9 @@ services:
       - backend
 
   proxy:
-    image: caddy:2
+    image: "${FOCUS_PROXY_IMAGE:-caddy:2}"
     restart: unless-stopped
+    logging: *log-policy
     environment:
       FOCUS_PUBLIC_HOSTNAME: "${FOCUS_PUBLIC_HOSTNAME:?Set FOCUS_PUBLIC_HOSTNAME}"
     volumes:

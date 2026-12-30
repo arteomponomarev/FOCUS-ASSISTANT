@@ -7,6 +7,11 @@ on:
         description: Reviewed 40-character main SHA to release (or roll back to)
         required: true
         type: string
+      schema_ready:
+        description: Confirm reviewed schema is compatible with target and rollback revision
+        required: true
+        default: false
+        type: boolean
       deploy:
         description: Deploy to the provisioned Render Web Service
         required: true
@@ -21,11 +26,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    if: inputs.deploy && github.ref == 'refs/heads/main'
+  preflight:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: production-render
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -33,6 +37,8 @@ jobs:
           persist-credentials: false
       - name: Gate the requested release against exact-SHA checks
         env:
+          DEPLOY: ${{ inputs.deploy }}
+          SCHEMA_READY: ${{ inputs.schema_ready }}
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ inputs.source_sha }}
         run: |
@@ -50,6 +56,23 @@ jobs:
             exit 1
           fi
           bash deployment/check-release-ci.sh "$SOURCE_SHA"
+          if [[ "$DEPLOY" == true && "$SCHEMA_READY" != true ]]; then
+            echo '::error::Confirm the target schema and rollback compatibility before deployment.'
+            exit 1
+          fi
+          echo "CI verified for $SOURCE_SHA. Deployment requested: $DEPLOY" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: preflight
+    if: inputs.deploy && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production-render
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - name: Deploy reviewed source and confirm Render revision
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
@@ -70,7 +93,12 @@ jobs:
             printf 'Authorization: Bearer %s\n' "$RENDER_API_KEY" |
               curl --fail --silent --show-error --proto '=https' --header @- "$@"
           }
-          endpoint="https://api.render.com/v1/services/$SERVICE_ID/deploys"
+          service="https://api.render.com/v1/services/$SERVICE_ID"
+          if ! render_api --max-time 20 "$service" | jq -e --arg url "https://$PUBLIC_HOST" '.serviceDetails.url == $url' >/dev/null; then
+            echo '::error::Service ID does not match the reviewed public hostname.'
+            exit 1
+          fi
+          endpoint="$service/deploys"
           request=$(jq -nc --arg sha "$SOURCE_SHA" '{commitId:$sha}')
           if ! new_deploy=$(render_api --max-time 25 -X POST "$endpoint" \
             -H 'Content-Type: application/json' --data "$request"); then
@@ -115,10 +143,7 @@ jobs:
           set -euo pipefail
           [[ "$PUBLIC_HOST" =~ ^[a-z0-9][a-z0-9-]*\.onrender\.com$ ]]
           origin="https://$PUBLIC_HOST"
-          if [[ "$(curl --fail --silent --show-error --proto '=https' --max-time 30 "$origin/health/release")" != "$SOURCE_SHA" ]]; then
-            echo '::error::The public release endpoint did not return the reviewed SHA.'
-            exit 1
-          fi
+          python -B scripts/check-service-health.py "$origin" --sha "$SOURCE_SHA" | tee -a render-evidence.txt
           curl --fail --silent --show-error --proto '=https' --max-time 30 "$origin/" -o "$RUNNER_TEMP/focus-index.html"
           if ! grep -q '<title>Focus Assistant</title>' "$RUNNER_TEMP/focus-index.html"; then
             echo '::error::The expected Focus Assistant SPA did not load.'

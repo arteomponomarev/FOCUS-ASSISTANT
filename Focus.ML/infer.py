@@ -49,18 +49,39 @@ def predict(model, payload):
     return {"target": "pass_or_distinction", "prediction": int(p >= 0.5), "probability": p}
 
 
+def load_model(path=MODEL):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def predict_file(path, payload):
+    """Single-request path used by the CLI."""
+    return predict(load_model(path), payload)
+
+
+def audit_event(accepted):
+    # Log the schema and outcome only. No submitted values, predictions or identifiers.
+    event = {"event": "oulad_inference", "schema_version": 1,
+             "input": "five_counts" if accepted else "rejected",
+             "output": "pass_or_distinction" if accepted else "none"}
+    print(json.dumps(event), file=sys.stderr)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default=MODEL, type=Path)
+    parser.add_argument("--audit", action="store_true", help="Log only the input and output schemas to stderr.")
     args = parser.parse_args()
     try:
         request = sys.stdin.read(4097)
         if len(request) > 4096:
             raise ValueError("Request too large.")
-        model = json.loads(args.model.read_text(encoding="utf-8"))
-        print(json.dumps(predict(model, json.loads(request)), allow_nan=False))
+        print(json.dumps(predict_file(args.model, json.loads(request)), allow_nan=False))
     except (OSError, ValueError, TypeError, KeyError, IndexError, ZeroDivisionError):
+        if args.audit:
+            audit_event(False)
         parser.exit(2, "Invalid request or unsupported model. See the documented five-feature schema.\n")
+    if args.audit:
+        audit_event(True)
 
 
 if __name__ == "__main__":

@@ -117,6 +117,9 @@ def write_json(path, content):
 def run(archive, output):
     x, y, groups, stats = load(archive)
     train, validation, test = partition(groups)
+    partitions = [set(groups[indices]) for indices in (train, validation, test)]
+    if any(left & right for i, left in enumerate(partitions) for right in partitions[i + 1:]):
+        raise ValueError("Participant leakage between partitions.")
     models = {
         "dummy": DummyClassifier(strategy="most_frequent"),
         "logistic": make_pipeline(FunctionTransformer(np.log1p), StandardScaler(),
@@ -148,6 +151,7 @@ def run(archive, output):
     print(f"Trained at {len(train)} enrollments. Selected {chosen} on validation macro F1. "
           f"Held-out macro F1 {scores[chosen]['test']['macro_f1']:.4f}. "
           f"Checked inference parity on {len(test)} held-out predictions.")
+    return models[chosen], x[validation], y[validation]
 
 
 if __name__ == "__main__":

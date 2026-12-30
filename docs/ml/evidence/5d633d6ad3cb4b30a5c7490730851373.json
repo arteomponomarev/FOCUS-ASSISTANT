@@ -1,0 +1,272 @@
+{
+  "experiment_id": "oulad-early-vle-v1",
+  "run_id": "5d633d6ad3cb4b30a5c7490730851373",
+  "started_utc": "2026-12-29T19:34:15.765921+00:00",
+  "finished_utc": "2026-12-29T19:34:21.991163+00:00",
+  "base_commit": "7957e0fcdd2edc48ee5fdf576e10e46c2031dc06",
+  "source_sha256": {
+    "train.py": "320d3c73c9104824f0db422b0af71c4ab10991921dac0305d3b9bb821952c334",
+    "infer.py": "e4e32a8aaad3cc57c22a18319e778a9f43899653efce95ca78894b7a7ff22698",
+    "experiment.py": "9989e9c90881a4fbfd74a98af1c7bde44bcc1149fa99d4d9da813087e6f0c1bf",
+    "requirements.txt": "92bc286bc3c06c718f656c9bf0184d663839be6271f0ff14fa9a01aa22cf2f3d"
+  },
+  "data_sha256": "f2ed1902616c1fe8d2824d872c0b7d2d72be435bf0124d077044fe4be2c6d3e4",
+  "seed": 20261203,
+  "split": {
+    "group": "id_student",
+    "test_fraction": 0.15,
+    "validation_of_development": 0.176470588,
+    "seeds": [
+      20261203,
+      20261204
+    ],
+    "partitions": {
+      "train": {
+        "rows": 19548,
+        "participants": 17554,
+        "targets": [
+          8907,
+          10641
+        ]
+      },
+      "validation": {
+        "rows": 4178,
+        "participants": 3762,
+        "targets": [
+          1883,
+          2295
+        ]
+      },
+      "test": {
+        "rows": 4164,
+        "participants": 3762,
+        "targets": [
+          1834,
+          2330
+        ]
+      }
+    }
+  },
+  "features": [
+    "total_clicks",
+    "active_days",
+    "distinct_sites",
+    "last_day_gap",
+    "second_week_clicks"
+  ],
+  "days": [
+    0,
+    13
+  ],
+  "preprocessing": {
+    "logistic": [
+      "log1p",
+      "train-only StandardScaler"
+    ],
+    "tree": "raw counts"
+  },
+  "candidates": {
+    "dummy": "most_frequent",
+    "logistic": {
+      "C": 1,
+      "max_iter": 500
+    },
+    "tree": {
+      "max_depth": 5,
+      "min_samples_leaf": 100
+    }
+  },
+  "selection": "validation macro F1, threshold 0.5",
+  "selected": "logistic",
+  "metrics": {
+    "dummy": {
+      "validation": {
+        "accuracy": 0.5493058879846817,
+        "roc_auc": 0.5,
+        "macro_f1": 0.35454966785107367,
+        "precision_by_class": [
+          0.0,
+          0.5493058879846817
+        ],
+        "recall_by_class": [
+          0.0,
+          1.0
+        ],
+        "f1_by_class": [
+          0.0,
+          0.7090993357021473
+        ],
+        "confusion_matrix": [
+          [
+            0,
+            1883
+          ],
+          [
+            0,
+            2295
+          ]
+        ]
+      },
+      "test": {
+        "accuracy": 0.5595581171950048,
+        "roc_auc": 0.5,
+        "macro_f1": 0.3587927317523868,
+        "precision_by_class": [
+          0.0,
+          0.5595581171950048
+        ],
+        "recall_by_class": [
+          0.0,
+          1.0
+        ],
+        "f1_by_class": [
+          0.0,
+          0.7175854635047736
+        ],
+        "confusion_matrix": [
+          [
+            0,
+            1834
+          ],
+          [
+            0,
+            2330
+          ]
+        ]
+      }
+    },
+    "logistic": {
+      "validation": {
+        "accuracy": 0.6373863092388703,
+        "roc_auc": 0.6718587476295764,
+        "macro_f1": 0.6196174642546473,
+        "precision_by_class": [
+          0.632183908045977,
+          0.6399856424982053
+        ],
+        "recall_by_class": [
+          0.46733935209771643,
+          0.7769063180827886
+        ],
+        "f1_by_class": [
+          0.5374045801526718,
+          0.7018303483566227
+        ],
+        "confusion_matrix": [
+          [
+            880,
+            1003
+          ],
+          [
+            512,
+            1783
+          ]
+        ]
+      },
+      "test": {
+        "accuracy": 0.6183957732949087,
+        "roc_auc": 0.6478525561520353,
+        "macro_f1": 0.5961640751821539,
+        "precision_by_class": [
+          0.590539541759054,
+          0.6318036286019211
+        ],
+        "recall_by_class": [
+          0.435659760087241,
+          0.7622317596566524
+        ],
+        "f1_by_class": [
+          0.5014119861939128,
+          0.6909161641703949
+        ],
+        "confusion_matrix": [
+          [
+            799,
+            1035
+          ],
+          [
+            554,
+            1776
+          ]
+        ]
+      }
+    },
+    "tree": {
+      "validation": {
+        "accuracy": 0.6294877932024893,
+        "roc_auc": 0.6673980124887626,
+        "macro_f1": 0.6163199618808244,
+        "precision_by_class": [
+          0.6101249178172256,
+          0.6405720737674069
+        ],
+        "recall_by_class": [
+          0.4928305894848646,
+          0.7416122004357298
+        ],
+        "f1_by_class": [
+          0.54524089306698,
+          0.6873990306946688
+        ],
+        "confusion_matrix": [
+          [
+            928,
+            955
+          ],
+          [
+            593,
+            1702
+          ]
+        ]
+      },
+      "test": {
+        "accuracy": 0.616474543707973,
+        "roc_auc": 0.6385292589663065,
+        "macro_f1": 0.5997574436364916,
+        "precision_by_class": [
+          0.5801217038539553,
+          0.6364990689013036
+        ],
+        "recall_by_class": [
+          0.4678298800436205,
+          0.7334763948497854
+        ],
+        "f1_by_class": [
+          0.5179595532749773,
+          0.6815553339980059
+        ],
+        "confusion_matrix": [
+          [
+            858,
+            976
+          ],
+          [
+            621,
+            1709
+          ]
+        ]
+      }
+    }
+  },
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.9",
+    "dependencies": {
+      "joblib": "1.5.3",
+      "numpy": "2.3.4",
+      "pandas": "2.3.3",
+      "python-dateutil": "2.9.0.post0",
+      "pytz": "2025.2",
+      "scikit-learn": "1.8.0",
+      "scipy": "1.17.0",
+      "six": "1.17.0",
+      "threadpoolctl": "3.6.0",
+      "tzdata": "2025.2"
+    }
+  },
+  "artifacts": {
+    "model.json": "2946c46be9dd2c5222119e1cdc0d4a61aa77fae342bee1974fde875e647b1e06",
+    "metrics.json": "8223ddd5d506046030c6af4993bcf2b369089aeef1ddfd76f12dba0b44c68979",
+    "importance.json": "6ffd6ceeca38876a706d574246610dfec5f985c9f66d758b92b73dbd84fb71d8"
+  }
+}

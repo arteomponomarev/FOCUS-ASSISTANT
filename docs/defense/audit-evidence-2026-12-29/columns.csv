@@ -1,0 +1,82 @@
+table_name,column_name,data_type,is_nullable
+AccountCredentials,UserId,uuid,NO
+AccountCredentials,NormalizedEmail,character varying,NO
+AccountCredentials,PasswordHash,character varying,NO
+AccountLogins,Id,uuid,NO
+AccountLogins,UserId,uuid,NO
+AccountLogins,ExpiresAt,timestamp with time zone,NO
+AccountLogins,FamilyId,uuid,YES
+ActivityAggregates,Id,uuid,NO
+ActivityAggregates,FocusSessionId,uuid,NO
+ActivityAggregates,StartedAt,timestamp with time zone,NO
+ActivityAggregates,EndedAt,timestamp with time zone,NO
+ActivityAggregates,ActiveProcessName,character varying,YES
+ActivityAggregates,KeyboardEventCount,integer,NO
+ActivityAggregates,MouseClickCount,integer,NO
+ActivityAggregates,WindowSwitchCount,integer,NO
+ActivityAggregates,IdleSeconds,integer,NO
+ActivityAggregates,ClientEventId,uuid,YES
+ActivityAggregates,Vision,jsonb,YES
+ActivityAggregates,ScreenGazeMs,integer,YES
+ActivityAggregates,Website,character varying,YES
+FocusSessions,Id,uuid,NO
+FocusSessions,UserId,uuid,NO
+FocusSessions,PlannedDuration,interval,NO
+FocusSessions,Status,integer,NO
+FocusSessions,CreatedAt,timestamp with time zone,NO
+FocusSessions,StartedAt,timestamp with time zone,YES
+FocusSessions,EndedAt,timestamp with time zone,YES
+FocusSessions,SelfReportedConcentration,integer,YES
+FocusSessions,Reflection,character varying,YES
+FocusSessions,SelfReportedProductivity,integer,YES
+FocusSessions,WorkProfileId,uuid,YES
+FocusSessions,Title,character varying,YES
+FocusStateRecords,Id,uuid,NO
+FocusStateRecords,FocusSessionId,uuid,NO
+FocusStateRecords,StartedAt,timestamp with time zone,NO
+FocusStateRecords,EndedAt,timestamp with time zone,NO
+FocusStateRecords,State,integer,NO
+FocusStateRecords,RuleVersion,character varying,NO
+FocusStateRecords,Reason,character varying,YES
+FocusStateRecords,ActivityAggregateId,uuid,YES
+FocusStateRecords,InputProcessCategory,integer,YES
+ProcessRules,WorkProfileId,uuid,NO
+ProcessRules,ProcessName,character varying,NO
+ProcessRules,Category,integer,NO
+SessionGoals,Id,uuid,NO
+SessionGoals,FocusSessionId,uuid,NO
+SessionGoals,Description,character varying,NO
+SessionGoals,Status,integer,NO
+SessionPauses,Id,uuid,NO
+SessionPauses,FocusSessionId,uuid,NO
+SessionPauses,StartedAt,timestamp with time zone,NO
+SessionPauses,EndedAt,timestamp with time zone,YES
+UserPreferences,UserId,uuid,NO
+UserPreferences,FocusMinutes,integer,NO
+UserPreferences,ShortBreakMinutes,integer,NO
+UserPreferences,LongBreakMinutes,integer,NO
+UserPreferences,IntervalsBeforeLongBreak,integer,NO
+UserPreferences,Visibility,integer,NO
+UserPreferences,Intensity,integer,NO
+UserPreferences,AvatarId,character varying,YES
+UserPreferences,ThemeAccent,character varying,YES
+UserPreferences,ThemeBackground,character varying,YES
+UserPreferences,ThemeMode,integer,NO
+UserPreferences,ThemeRevision,integer,NO
+UserPreferences,ThemeSurface,character varying,YES
+UserPreferences,ThemeText,character varying,YES
+Users,Id,uuid,NO
+Users,Email,character varying,NO
+Users,DisplayName,character varying,NO
+Users,CreatedAt,timestamp with time zone,NO
+Users,TelemetryConsentAt,timestamp with time zone,YES
+Users,CameraConsentAt,timestamp with time zone,YES
+Users,VisionExperimental,boolean,NO
+WorkProfiles,Id,uuid,NO
+WorkProfiles,UserId,uuid,NO
+WorkProfiles,Name,character varying,NO
+WorkProfiles,Description,character varying,YES
+WorkProfiles,FocusMinutes,integer,NO
+WorkProfiles,BreakMinutes,integer,NO
+__EFMigrationsHistory,MigrationId,character varying,NO
+__EFMigrationsHistory,ProductVersion,character varying,NO

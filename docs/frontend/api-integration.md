@@ -34,3 +34,5 @@ Build with `npm ci` and `npm run build` in `Focus.Web`. Serve `Focus.Web/dist` o
 A separate HTTPS API origin can be set at build time through `VITE_API_BASE_URL`. Configure the existing backend CORS allowlist with the exact web origin through `Http__AllowedOrigins__0` in that topology. The API already exposes Location, Retry-After and X-Request-Id. The build must never receive a secret through a `VITE_` variable.
 
 Local Vite proxy ingress is configured through `FOCUS_API_ORIGIN`. See [API Getting Started](../api/getting-started.md) for database startup and [backend deployment](../deployment/backend.md) for production configuration.
+
+The [single-host production route](../deployment/backend.md#recommended-topology) serves `dist` and forwards the API on the same HTTPS origin. Keep `VITE_API_BASE_URL` unset for that build.

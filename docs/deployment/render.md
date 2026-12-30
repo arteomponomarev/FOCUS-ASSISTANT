@@ -54,7 +54,7 @@ Wait for the reviewed `main` SHA to pass Backend, Frontend and Vision CI before 
 
 6. On the existing Git-connected **Free Docker Web Service** `focus-assistant` in Frankfurt, verify branch `main`, blank Root Directory, Docker Build Context `.`, and Dockerfile Path `./deployment/render.Dockerfile`. Leave Docker Command blank to use the image entrypoint. Turn **Auto-Deploy Off**, add the secret file and set the health check path to `/health/ready` before triggering the reviewed commit.
 7. Set the Render Web Service secret environment variable `ConnectionStrings__PostgreSQL` with the runtime role only. Use the actual private hostname and port from the database's internal connection details, the logical database name, the `focus_runtime` login, `SSL Mode=Require` and `Maximum Pool Size=8`. On Render's private network `Require` prevents plaintext fallback; Render uses a self-signed certificate there. For any external connection, use the full external hostname with `SSL Mode=VerifyFull` and a narrowly scoped IP allowlist. Leave CORS origins unset for the same-origin frontend. The image sets both .NET environment settings to Production. Set GitHub environment `production-render` with protection where available, a Render API key in `RENDER_API_KEY`, and variables `RENDER_SERVICE_ID` and `RENDER_PUBLIC_HOST` (hostname only). Restrict the key to the required workspace and permissions and revoke it after evaluation. [Render private network](https://render.com/docs/private-network) · [PostgreSQL SSL modes](https://render.com/docs/postgresql-creating-connecting#connect-to-your-database)
-8. After exact-SHA Backend, Frontend and Vision CI pass, dispatch [Deploy reviewed Render release](../../.github/workflows/deploy-render.yml) from `main` with the full SHA and `deploy=true`. The workflow requests that SHA, waits for Render to mark it live, verifies the reported commit and compares it with public `/health/release`. It checks React and exercises the API over verified public HTTPS using a synthetic account. Logs and an evidence artifact record the result. For rollback, dispatch with a previously healthy, green SHA containing the Render profile. Check EF schema compatibility first and do not downgrade a database manually. A failed readiness gate means diagnose DB permissions, certificates, deployment logs or migration state before retrying.
+8. After exact-SHA Backend, Frontend and Vision CI pass, dispatch [Deploy reviewed Render release](../../.github/workflows/deploy-render.yml) from `main` with the full SHA, `schema_ready=true` and `deploy=true`. The workflow requests that SHA, waits for Render to mark it live, verifies the reported commit and compares it with public `/health/release`. It checks React and exercises the API over verified public HTTPS using a synthetic account. Logs and an evidence artifact record the result. For rollback, dispatch with a previously healthy, green SHA containing the Render profile. Check EF schema compatibility first and do not downgrade a database manually. A failed readiness gate means diagnose DB permissions, certificates, deployment logs or migration state before retrying.
 
 ## Public verification and persistence
 
@@ -73,3 +73,44 @@ Use the same generated synthetic password at both hidden prompts. Those commands
 Verify that the existing instance's dashboard still shows an expiration later than December 23. Review workspace Free hours, storage, bandwidth and build-minute budget. Open the public application and probe `/health/ready` before evaluation, and make reasonable operational spot checks during the window. Allow a cold start and retry once. Follow the provider's policy for any monitoring, and avoid synthetic keep-alive traffic. Enable only approved notification destinations. If availability becomes a problem, inspect Render events and DB status, or roll back to the last reviewed healthy SHA. Paid compute or database upgrades require authorization.
 
 Free Render Postgres has no managed backups. Before the evaluation, make an encrypted off-instance `pg_dump` if permitted, using an authorized, temporarily allowlisted backup workstation. Rehearse restore on a separate disposable database and reapply restricted grants. At the end of December 23, confirm the expert has finished. Export retained evidence, remove unnecessary services and billing add-ons, revoke deployment keys, and delete or retain demo data according to the agreed policy.
+
+## Blueprint and release rehearsal
+
+[render.yaml](../../render.yaml) describes the existing single Docker service. Validate with
+`render blueprints validate render.yaml` in an authorized workspace before any future sync.
+The service uses the root build context, Docker entrypoint, assigned PORT and /health/ready.
+The database stays external. Supply the existing restricted runtime connection via
+ConnectionStrings__PostgreSQL and mount focus-key.xml as a secret file separately. Confirm
+the existing service name, region and account before linking. Sync can create resources.
+Keep automatic deploys disabled. See the [Blueprint specification](https://render.com/docs/blueprint-spec).
+
+Dispatch from main with source_sha and deploy=false (default) to check ancestry, Dockerfile
+and latest successful main push runs for that SHA. This job has no production environment or
+Render key. For a separately authorized deployment, back up and review the EF migration
+script, apply it as the migration owner and verify schema compatibility with both versions.
+Only then set schema_ready=true. It records an operator decision. Require a reviewer on
+production-render in GitHub settings. The deploy job checks the Render service hostname,
+polls the deployment ID and checks the public SHA, liveness and readiness before the smoke
+test. If a request times out, inspect Render history before retrying. Roll back to a
+previously verified compatible SHA with the same checks. Keep data and schema intact.
+
+## Monitoring and replica rehearsal
+
+Run `python -B scripts/check-service-health.py https://focus-assistant-5rnu.onrender.com --sha SHA`
+with the expected full SHA. Schedule on an independent host and route nonzero exit codes to
+the operator. Confirm a second failure before paging during a cold start. Exit 1 means an
+unhealthy response, revision mismatch or transport error. Exit 2 means invalid arguments.
+No alert recipient is configured here. Keep JSON logs and optionally set
+Observability__ExportOtlp=true with a trusted OTLP collector for HTTP metrics, traces,
+database readiness failures and persisted activity counts. Inspect latency and error rates
+per instance. Do not send credentials, user identifiers or request payloads to the collector.
+
+For a disposable migrated loopback database set PGPORT, PGDATABASE (focus_test_ prefix),
+PGUSER and PGPASSWORD privately. Build Focus.Api in Release, then run
+`python -B scripts/check-local-replicas.py`. It starts two processes, creates a synthetic
+account, verifies a token across them and simulates loss of the first process. Both use a
+temporary common key directory. On Render, all instances need the same valid key material.
+Coordinate rotation and pool sizes before scaling. Rate limits and the avatar cache are
+process-local. Cache invalidation on one instance can leave stale values elsewhere until
+expiry. The rehearsal covers token acceptance and availability, not cache coherence,
+load capacity, key rotation or hosted autoscaling.
