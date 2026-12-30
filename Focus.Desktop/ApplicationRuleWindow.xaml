@@ -1,21 +1,21 @@
 <Window x:Class="Focus.Desktop.ApplicationRuleWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Правило приложения" Width="450" SizeToContent="Height" WindowStartupLocation="CenterOwner"
+        Title="Application rule" Width="450" SizeToContent="Height" WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False" ResizeMode="NoResize">
     <StackPanel Margin="20">
-        <TextBlock Text="Рабочий профиль"/>
-        <ComboBox x:Name="Profiles" DisplayMemberPath="Name" SelectedValuePath="Id" AutomationProperties.Name="Профиль"/>
-        <TextBlock Text="Открытое приложение" Margin="0,10,0,4"/>
-        <ComboBox x:Name="Applications" DisplayMemberPath="Label" AutomationProperties.Name="Приложение"/>
-        <Button Content="Обновить список" Click="Refresh_Click" HorizontalAlignment="Left"/>
-        <TextBlock Text="Категория" Margin="0,10,0,4"/>
-        <ComboBox x:Name="Categories" AutomationProperties.Name="Категория"/>
-        <TextBlock Text="Для сайтов в Chrome и Edge можно задать отдельные правила на сайте Focus Assistant."
+        <TextBlock Text="Work profile"/>
+        <ComboBox x:Name="Profiles" DisplayMemberPath="Name" SelectedValuePath="Id" AutomationProperties.Name="Profile"/>
+        <TextBlock Text="Open application" Margin="0,10,0,4"/>
+        <ComboBox x:Name="Applications" DisplayMemberPath="Label" AutomationProperties.Name="Application"/>
+        <Button Content="Refresh list" Click="Refresh_Click" HorizontalAlignment="Left"/>
+        <TextBlock Text="Category" Margin="0,10,0,4"/>
+        <ComboBox x:Name="Categories" AutomationProperties.Name="Category"/>
+        <TextBlock Text="Set separate website rules for Chrome and Edge in the Focus Assistant web app."
                    TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,12"/>
         <WrapPanel HorizontalAlignment="Right">
-            <Button Content="Отмена" IsCancel="True"/>
-            <Button Content="Сохранить правило" IsDefault="True" Style="{StaticResource Primary}" Click="Save_Click"/>
+            <Button Content="Cancel" IsCancel="True"/>
+            <Button Content="Save rule" IsDefault="True" Style="{StaticResource Primary}" Click="Save_Click"/>
         </WrapPanel>
     </StackPanel>
 </Window>

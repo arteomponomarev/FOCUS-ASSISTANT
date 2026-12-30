@@ -37,16 +37,16 @@ public partial class SettingsWindow : Window
         AvatarOptions.Visibility = signedIn ? Visibility.Visible : Visibility.Collapsed;
         AvatarVisibilityBox.ItemsSource = new Choice<AvatarVisibility>[]
         {
-            new(AvatarVisibility.AlwaysVisible, "Всегда виден"),
-            new(AvatarVisibility.OnlyWhenNeeded, "По необходимости"),
-            new(AvatarVisibility.NotificationsOnly, "Только уведомления"),
-            new(AvatarVisibility.Hidden, "Скрыт")
+            new(AvatarVisibility.AlwaysVisible, "Always visible"),
+            new(AvatarVisibility.OnlyWhenNeeded, "When needed"),
+            new(AvatarVisibility.NotificationsOnly, "Notifications only"),
+            new(AvatarVisibility.Hidden, "Hidden")
         };
         IntensityBox.ItemsSource = new Choice<NotificationIntensity>[]
         {
-            new(NotificationIntensity.Quiet, "Спокойно"),
-            new(NotificationIntensity.Balanced, "Сбалансированно"),
-            new(NotificationIntensity.Active, "Активно")
+            new(NotificationIntensity.Quiet, "Quiet"),
+            new(NotificationIntensity.Balanced, "Balanced"),
+            new(NotificationIntensity.Active, "Active")
         };
         Characters.SelectedValue = avatarId is "fox" or "frog" ? avatarId : "orbit";
         AvatarVisibilityBox.SelectedValue = visibility;
@@ -77,8 +77,8 @@ public partial class SettingsWindow : Window
 
     private async Task ConsentAsync(bool camera)
     {
-        var text = camera ? "Разрешить камеру? Кадры остаются на ПК. На сервер передаются сводные показатели присутствия и времени взгляда на экран."
-            : "Разрешить сбор имён процессов, количества нажатий, кликов, переключений и времени простоя?";
+        var text = camera ? "Allow camera access? Frames stay on this PC. The server receives aggregate face presence, head orientation and screen gaze data."
+            : "Allow collection of process names, key press and click counts, switches and idle time?";
         if (System.Windows.MessageBox.Show(this, text, "Focus Assistant", MessageBoxButton.YesNo,
             MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
             await Model.ConsentAsync(camera, true);
@@ -99,7 +99,7 @@ public partial class SettingsWindow : Window
         var folder = BrowserExtension.FindFolder(AppContext.BaseDirectory);
         if (folder is null)
         {
-            ExtensionHint.Text = "Не найдены файлы расширения. Переустановите Focus Assistant или распакуйте весь ZIP.";
+            ExtensionHint.Text = "Extension files are missing. Reinstall Focus Assistant or extract the entire ZIP.";
             ExtensionPath.Visibility = Visibility.Collapsed;
             return;
         }
@@ -111,7 +111,7 @@ public partial class SettingsWindow : Window
             var launch = BrowserExtension.GetLaunchInfo(browser);
             if (launch is null)
             {
-                ExtensionHint.Text = $"Не найден {browser.Name}. Выберите другой браузер или откройте {browser.Page} вручную.";
+                ExtensionHint.Text = $"{browser.Name} was not found. Choose another browser or open {browser.Page} manually.";
                 return;
             }
             Process.Start(launch)?.Dispose();
@@ -119,7 +119,7 @@ public partial class SettingsWindow : Window
         catch (Exception error) when (error is Win32Exception or InvalidOperationException or IOException
                                       or UnauthorizedAccessException or SecurityException)
         {
-            ExtensionHint.Text = $"Не удалось открыть браузер. Откройте {browser.Page} вручную и выберите папку ниже.";
+            ExtensionHint.Text = $"Could not open the browser. Open {browser.Page} manually and select the folder below.";
             return;
         }
 
@@ -127,14 +127,14 @@ public partial class SettingsWindow : Window
         try
         {
             Clipboard.SetText(folder);
-            copyHint = "Путь скопирован.";
+            copyHint = "Path copied.";
         }
         catch (ExternalException)
         {
-            copyHint = "Скопируйте путь из поля ниже.";
+            copyHint = "Copy the path from the field below.";
         }
-        ExtensionHint.Text = $"{copyHint} Включите режим разработчика и нажмите «Загрузить распакованное расширение». " +
-                             "Вставьте путь в адресную строку окна выбора папки и подтвердите выбор.";
+        ExtensionHint.Text = $"{copyHint} Enable Developer mode and select “Load unpacked”. " +
+                             "Paste the path into the folder picker’s address bar and confirm.";
         ExtensionPath.BringIntoView();
     }
 
@@ -150,7 +150,7 @@ public partial class SettingsWindow : Window
         var profiles = Model.Profiles.Where(p => p.Id.HasValue).ToArray();
         if (profiles.Length == 0)
         {
-            RuleMessage.Text = "Сначала создайте рабочий профиль на сайте.";
+            RuleMessage.Text = "Create a work profile on the website first.";
             return;
         }
 
@@ -158,7 +158,7 @@ public partial class SettingsWindow : Window
         if (dialog.ShowDialog() == true && dialog.Selection is { } selected)
         {
             await Model.SetApplicationRuleAsync(selected.Profile, selected.Rule);
-            RuleMessage.Text = Model.Message.Length > 0 ? Model.Message : "Правило сохранено. Обновление займёт до 15 секунд.";
+            RuleMessage.Text = Model.Message.Length > 0 ? Model.Message : "Rule saved. Changes may take up to 15 seconds.";
         }
     }
 
@@ -204,7 +204,7 @@ public partial class SettingsWindow : Window
         try
         {
             if (!int.TryParse(Camera.Text, out var index) || index is < 0 or > 15)
-                throw new ArgumentException("Индекс камеры должен быть от 0 до 15.");
+                throw new ArgumentException("The camera index must be between 0 and 15.");
 
             Result = _original with
             {
@@ -221,7 +221,7 @@ public partial class SettingsWindow : Window
         }
         catch (ArgumentException error)
         {
-            Error.Text = error.ParamName is null ? error.Message : "Проверьте адрес, индекс камеры и пути к компонентам.";
+            Error.Text = error.ParamName is null ? error.Message : "Check the address, camera index and component paths.";
         }
     }
 
@@ -231,7 +231,7 @@ public partial class SettingsWindow : Window
         if (path.Length == 0)
             return null;
         if (!Path.IsPathFullyQualified(path))
-            throw new ArgumentException("Укажите полный путь к компоненту.");
+            throw new ArgumentException("Enter the full path to the component.");
         return Path.GetFullPath(path);
     }
 }

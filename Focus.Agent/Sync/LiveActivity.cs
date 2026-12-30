@@ -91,9 +91,9 @@ internal sealed class LiveActivity(TimeProvider clock)
                 return null;
             var name = _website ?? _foreground;
             if (!_siteKnown && _website is null && ActivityRules.IsBrowser(_foreground))
-                name += " · Сайт не определён";
+                name += " · Website unknown";
             var category = ActivityRules.Resolve(_rules, _foreground, _website);
-            return $"{name} · {category?.ToString() ?? "Без правила"}";
+            return $"{name} · {category?.ToString() ?? "No rule"}";
         }
     }
 

@@ -6,7 +6,7 @@ internal sealed class ManagedWorker
 {
     private CancellationTokenSource? _stop;
     private Task? _task;
-    private string _status = "Выключен";
+    private string _status = "Off";
     private int _discard;
 
     internal string Status => Volatile.Read(ref _status);
@@ -20,7 +20,7 @@ internal sealed class ManagedWorker
             return;
 
         Volatile.Write(ref _discard, 0);
-        Report("Подключается");
+        Report("Connecting");
         _stop = new CancellationTokenSource();
         var token = _stop.Token;
         _task = Task.Run(async () =>
@@ -29,11 +29,11 @@ internal sealed class ManagedWorker
             {
                 await run(Report, () => Volatile.Read(ref _discard) == 0, token);
                 if (token.IsCancellationRequested)
-                    Report("Остановлен");
+                    Report("Stopped");
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
-                Report("Остановлен");
+                Report("Stopped");
             }
             catch (Exception error)
             {
@@ -55,6 +55,6 @@ internal sealed class ManagedWorker
             _stop = null;
             _task = null;
         }
-        Report("Выключен");
+        Report("Off");
     }
 }

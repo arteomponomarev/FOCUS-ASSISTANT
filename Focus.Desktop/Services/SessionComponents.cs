@@ -106,15 +106,15 @@ internal sealed class SessionComponents
     {
         var status = entry switch
         {
-            "event=capture_started" => "Сбор активности",
-            "event=capture_stopped" => "Сбор приостановлен",
-            "event=agent_connected collection=awaiting_session_and_consent" => "Ожидает активную сессию",
-            "event=authority_retry collection=paused" => "Связь потеряна · сбор остановлен",
-            "event=upload_retry" => "Отправка будет повторена",
-            "event=camera_state state=Starting" => "Открывает камеру",
-            "event=camera_state state=Waiting" => "Камера выключена",
-            "event=camera_state state=Processing" => "Камера включена",
-            "event=camera_state state=Unavailable" => "Камера недоступна · проверьте доступ и другие приложения",
+            "event=capture_started" => "Tracking activity",
+            "event=capture_stopped" => "Tracking paused",
+            "event=agent_connected collection=awaiting_session_and_consent" => "Waiting for an active session",
+            "event=authority_retry collection=paused" => "Connection lost · tracking stopped",
+            "event=upload_retry" => "Upload will retry",
+            "event=camera_state state=Starting" => "Opening camera",
+            "event=camera_state state=Waiting" => "Camera off",
+            "event=camera_state state=Processing" => "Camera on",
+            "event=camera_state state=Unavailable" => "Camera unavailable · check permissions and other apps",
             _ => null
         };
         if (status is not null)
@@ -123,13 +123,13 @@ internal sealed class SessionComponents
 
     private static string Explain(Exception error) => error switch
     {
-        AvatarPipeUnavailableException => "Сессия уже подключена к другому Agent",
+        AvatarPipeUnavailableException => "Another Agent is already connected to this session",
         VisionSetupException => error.Message,
-        FileNotFoundException => "Компонент отсутствует · проверьте настройки",
-        TimeoutException => "Время подключения истекло",
-        RemoteFailure => "Сервер отклонил подключение · обновите сессию",
-        Win32Exception => "Windows не смогла запустить компонент",
-        IOException => "Компонент занят или недоступен",
-        _ => "Компонент остановился · нажмите «Переподключить»"
+        FileNotFoundException => "Component missing · check Settings",
+        TimeoutException => "Connection timed out",
+        RemoteFailure => "Server rejected the connection · refresh the session",
+        Win32Exception => "Windows could not start the component",
+        IOException => "Component busy or unavailable",
+        _ => "Component stopped · select “Reconnect”"
     };
 }

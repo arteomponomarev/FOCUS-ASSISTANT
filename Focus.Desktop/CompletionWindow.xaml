@@ -1,28 +1,28 @@
 <Window x:Class="Focus.Desktop.CompletionWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Завершить сессию · Focus Assistant" Width="500" Height="560"
+        Title="Finish session · Focus Assistant" Width="500" Height="560"
         MinWidth="420" MinHeight="365" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <DockPanel Margin="18">
         <StackPanel DockPanel.Dock="Bottom">
             <TextBlock x:Name="Error" MaxHeight="64" Foreground="{DynamicResource Attention}" AutomationProperties.LiveSetting="Polite"/>
             <WrapPanel HorizontalAlignment="Right">
-                <Button Content="Назад" IsCancel="True"/>
-                <Button Content="Сохранить и завершить" Style="{StaticResource Primary}" IsDefault="True" Click="Save_Click"/>
+                <Button Content="Back" IsCancel="True"/>
+                <Button Content="Save and finish" Style="{StaticResource Primary}" IsDefault="True" Click="Save_Click"/>
             </WrapPanel>
         </StackPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,10,4">
                 <TextBlock x:Name="SessionName" Style="{StaticResource Section}"/>
                 <TextBlock x:Name="Time" Foreground="{DynamicResource Muted}" Margin="0,0,0,12"/>
-                <TextBlock Text="Как прошла работа?" Style="{StaticResource Title}" Margin="0,0,0,12"/>
-                <TextBlock Text="Концентрация, от 1 до 5"/>
-                <ComboBox x:Name="Concentration" AutomationProperties.Name="Концентрация"/>
-                <TextBlock Text="Продуктивность, от 1 до 5"/>
-                <ComboBox x:Name="Productivity" AutomationProperties.Name="Продуктивность"/>
+                <TextBlock Text="How did the session go?" Style="{StaticResource Title}" Margin="0,0,0,12"/>
+                <TextBlock Text="Concentration, from 1 to 5"/>
+                <ComboBox x:Name="Concentration" AutomationProperties.Name="Concentration"/>
+                <TextBlock Text="Productivity, from 1 to 5"/>
+                <ComboBox x:Name="Productivity" AutomationProperties.Name="Productivity"/>
                 <StackPanel x:Name="GoalRows"/>
-                <TextBlock Text="Комментарий к сессии"/>
-                <TextBox x:Name="Reflection" MaxLength="1000" Height="72" AcceptsReturn="True" TextWrapping="Wrap" AutomationProperties.Name="Комментарий к сессии"/>
+                <TextBlock Text="Session reflection"/>
+                <TextBox x:Name="Reflection" MaxLength="1000" Height="72" AcceptsReturn="True" TextWrapping="Wrap" AutomationProperties.Name="Session reflection"/>
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

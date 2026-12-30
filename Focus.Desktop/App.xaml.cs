@@ -44,8 +44,8 @@ public partial class App : System.Windows.Application
         if (!first)
         {
             System.Windows.MessageBox.Show(
-                $"Focus Assistant уже открыт. Чтобы запустить версию {version}, выберите «Завершить приложение» " +
-                "в меню значка Focus Assistant рядом с часами, затем снова откройте этот EXE.",
+                $"Focus Assistant is already running. To launch version {version}, select “Exit Focus Assistant” " +
+                "from the Focus Assistant tray menu, then open this EXE again.",
                 "Focus Assistant", MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown();
             return;

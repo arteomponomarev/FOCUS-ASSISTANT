@@ -24,9 +24,9 @@ internal sealed record DesktopSettings(
         var python = PythonPath ?? (File.Exists(embedded) ? embedded : Path.Combine(folder, ".venv", "Scripts", "python.exe"));
         var script = Path.Combine(folder, "vision.py");
         if (!File.Exists(script))
-            throw new VisionSetupException("Файлы Vision отсутствуют. Укажите папку с vision.py в настройках.");
+            throw new VisionSetupException("Vision files are missing. Select the folder containing vision.py in Settings.");
         if (!File.Exists(python))
-            throw new VisionSetupException("Python для камеры не найден. Укажите подготовленный python.exe в настройках Vision.");
+            throw new VisionSetupException("Python for the camera was not found. Select a configured python.exe in Vision settings.");
         return new CameraOptions(python, script, CameraIndex, 5);
     }
 }

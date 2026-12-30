@@ -38,12 +38,12 @@ internal static class AvatarPlayer
         try
         {
             job.Attach(process.SafeHandle);
-            report("Запущен · подключается");
+            report("Running · connecting");
             var exit = process.WaitForExitAsync(ct);
             if (await Task.WhenAny(connected, exit).WaitAsync(TimeSpan.FromSeconds(15), ct) == connected)
-                report("Подключён к сессии");
+                report("Connected to session");
             await exit;
-            report(process.ExitCode == 0 ? "Закрыт пользователем" : "Avatar завершился с ошибкой");
+            report(process.ExitCode == 0 ? "Closed by user" : "Avatar exited with an error");
         }
         finally
         {

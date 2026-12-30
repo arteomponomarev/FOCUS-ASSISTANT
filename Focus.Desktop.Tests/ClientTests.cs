@@ -160,7 +160,7 @@ public sealed class ClientTests
             Assert.Equal(Guid.Parse(session), model.Session?.Id);
             Assert.True(model.CanCreate);
             Assert.True(model.CanOpenSettings);
-            Assert.Equal("Подключён", model.ConnectionStatus);
+            Assert.Equal("Connected", model.ConnectionStatus);
             Assert.Equal("", model.Message);
         }
         finally

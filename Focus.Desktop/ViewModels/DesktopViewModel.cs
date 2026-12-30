@@ -24,7 +24,7 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
     private bool _creationUnconfirmed;
     private int _page = 1;
     private long _total;
-    private string _connection = "Готов к подключению";
+    private string _connection = "Ready to connect";
     private DesktopSettings _configured = new();
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -41,25 +41,25 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
     public string AccountName => workspace.Account?.DisplayName ?? "";
     public string AccountEmail => workspace.Account?.Email ?? "";
     public string Mode => Settings.ApiOrigin == DesktopSettings.Cloud ? "Render" :
-        Uri.TryCreate(Settings.ApiOrigin, UriKind.Absolute, out var uri) && uri.IsLoopback ? "Локальный сервер" : "Свой сервер";
+        Uri.TryCreate(Settings.ApiOrigin, UriKind.Absolute, out var uri) && uri.IsLoopback ? "Local server" : "Custom server";
     public string ConnectionStatus => _connection;
     public string Message { get; private set; } = "";
 
     public SessionChoice[] Available { get; private set; } = [];
     public SessionChoice[] Recent => Available.Take(3).ToArray();
-    public ProfileChoice[] Profiles { get; private set; } = [new(null, "Без профиля")];
+    public ProfileChoice[] Profiles { get; private set; } = [new(null, "No profile")];
     public Guid? Picked { get; set; }
     public Guid? PickedProfile { get; set; }
     public string NewTitle { get; set; } = "";
     public string Duration { get; set; } = "25";
     public string NewGoals { get; set; } = "";
     public string GoalText { get; set; } = "";
-    public string PageLabel => _total == 0 ? "0 сессий" : $"Страница {_page} · всего {_total}";
+    public string PageLabel => _total == 0 ? "0 sessions" : $"Page {_page} · {_total} total";
     public bool CanBack => CanUse && _page > 1;
     public bool CanNext => CanUse && _page * 25L < _total;
     public FocusSessionInfo? Session => workspace.Session;
-    public string SessionTitle => Session?.DisplayTitle ?? "Готовы сосредоточиться?";
-    public string ProfileName => Profiles.FirstOrDefault(p => p.Id == Session?.WorkProfileId)?.Name ?? "Рабочий профиль";
+    public string SessionTitle => Session?.DisplayTitle ?? "Ready to focus?";
+    public string ProfileName => Profiles.FirstOrDefault(p => p.Id == Session?.WorkProfileId)?.Name ?? "Work profile";
     public bool HasSession => Session is not null;
     public bool NoSession => !HasSession || IsCompleted;
     public bool IsActive => Session?.Status == SessionStatus.Active;
@@ -68,9 +68,9 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
     public bool IsCompleted => Session?.Status == SessionStatus.Completed;
     public bool CanReview => Session?.Status is SessionStatus.Active or SessionStatus.Paused;
     public string ResultSummary => Session is { Status: SessionStatus.Completed } s
-        ? $"Цели · {s.Goals.Count(g => g.Status == GoalStatus.Completed)} из {s.Goals.Length}   ·   Продуктивность {s.SelfReportedProductivity?.ToString() ?? "—"} / 5" : "";
+        ? $"Goals · {s.Goals.Count(g => g.Status == GoalStatus.Completed)} of {s.Goals.Length}   ·   Productivity {s.SelfReportedProductivity?.ToString() ?? "—"} / 5" : "";
     public string Feedback { get; private set; } = "";
-    public string SessionLabel => Session is null ? "Выберите или создайте сессию" : Name(Session.Status);
+    public string SessionLabel => Session is null ? "Select or create a session" : Name(Session.Status);
     private FocusSessionInfo? _timedSession;
     private long _timeReceived;
     private string? _lastTime;
@@ -101,7 +101,7 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
         get
         {
             if (Session is not { Status: SessionStatus.Active } session)
-                return "Ожидает данных";
+                return "Waiting for data";
             var estimate = workspace.Focus is { SessionStatus: SessionStatus.Active, LatestEstimate: { } latest }
                 && DateTimeOffset.UtcNow - latest.EndedAt <= TimeSpan.FromSeconds(45)
                 ? latest.EstimatedState.ToString() : "";
@@ -112,19 +112,19 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
                 : "";
             return (live.Length == 0 ? estimate : live) switch
             {
-                "Active" => "Активность",
-                "Allowed" => "Разрешённое приложение",
-                "Distracting" => "Отвлекающее приложение",
-                "Neutral" when live.Length != 0 => "Нейтральное приложение",
-                "Present" => "Лицо в кадре",
-                "Reading" => "Чтение · взгляд на экране",
-                "Focused" => "Сосредоточенная работа",
-                "Distracted" => "Отвлечение",
-                "Idle" => "Бездействие",
-                "Break" => "Перерыв",
-                "Absent" => "Нет признаков присутствия",
-                "Neutral" => "Нейтральное состояние",
-                _ => "Ожидает данных"
+                "Active" => "Activity",
+                "Allowed" => "Allowed application",
+                "Distracting" => "Distracting application",
+                "Neutral" when live.Length != 0 => "Neutral application",
+                "Present" => "Face detected",
+                "Reading" => "Reading · looking at screen",
+                "Focused" => "Focused",
+                "Distracted" => "Distracted",
+                "Idle" => "Idle",
+                "Break" => "Break",
+                "Absent" => "No signs of presence",
+                "Neutral" => "Neutral",
+                _ => "Waiting for data"
             };
         }
     }
@@ -166,24 +166,24 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
     public string AgentStatus => workspace.Components.Agent.Status;
     public string CameraStatus => workspace.Components.Vision.Status;
     public bool CanTestGaze => CanUse && workspace.CanTestGaze;
-    public string GazeButton => workspace.GazeEnabled ? "Отключить взгляд" : "Включить взгляд";
+    public string GazeButton => workspace.GazeEnabled ? "Disable gaze tracking" : "Enable gaze tracking";
     public string GazeLabel => !workspace.GazeEnabled ? "" : workspace.Api.Agent.CameraGaze?.Invoke() switch
     {
-        "Calibrating" => "Смотрите в центр экрана, держите голову неподвижно.",
-        "Center" => "Взгляд · по центру",
-        "Left" => "Взгляд · влево",
-        "Right" => "Взгляд · вправо",
-        "Up" => "Взгляд · вверх",
-        "Down" => "Взгляд · вниз",
-        "Unknown" => "Взгляд · не определён",
-        _ => "Взгляд · ожидание изображения"
+        "Calibrating" => "Look at the center of the screen and keep your head still.",
+        "Center" => "Gaze · center",
+        "Left" => "Gaze · left",
+        "Right" => "Gaze · right",
+        "Up" => "Gaze · up",
+        "Down" => "Gaze · down",
+        "Unknown" => "Gaze · unknown",
+        _ => "Gaze · waiting for camera"
     };
     public string AvatarStatus => workspace.Components.Avatar.Status;
     public string ActivityConsent => DescribeConsent(workspace.Privacy.TelemetryEnabled, ActivityApproved);
     public string CameraConsent => DescribeConsent(workspace.Privacy.CameraEnabled, CameraApproved);
     public bool MayCapture => workspace.ActivityForSession || workspace.CameraForSession;
     public string BackgroundStatus => MayCapture
-        ? "При активной сессии разрешён сбор в фоне." : "Сбор метрик на этом компьютере выключен.";
+        ? "Background collection is allowed during an active session." : "Tracking is off on this PC.";
     public AvatarVisibility Visibility => workspace.AvatarPreferences.Visibility;
     public string? AvatarId => workspace.AvatarPreferences.AvatarId;
     public NotificationIntensity Intensity => workspace.AvatarPreferences.Intensity;
@@ -207,14 +207,14 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
             if (await workspace.OpenAsync(null, null, ct))
                 await PopulateAsync(ct);
             else
-                _connection = "Готов к подключению";
+                _connection = "Ready to connect";
         }
     });
 
     internal Task SignInAsync(string email, string password, DesktopSettings settings) => ExecuteAsync(async ct =>
     {
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(password))
-            throw new ArgumentException("Введите электронную почту и пароль.");
+            throw new ArgumentException("Enter your email and password.");
         workspace.Settings = settings;
         ShowConnecting();
         await workspace.OpenAsync(email.Trim(), password, ct);
@@ -286,7 +286,7 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
     internal Task SelectAsync() => ExecuteAsync(async ct =>
     {
         if (Picked is not { } id)
-            throw new ArgumentException("Выберите сессию из списка.");
+            throw new ArgumentException("Select a session from the list.");
         await workspace.SelectAsync(id, ct);
         Feedback = "";
     });
@@ -294,12 +294,12 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
     internal Task CreateAsync(bool start = false, bool? activity = null, bool? camera = null) => ExecuteAsync(async ct =>
     {
         if (!CanCreateWhileBusy())
-            throw new ArgumentException("Обновите список и проверьте, сохранилась ли предыдущая сессия.");
+            throw new ArgumentException("Refresh the list to check whether the previous session was saved.");
         if (!int.TryParse(Duration, NumberStyles.None, CultureInfo.InvariantCulture, out var minutes) || minutes is < 1 or > 1440)
-            throw new ArgumentException("Продолжительность должна быть от 1 до 1440 минут.");
+            throw new ArgumentException("Duration must be between 1 and 1,440 minutes.");
         var goals = NewGoals.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (goals.Length > 100 || goals.Any(goal => goal.Length > 500))
-            throw new ArgumentException("Укажите до 100 целей. Длина каждой цели — до 500 символов.");
+            throw new ArgumentException("Add up to 100 goals, each up to 500 characters.");
         try
         {
             await workspace.CreateAsync(minutes * 60, PickedProfile, goals, ct, NewTitle.Trim(), activity, camera);
@@ -308,7 +308,7 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
             error is RemoteFailure { IsTransient: true })
         {
             _creationUnconfirmed = true;
-            throw new InvalidOperationException("Сервер не подтвердил создание. Обновите список перед повторной попыткой.", error);
+            throw new InvalidOperationException("The server did not confirm creation. Refresh the list before trying again.", error);
         }
 
         NewGoals = NewTitle = Feedback = "";
@@ -331,7 +331,7 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
     internal Task AddGoalAsync() => ExecuteAsync(async ct =>
     {
         if (string.IsNullOrWhiteSpace(GoalText) || GoalText.Length > 500)
-            throw new ArgumentException("Введите цель длиной до 500 символов.");
+            throw new ArgumentException("Enter a goal of up to 500 characters.");
         await workspace.AddGoalAsync(GoalText.Trim(), ct);
         GoalText = "";
     });
@@ -348,7 +348,7 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
         Feedback = "";
         var report = await workspace.Api.FeedbackAsync(Session!.Id, ct);
         var rating = report.Metrics.FirstOrDefault(m => m.Name == "Productivity" && m.Eligible);
-        var comparison = rating is null ? "" : $"Прошлая сопоставимая сессия · {rating.Previous} / 5. ";
+        var comparison = rating is null ? "" : FormattableString.Invariant($"Previous comparable session · {rating.Previous} / 5. ");
         Feedback = comparison + report.Recommendation;
         await ListAsync(_page, ct);
     });
@@ -360,7 +360,7 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
     internal Task SetWebsiteTrackingAsync(bool enabled) => ExecuteAsync(_ =>
     {
         if (enabled && !workspace.ActivityApproved)
-            throw new InvalidOperationException("Сначала разрешите сбор активности.");
+            throw new InvalidOperationException("Allow activity tracking first.");
         if (enabled)
             BrowserHost.Register(SettingsFile.DefaultDirectory);
         workspace.Api.Agent.Browser.Enabled = enabled;
@@ -398,7 +398,7 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
         _ = input.Api;
         _ = input.Dashboard;
         if (SignedIn && input.Api != _configured.Api)
-            throw new ArgumentException("Для смены сервера сначала выйдите из аккаунта.");
+            throw new ArgumentException("Sign out before changing servers.");
 
         var componentsChanged = input.AvatarFolder != Settings.AvatarFolder ||
             input.VisionFolder != Settings.VisionFolder || input.PythonPath != Settings.PythonPath ||
@@ -415,9 +415,9 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
             ShowConnecting();
             using var api = DesktopApi.Connect(input.Api);
             await api.WaitForReadyAsync(ct);
-            _connection = "Сервер готов";
+            _connection = "Server ready";
         }
-        Message = "Настройки сохранены.";
+        Message = "Settings saved.";
     });
 
     internal Task RetryAsync() => ExecuteAsync(async ct =>
@@ -445,7 +445,7 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
     {
         await ListAsync(1, ct);
         var profiles = await workspace.Api.ProfilesAsync(ct);
-        Profiles = [new(null, "Без профиля"), .. profiles.Items.Select(profile => new ProfileChoice(profile.Id, profile.Name))];
+        Profiles = [new(null, "No profile"), .. profiles.Items.Select(profile => new ProfileChoice(profile.Id, profile.Name))];
         var selected = Available.FirstOrDefault(s => s.Status == SessionStatus.Active);
         if (selected is null && _total > Available.Length)
         {
@@ -512,9 +512,9 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
                 Message = "";
             await action(ct);
             if (SignedIn)
-                _connection = "Подключён";
+                _connection = "Connected";
             if (workspace.Connection?.StorageFailed == true)
-                Message = "Windows не смогла прочитать или сохранить вход. Проверьте доступ к профилю.";
+                Message = "Windows could not read or save your sign-in. Check access to your Windows profile.";
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
         catch (Exception error)
@@ -525,22 +525,22 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
             {
                 await workspace.CloseAsync(revoke: false, expired: true);
                 ResetPresentation();
-                Message = "Срок входа истёк. Войдите снова.";
+                Message = "Your sign-in expired. Sign in again.";
             }
             else
             {
                 if (error is HttpRequestException or OperationCanceledException or TimeoutException ||
                     error is RemoteFailure { IsTransient: true, Status: not HttpStatusCode.TooManyRequests })
-                    _connection = "Нет связи с сервером";
+                    _connection = "Cannot reach the server";
                 else if (error is RemoteFailure)
-                    _connection = "Сервер ответил";
+                    _connection = "Server responded";
                 if (error is RemoteFailure { Status: HttpStatusCode.Conflict } && SignedIn)
                 {
                     try { await workspace.RefreshAsync(ct); }
                     catch (Exception refreshError) { Trace.TraceWarning("Session refresh: {0}", refreshError.GetType().Name); }
                 }
-                Message = Mode == "Локальный сервер" && error is HttpRequestException or OperationCanceledException
-                    ? $"Локальный API недоступен по адресу {Settings.ApiOrigin}. Запустите API или выберите Render в настройках."
+                Message = Mode == "Local server" && error is HttpRequestException or OperationCanceledException
+                    ? $"Local API unavailable at {Settings.ApiOrigin}. Start the API or select Render in Settings."
                     : Explain(error);
             }
             Trace.TraceWarning("Desktop action failed: {0}", error.GetType().Name);
@@ -550,7 +550,7 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
     private void ResetPresentation()
     {
         Available = [];
-        Profiles = [new(null, "Без профиля")];
+        Profiles = [new(null, "No profile")];
         Picked = null;
         PickedProfile = null;
         Feedback = NewTitle = "";
@@ -559,49 +559,49 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
         _page = 1;
         _total = 0;
         _creationUnconfirmed = false;
-        _connection = "Вход не выполнен";
+        _connection = "Sign-in failed";
     }
 
     private void Notify() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
 
     private void ShowConnecting()
     {
-        _connection = Mode == "Render" ? "Ожидает готовности Render · до 75 секунд" : "Проверяет доступность API";
+        _connection = Mode == "Render" ? "Waiting for Render · up to 75 seconds" : "Checking API availability";
         Notify();
     }
 
     private static string Explain(Exception error) => error switch
     {
-        RemoteFailure { Status: HttpStatusCode.Unauthorized } => "Проверьте электронную почту и пароль.",
-        RemoteFailure { Status: HttpStatusCode.TooManyRequests } => "Сервер ограничил частоту запросов. Повторите позже.",
-        RemoteFailure { Status: HttpStatusCode.Conflict } => "Состояние сессии изменилось. Проверьте обновлённые данные.",
-        RemoteFailure { Status: HttpStatusCode.NotFound } => "Сессия или профиль больше недоступны.",
-        RemoteFailure { Status: HttpStatusCode.Forbidden } => "Сервер отклонил действие. Проверьте разрешения.",
-        TimeoutException => "API не подтвердил готовность за 75 секунд. Попробуйте снова.",
+        RemoteFailure { Status: HttpStatusCode.Unauthorized } => "Check your email and password.",
+        RemoteFailure { Status: HttpStatusCode.TooManyRequests } => "Too many requests. Try again later.",
+        RemoteFailure { Status: HttpStatusCode.Conflict } => "The session status changed. Review the updated details.",
+        RemoteFailure { Status: HttpStatusCode.NotFound } => "The session or profile is no longer available.",
+        RemoteFailure { Status: HttpStatusCode.Forbidden } => "The server rejected this action. Check your permissions.",
+        TimeoutException => "The API did not become ready within 75 seconds. Try again.",
         RemoteFailure { IsTransient: true } or HttpRequestException or OperationCanceledException =>
-            "Сервер недоступен. Проверьте подключение и адрес.",
-        RemoteFailure => "Сервер отклонил запрос. Проверьте поля и состояние сессии.",
+            "Server unavailable. Check your connection and the server address.",
+        RemoteFailure => "The server rejected the request. Check the fields and session status.",
         VisionSetupException => error.Message,
         ArgumentException => error.Message,
         InvalidOperationException { InnerException: not null } => error.Message,
-        JsonException => "Не удалось прочитать данные. Проверьте адрес и версию сервера.",
-        IOException or UnauthorizedAccessException => "Не удалось прочитать или записать локальные настройки.",
-        _ => "Операция завершилась ошибкой. Повторите после проверки настроек."
+        JsonException => "Could not read the data. Check the server address and version.",
+        IOException or UnauthorizedAccessException => "Could not read or save local settings.",
+        _ => "The operation failed. Check Settings and try again."
     };
 
-    private static string DescribeConsent(bool enabled, bool approved) => approved ? "Разрешён сбор на этом ПК" :
-        enabled ? "Разрешено в аккаунте · ждёт подтверждения на этом ПК" : "Отключено в аккаунте";
+    private static string DescribeConsent(bool enabled, bool approved) => approved ? "Collection allowed on this PC" :
+        enabled ? "Allowed for this account · awaiting confirmation on this PC" : "Disabled for this account";
 
     private static string FormatDuration(double seconds) =>
         TimeSpan.FromSeconds(Math.Max(0, seconds)).ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture);
 
     private static string Name(SessionStatus status) => status switch
     {
-        SessionStatus.Planned => "Запланирована",
-        SessionStatus.Active => "В работе",
-        SessionStatus.Paused => "На паузе",
-        SessionStatus.Completed => "Завершена",
-        SessionStatus.Cancelled => "Отменена",
+        SessionStatus.Planned => "Planned",
+        SessionStatus.Active => "Active",
+        SessionStatus.Paused => "Paused",
+        SessionStatus.Completed => "Completed",
+        SessionStatus.Cancelled => "Cancelled",
         _ => status.ToString()
     };
 }

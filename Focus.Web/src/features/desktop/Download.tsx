@@ -63,7 +63,7 @@ export default function Download() {
             )}
             <p>
               Version {release.version} ·{' '}
-              {new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(
+              {new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' }).format(
                 new Date(release.date),
               )}{' '}
               · {Math.ceil(release.bytes / 1024 / 1024)} MiB

@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { releasesApi } from '../src/features/desktop/release'
 
+test.use({ locale: 'ru-RU' })
+
 test('shows a verified Windows ZIP and handles unavailable releases at mobile width', async ({
   page,
 }) => {
@@ -26,7 +28,7 @@ test('shows a verified Windows ZIP and handles unavailable releases at mobile wi
     'href',
     /desktop-v0.3.0\/FocusAssistant-0.3.0-win-x64.zip/,
   )
-  await expect(page.getByText('Version 0.3.0', { exact: false })).toBeVisible()
+  await expect(page.getByText('Version 0.3.0', { exact: false })).toContainText('Dec 20, 2026')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   await page.unroute(releasesApi)
   await page.route(releasesApi, (route) =>

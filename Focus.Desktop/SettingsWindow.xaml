@@ -1,123 +1,123 @@
 <Window x:Class="Focus.Desktop.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Настройки · Focus Assistant" Width="530" Height="620" MinWidth="460" MinHeight="410"
+        Title="Settings · Focus Assistant" Width="530" Height="620" MinWidth="460" MinHeight="410"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <DockPanel Margin="18">
         <StackPanel DockPanel.Dock="Bottom">
             <TextBlock x:Name="Error" Foreground="{DynamicResource Attention}" AutomationProperties.LiveSetting="Polite"/>
             <WrapPanel HorizontalAlignment="Right">
-                <Button Content="Отмена" IsCancel="True"/>
-                <Button Content="Сохранить" Style="{StaticResource Primary}" IsDefault="True" Click="Save_Click"/>
+                <Button Content="Cancel" IsCancel="True"/>
+                <Button Content="Save" Style="{StaticResource Primary}" IsDefault="True" Click="Save_Click"/>
             </WrapPanel>
         </StackPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,10,5">
-                <TextBlock Text="Внешний вид" Style="{StaticResource Section}"/>
-                <Button Content="Тема оформления" Click="Appearance_Click" IsEnabled="{Binding CanEditAppearance}"/>
-                <TextBlock Text="Аватар" Style="{StaticResource Section}" Margin="0,12,0,5"/>
-                <CheckBox x:Name="ShowPlayer" Content="Открывать Avatar при подключении к сессии"/>
+                <TextBlock Text="Appearance" Style="{StaticResource Section}"/>
+                <Button Content="Theme" Click="Appearance_Click" IsEnabled="{Binding CanEditAppearance}"/>
+                <TextBlock Text="Avatar" Style="{StaticResource Section}" Margin="0,12,0,5"/>
+                <CheckBox x:Name="ShowPlayer" Content="Show Avatar when joining a session"/>
                 <StackPanel x:Name="AvatarOptions">
-                    <TextBlock Text="Персонаж аккаунта"/>
+                    <TextBlock Text="Account character"/>
                     <ListBox x:Name="Characters" SelectedValuePath="Tag" Background="{DynamicResource Surface}"
-                             Foreground="{DynamicResource Ink}" AutomationProperties.Name="Персонаж аккаунта"
+                             Foreground="{DynamicResource Ink}" AutomationProperties.Name="Account character"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" Margin="0,6,0,10">
                         <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ListBox.ItemsPanel>
                         <ListBoxItem Tag="orbit"><StackPanel><Image Source="Avatars/orbit.png" Width="54" Height="54"/><TextBlock Text="Orbit" TextAlignment="Center"/></StackPanel></ListBoxItem>
                         <ListBoxItem Tag="frog"><StackPanel><Image Source="Avatars/frog.png" Width="54" Height="54"/><TextBlock Text="Frog" TextAlignment="Center"/></StackPanel></ListBoxItem>
                         <ListBoxItem Tag="fox"><StackPanel><Image Source="Avatars/fox.png" Width="54" Height="54"/><TextBlock Text="Fox" TextAlignment="Center"/></StackPanel></ListBoxItem>
                     </ListBox>
-                    <TextBlock Text="Видимость в аккаунте"/>
-                    <ComboBox x:Name="AvatarVisibilityBox" DisplayMemberPath="Label" SelectedValuePath="Value" AutomationProperties.Name="Видимость аватара"/>
-                    <TextBlock Text="Интенсивность реакций"/>
-                    <ComboBox x:Name="IntensityBox" DisplayMemberPath="Label" SelectedValuePath="Value" AutomationProperties.Name="Интенсивность реакций"/>
+                    <TextBlock Text="Account visibility"/>
+                    <ComboBox x:Name="AvatarVisibilityBox" DisplayMemberPath="Label" SelectedValuePath="Value" AutomationProperties.Name="Avatar visibility"/>
+                    <TextBlock Text="Reaction intensity"/>
+                    <ComboBox x:Name="IntensityBox" DisplayMemberPath="Label" SelectedValuePath="Value" AutomationProperties.Name="Reaction intensity"/>
                 </StackPanel>
                 <StackPanel Visibility="{Binding SignedIn, Converter={StaticResource ShowWhenTrue}}">
-                    <TextBlock Text="Рабочие профили" Style="{StaticResource Section}" Margin="0,12,0,5"/>
-                    <Button Content="Выбрать из открытых приложений" Click="Applications_Click" IsEnabled="{Binding CanUse}"/>
-                    <TextBlock Text="Конфиденциальность" Style="{StaticResource Section}" Margin="0,12,0,5"/>
-                    <TextBlock Text="Разрешения аккаунта" Foreground="{DynamicResource Muted}" Margin="0,0,0,5"/>
-                    <TextBlock Text="Активность и имена приложений"/>
+                    <TextBlock Text="Work profiles" Style="{StaticResource Section}" Margin="0,12,0,5"/>
+                    <Button Content="Choose from open applications" Click="Applications_Click" IsEnabled="{Binding CanUse}"/>
+                    <TextBlock Text="Privacy" Style="{StaticResource Section}" Margin="0,12,0,5"/>
+                    <TextBlock Text="Account permissions" Foreground="{DynamicResource Muted}" Margin="0,0,0,5"/>
+                    <TextBlock Text="Activity and application names"/>
                     <TextBlock Text="{Binding ActivityConsent}" Foreground="{DynamicResource Muted}"/>
                     <WrapPanel>
-                        <Button Content="Разрешить" Click="AllowActivity_Click" IsEnabled="{Binding CanUse}"/>
-                        <Button Content="Отозвать согласие" Click="DenyActivity_Click" IsEnabled="{Binding CanUse}"/>
+                        <Button Content="Allow" Click="AllowActivity_Click" IsEnabled="{Binding CanUse}"/>
+                        <Button Content="Revoke consent" Click="DenyActivity_Click" IsEnabled="{Binding CanUse}"/>
                     </WrapPanel>
-                    <TextBlock Text="Камера · локальная обработка" Margin="0,7,0,0"/>
-                    <TextBlock Text="При включённой камере взгляд помогает определить чтение. Время взгляда на экран передаётся в виде сводных данных." TextWrapping="Wrap"/>
+                    <TextBlock Text="Camera · local processing" Margin="0,7,0,0"/>
+                    <TextBlock Text="Gaze helps estimate reading. The server receives aggregate camera metrics, including time spent looking at the screen." TextWrapping="Wrap"/>
                     <TextBlock Text="{Binding CameraConsent}" Foreground="{DynamicResource Muted}"/>
                     <WrapPanel>
-                        <Button Content="Разрешить" Click="AllowCamera_Click" IsEnabled="{Binding CanUse}"/>
-                        <Button Content="Отозвать согласие" Click="DenyCamera_Click" IsEnabled="{Binding CanUse}"/>
+                        <Button Content="Allow" Click="AllowCamera_Click" IsEnabled="{Binding CanUse}"/>
+                        <Button Content="Revoke consent" Click="DenyCamera_Click" IsEnabled="{Binding CanUse}"/>
                         <Button Content="{Binding GazeButton}" Click="Gaze_Click" IsEnabled="{Binding CanTestGaze}"/>
                     </WrapPanel>
                     <TextBlock Text="{Binding GazeLabel}"/>
                     <StackPanel Visibility="{Binding CanChangeTracking, Converter={StaticResource ShowWhenTrue}}">
-                        <TextBlock Text="Только эта сессия" FontWeight="SemiBold" Margin="0,9,0,0"/>
-                        <CheckBox x:Name="SessionActivity" Content="Собирать активность" IsEnabled="{Binding ActivityApproved}"
+                        <TextBlock Text="This session only" FontWeight="SemiBold" Margin="0,9,0,0"/>
+                        <CheckBox x:Name="SessionActivity" Content="Track activity" IsEnabled="{Binding ActivityApproved}"
                                   IsChecked="{Binding ActivityEnabled, Mode=OneWay}" Click="SessionTracking_Click"/>
-                        <CheckBox x:Name="SessionCamera" Content="Использовать камеру" IsEnabled="{Binding CameraApproved}"
+                        <CheckBox x:Name="SessionCamera" Content="Use camera" IsEnabled="{Binding CameraApproved}"
                                   IsChecked="{Binding CameraEnabled, Mode=OneWay}" Click="SessionTracking_Click"/>
                     </StackPanel>
-                    <TextBlock Text="Сайты · Chrome и Edge" Style="{StaticResource Section}" Margin="0,10,0,4"/>
-                    <CheckBox x:Name="Websites" Content="Учитывать активный сайт до выхода из аккаунта или приложения"
+                    <TextBlock Text="Websites · Chrome and Edge" Style="{StaticResource Section}" Margin="0,10,0,4"/>
+                    <CheckBox x:Name="Websites" Content="Track websites until sign-out or exit"
                               IsEnabled="{Binding ActivityApproved}" IsChecked="{Binding WebsiteTracking, Mode=OneWay}"
                               Click="Websites_Click"/>
                     <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}"
-                               Text="Нужно расширение Focus Assistant. На сервер передаются только домены из профиля. Адреса страниц и заголовки не сохраняются."/>
+                               Text="Requires the Focus Assistant extension. Only domains in your profile reach the server. Page URLs and titles are never stored."/>
                     <DockPanel Margin="0,6,0,0">
                         <ComboBox x:Name="ExtensionBrowser" DockPanel.Dock="Left" DisplayMemberPath="Name"
-                                  Margin="0,4,8,4" AutomationProperties.Name="Браузер для установки расширения"
+                                  Margin="0,4,8,4" AutomationProperties.Name="Browser for extension setup"
                                   SelectionChanged="ExtensionBrowser_Changed"/>
-                        <Button Content="Подключить расширение" Click="ConnectExtension_Click"
-                                ToolTip="Открыть страницу расширений и скопировать путь к папке Browser"/>
+                        <Button Content="Connect extension" Click="ConnectExtension_Click"
+                                ToolTip="Open the extensions page and copy the path to the Browser folder"/>
                     </DockPanel>
                     <TextBlock x:Name="ExtensionHint" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                                Foreground="{DynamicResource Muted}"/>
                     <TextBox x:Name="ExtensionPath" IsReadOnly="True" Visibility="Collapsed"
-                             AutomationProperties.Name="Путь к папке расширения"/>
+                             AutomationProperties.Name="Extension folder path"/>
                     <TextBlock x:Name="RuleMessage" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
                 </StackPanel>
-                <TextBlock Text="Общие" Style="{StaticResource Section}" Margin="0,12,0,5"/>
-                <CheckBox x:Name="Minimize" Content="При сворачивании или закрытии оставаться в системном трее"/>
-                <Button Content="Выйти из аккаунта" Click="Logout_Click" IsEnabled="{Binding CanUse}"
+                <TextBlock Text="General" Style="{StaticResource Section}" Margin="0,12,0,5"/>
+                <CheckBox x:Name="Minimize" Content="Stay in the tray when minimized or closed"/>
+                <Button Content="Sign out" Click="Logout_Click" IsEnabled="{Binding CanUse}"
                         Visibility="{Binding SignedIn, Converter={StaticResource ShowWhenTrue}}"/>
-                <Expander Header="Дополнительно и диагностика" Margin="0,12,0,0">
+                <Expander Header="Advanced settings and diagnostics" Margin="0,12,0,0">
                     <StackPanel Margin="0,12,0,0">
                         <TextBlock Text="{Binding AgentStatus}"/>
                         <TextBlock Text="{Binding CameraStatus}"/>
                         <TextBlock Text="{Binding AvatarStatus}"/>
-                        <Button Content="Переподключить" IsEnabled="{Binding CanUse}" Click="Retry_Click"/>
-                <TextBlock Text="Подключение" Style="{StaticResource Section}"/>
+                        <Button Content="Reconnect" IsEnabled="{Binding CanUse}" Click="Retry_Click"/>
+                <TextBlock Text="Connection" Style="{StaticResource Section}"/>
                 <StackPanel x:Name="ServerControls">
                     <WrapPanel>
                         <Button Content="Render" Click="Cloud_Click"/>
-                        <Button Content="Локальный сервер" Click="Local_Click"/>
+                        <Button Content="Local server" Click="Local_Click"/>
                     </WrapPanel>
-                    <TextBlock Text="Адрес API"/>
-                    <TextBox x:Name="ApiAddress" AutomationProperties.Name="Адрес API"/>
+                    <TextBlock Text="API address"/>
+                    <TextBox x:Name="ApiAddress" AutomationProperties.Name="API address"/>
                 </StackPanel>
-                <TextBlock x:Name="ServerHint" Text="Для смены API сначала выйдите из аккаунта." Foreground="{DynamicResource Muted}" Visibility="Collapsed"/>
-                <TextBlock Text="Адрес веб-приложения"/>
-                <TextBox x:Name="WebAddress" AutomationProperties.Name="Адрес веб-приложения"/>
-                <TextBlock Text="Папка с FocusAvatar.exe · пусто для папки Avatar рядом с приложением"/>
+                <TextBlock x:Name="ServerHint" Text="Sign out before changing the API address." Foreground="{DynamicResource Muted}" Visibility="Collapsed"/>
+                <TextBlock Text="Web app address"/>
+                <TextBox x:Name="WebAddress" AutomationProperties.Name="Web app address"/>
+                <TextBlock Text="Folder containing FocusAvatar.exe · leave blank for the bundled Avatar folder"/>
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="Выбрать" Click="PickAvatar_Click" Margin="8,4,0,8"/>
-                    <TextBox x:Name="AvatarFolder" AutomationProperties.Name="Папка Avatar"/>
+                    <Button DockPanel.Dock="Right" Content="Browse" Click="PickAvatar_Click" Margin="8,4,0,8"/>
+                    <TextBox x:Name="AvatarFolder" AutomationProperties.Name="Avatar folder"/>
                 </DockPanel>
                 <TextBlock Text="Vision" Style="{StaticResource Section}" Margin="0,12,0,5"/>
-                <TextBlock Text="Папка с vision.py · пусто для папки Vision рядом с приложением"/>
+                <TextBlock Text="Folder containing vision.py · leave blank for the bundled Vision folder"/>
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="Выбрать" Click="PickVision_Click" Margin="8,4,0,8"/>
-                    <TextBox x:Name="VisionFolder" AutomationProperties.Name="Папка Vision"/>
+                    <Button DockPanel.Dock="Right" Content="Browse" Click="PickVision_Click" Margin="8,4,0,8"/>
+                    <TextBox x:Name="VisionFolder" AutomationProperties.Name="Vision folder"/>
                 </DockPanel>
-                <TextBlock Text="Python с зависимостями Vision · пусто для .venv внутри папки Vision"/>
+                <TextBlock Text="Python with Vision dependencies · leave blank for the default runtime"/>
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="Выбрать" Click="PickPython_Click" Margin="8,4,0,8"/>
-                    <TextBox x:Name="PythonPath" AutomationProperties.Name="Путь к Python"/>
+                    <Button DockPanel.Dock="Right" Content="Browse" Click="PickPython_Click" Margin="8,4,0,8"/>
+                    <TextBox x:Name="PythonPath" AutomationProperties.Name="Python path"/>
                 </DockPanel>
-                <TextBlock Text="Индекс камеры"/>
-                <TextBox x:Name="Camera" MaxLength="2" Width="65" HorizontalAlignment="Left" AutomationProperties.Name="Индекс камеры"/>
+                <TextBlock Text="Camera index"/>
+                <TextBox x:Name="Camera" MaxLength="2" Width="65" HorizontalAlignment="Left" AutomationProperties.Name="Camera index"/>
                     </StackPanel>
                 </Expander>
             </StackPanel>

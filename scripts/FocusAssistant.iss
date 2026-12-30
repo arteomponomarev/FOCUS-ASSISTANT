@@ -33,7 +33,6 @@ Uninstallable=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
-Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
@@ -50,11 +49,8 @@ Filename: "{app}\Focus.Desktop.exe"; Description: "{cm:LaunchProgram,Focus Assis
 
 [CustomMessages]
 english.ClosePrompt=Save your work first. This will close Focus Assistant and stop local collection. Your server session will remain open. Continue?
-russian.ClosePrompt=Сначала сохраните работу. Focus Assistant закроется, локальный сбор остановится. Сессия на сервере останется открытой. Продолжить?
 english.CloseFailed=Exit Focus Assistant from the notification area and close any running Avatar or Agent before continuing.
-russian.CloseFailed=Завершите Focus Assistant через системный трей и закройте запущенные Avatar и Agent перед продолжением.
 english.DataNotice=Local preferences and account history are retained during updates and uninstall.
-russian.DataNotice=При обновлении и удалении сохраняются локальные настройки и история аккаунта.
 
 [Code]
 const

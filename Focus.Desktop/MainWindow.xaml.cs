@@ -40,12 +40,12 @@ public partial class MainWindow : Window
         })));
 
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Открыть Focus Assistant", null, (_, _) => RestoreWindow());
-        _pause = new Forms.ToolStripMenuItem("Пауза", null, async (_, _) => await _model.TransitionAsync("pause"));
-        _resume = new Forms.ToolStripMenuItem("Продолжить", null, async (_, _) => await _model.TransitionAsync("resume"));
+        menu.Items.Add("Open Focus Assistant", null, (_, _) => RestoreWindow());
+        _pause = new Forms.ToolStripMenuItem("Pause", null, async (_, _) => await _model.TransitionAsync("pause"));
+        _resume = new Forms.ToolStripMenuItem("Resume", null, async (_, _) => await _model.TransitionAsync("resume"));
         menu.Items.Add(_pause);
         menu.Items.Add(_resume);
-        menu.Items.Add("Завершить приложение", null, async (_, _) => await ExitAsync());
+        menu.Items.Add("Exit Focus Assistant", null, async (_, _) => await ExitAsync());
 
         _icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!)
             ?? throw new InvalidOperationException("Application icon missing.");
@@ -91,12 +91,12 @@ public partial class MainWindow : Window
     {
         _pause.Enabled = _model.CanPause;
         _resume.Enabled = _model.CanResume;
-        var activity = _model.MayCapture ? " · сбор разрешён" : "";
+        var activity = _model.MayCapture ? " · tracking allowed" : "";
         _tray.Text = $"Focus Assistant · {_model.Session?.Status switch
         {
-            SessionStatus.Active => "В работе",
-            SessionStatus.Paused => "На паузе",
-            _ => "Без активной сессии"
+            SessionStatus.Active => "Active",
+            SessionStatus.Paused => "Paused",
+            _ => "No active session"
         }}{activity}";
     }
 
@@ -145,7 +145,7 @@ public partial class MainWindow : Window
         catch (Exception error) when (error is Win32Exception or InvalidOperationException or ArgumentException)
         {
             Trace.TraceWarning("Browser launch failed: {0}", error.GetType().Name);
-            System.Windows.MessageBox.Show(this, "Не удалось открыть браузер. Проверьте адрес в настройках.", "Focus Assistant");
+            System.Windows.MessageBox.Show(this, "Could not open the browser. Check the address in Settings.", "Focus Assistant");
         }
     }
 
@@ -165,7 +165,7 @@ public partial class MainWindow : Window
     private async void Create_Click(object sender, RoutedEventArgs e)
     {
         if (_model.IsActive && System.Windows.MessageBox.Show(this,
-            "Текущая сессия будет поставлена на паузу перед созданием новой. Продолжить?",
+            "Your current session will pause before the new one is created. Continue?",
             "Focus Assistant", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
             return;
         var dialog = new NewSessionWindow(_model) { Owner = this };
@@ -212,7 +212,7 @@ public partial class MainWindow : Window
             dialog.Submit = async result =>
             {
                 if (!_model.Reviewing(id))
-                    return "Состояние сессии изменилось. Обновите список.";
+                    return "The session status changed. Refresh the list.";
                 await _model.CompleteAsync(result);
                 return _model.Session?.Id == id && _model.IsCompleted ? null : _model.Message;
             };
@@ -239,7 +239,7 @@ public partial class MainWindow : Window
     private void HideToTray()
     {
         Hide();
-        _tray.ShowBalloonTip(2500, "Focus Assistant в трее", _model.BackgroundStatus, Forms.ToolTipIcon.Info);
+        _tray.ShowBalloonTip(2500, "Focus Assistant is in the system tray", _model.BackgroundStatus, Forms.ToolTipIcon.Info);
     }
 
     private void RestoreWindow()

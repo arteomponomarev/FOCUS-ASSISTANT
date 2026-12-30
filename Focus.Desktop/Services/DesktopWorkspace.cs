@@ -219,7 +219,7 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
     internal Task ToggleGazeAsync()
     {
         if (!CanTestGaze)
-            throw new InvalidOperationException("Сначала запустите сессию и разрешите камеру.");
+            throw new InvalidOperationException("Start a session and allow camera access first.");
         _gazeDisabled = GazeEnabled;
         return ReconcileAsync();
     }

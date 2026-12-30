@@ -286,7 +286,7 @@ public sealed class PostgresDesktopTests
         {
             await components.ApplyAsync(new DesktopSettings(AvatarFolder: player),
                 desktop, account.Id, session, new ComponentPlan(false, false, true), () => AppearanceSettings.Default);
-            while (components.Avatar.Status != "Подключён к сессии")
+            while (components.Avatar.Status != "Connected to session")
             {
                 if (limit.IsCancellationRequested)
                     throw new TimeoutException(components.Avatar.Status);

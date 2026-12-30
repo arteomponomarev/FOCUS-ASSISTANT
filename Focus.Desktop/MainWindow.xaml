@@ -15,7 +15,7 @@
                     </StackPanel>
                 </StackPanel>
                 <Button Grid.Column="1" Content="⚙" FontSize="21" Width="40" Padding="0" Margin="0"
-                        ToolTip="Настройки" AutomationProperties.Name="Настройки" Click="Settings_Click" IsEnabled="{Binding CanOpenSettings}"/>
+                        ToolTip="Settings" AutomationProperties.Name="Settings" Click="Settings_Click" IsEnabled="{Binding CanOpenSettings}"/>
             </Grid>
         </Border>
         <Border DockPanel.Dock="Bottom" Background="{DynamicResource Surface}" Padding="18,7"
@@ -27,7 +27,7 @@
                                Visibility="{Binding SignedIn, Converter={StaticResource ShowWhenTrue}}"/>
                     <TextBlock Text="{Binding Message}" MaxHeight="52" ToolTip="{Binding Message}" Foreground="{DynamicResource Attention}" AutomationProperties.LiveSetting="Polite"/>
                 </StackPanel>
-                <Button Grid.Column="1" Content="В _трей" Click="Tray_Click" Margin="12,0,0,0"/>
+                <Button Grid.Column="1" Content="Minimize to _tray" Click="Tray_Click" Margin="12,0,0,0"/>
             </Grid>
         </Border>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -35,17 +35,17 @@
                 <Border Style="{StaticResource Card}" MaxWidth="480" VerticalAlignment="Top"
                         Visibility="{Binding IsSignedOut, Converter={StaticResource ShowWhenTrue}}">
                     <StackPanel>
-                        <TextBlock Text="Вход в аккаунт" Style="{StaticResource Title}"/>
-                        <TextBlock Text="Используйте тот же аккаунт, что и в веб-приложении."
+                        <TextBlock Text="Sign in" Style="{StaticResource Title}"/>
+                        <TextBlock Text="Use the same account as in the web app."
                                    Foreground="{DynamicResource Muted}" Margin="0,7,0,16"/>
-                        <Label Content="_Электронная почта" Target="{Binding ElementName=Email}" Padding="0"/>
+                        <Label Content="_Email" Target="{Binding ElementName=Email}" Padding="0"/>
                         <TextBox x:Name="Email" MaxLength="320" IsEnabled="{Binding CanSignIn}"/>
-                        <Label Content="_Пароль" Target="{Binding ElementName=Password}" Padding="0"/>
+                        <Label Content="_Password" Target="{Binding ElementName=Password}" Padding="0"/>
                         <PasswordBox x:Name="Password" MaxLength="128" IsEnabled="{Binding CanSignIn}"/>
-                        <CheckBox x:Name="Remember" Content="Запомнить вход в этом профиле Windows" IsEnabled="{Binding CanSignIn}"/>
+                        <CheckBox x:Name="Remember" Content="Remember me on this Windows profile" IsEnabled="{Binding CanSignIn}"/>
                         <WrapPanel>
-                            <Button Content="_Войти" Style="{StaticResource Primary}" IsDefault="True" IsEnabled="{Binding CanSignIn}" Click="Login_Click"/>
-                            <Button Content="Создать аккаунт в браузере" Click="Register_Click"/>
+                            <Button Content="_Sign in" Style="{StaticResource Primary}" IsDefault="True" IsEnabled="{Binding CanSignIn}" Click="Login_Click"/>
+                            <Button Content="Create account in browser" Click="Register_Click"/>
                         </WrapPanel>
                     </StackPanel>
                 </Border>
@@ -67,21 +67,21 @@
                                 <StackPanel Visibility="{Binding IsCompleted, Converter={StaticResource ShowWhenTrue}}">
                                     <TextBlock Text="{Binding ResultSummary}" FontWeight="SemiBold"/>
                                     <TextBlock Text="{Binding Feedback}" Margin="0,5,0,0"/>
-                                    <Button Content="Полный анализ на сайте ↗" Click="Analysis_Click"/>
+                                    <Button Content="Full analysis on web ↗" Click="Analysis_Click"/>
                                 </StackPanel>
                                 <WrapPanel Margin="0,8,0,0">
-                                    <Button Content="_Начать" Style="{StaticResource Primary}" IsEnabled="{Binding CanStart}" Click="Start_Click"
+                                    <Button Content="_Start" Style="{StaticResource Primary}" IsEnabled="{Binding CanStart}" Click="Start_Click"
                                             Visibility="{Binding IsPlanned, Converter={StaticResource ShowWhenTrue}}"/>
-                                    <Button Content="_Пауза" Style="{StaticResource Primary}" IsEnabled="{Binding CanPause}" Click="Pause_Click"
+                                    <Button Content="_Pause" Style="{StaticResource Primary}" IsEnabled="{Binding CanPause}" Click="Pause_Click"
                                             Visibility="{Binding IsActive, Converter={StaticResource ShowWhenTrue}}"/>
-                                    <Button Content="_Продолжить" Style="{StaticResource Primary}" IsEnabled="{Binding CanResume}" Click="Resume_Click"
+                                    <Button Content="_Resume" Style="{StaticResource Primary}" IsEnabled="{Binding CanResume}" Click="Resume_Click"
                                             Visibility="{Binding IsPaused, Converter={StaticResource ShowWhenTrue}}"/>
-                                    <Button Content="_Завершить" IsEnabled="{Binding CanComplete}" Click="Finish_Click"
+                                    <Button Content="_Finish" IsEnabled="{Binding CanComplete}" Click="Finish_Click"
                                             Visibility="{Binding CanReview, Converter={StaticResource ShowWhenTrue}}"/>
-                                    <Button Content="Показать аватар" IsEnabled="{Binding CanShowAvatar}" Click="ShowAvatar_Click"/>
+                                    <Button Content="Show Avatar" IsEnabled="{Binding CanShowAvatar}" Click="ShowAvatar_Click"/>
                                 </WrapPanel>
                             </StackPanel>
-                            <Button Content="+  Новая сессия" FontSize="16" MinHeight="46" Click="Create_Click"
+                            <Button Content="+  New session" FontSize="16" MinHeight="46" Click="Create_Click"
                                     IsEnabled="{Binding CanCreate}" Margin="0,10,0,4">
                                 <Button.Style>
                                     <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -94,12 +94,12 @@
                                     </Style>
                                 </Button.Style>
                             </Button>
-                            <Button Content="Открыть веб-панель ↗" Click="Analytics_Click" Margin="0,4,0,0"/>
+                            <Button Content="Open web dashboard ↗" Click="Analytics_Click" Margin="0,4,0,0"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
-                            <TextBlock Text="Недавние сессии" Style="{StaticResource Section}"/>
+                            <TextBlock Text="Recent sessions" Style="{StaticResource Section}"/>
                             <ItemsControl ItemsSource="{Binding Recent}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -111,14 +111,14 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <WrapPanel>
-                                <Button Content="Все сессии" Click="Select_Click" IsEnabled="{Binding CanUse}"/>
-                                <Button Content="Обновить" Click="List_Click" IsEnabled="{Binding CanUse}"/>
+                                <Button Content="All sessions" Click="Select_Click" IsEnabled="{Binding CanUse}"/>
+                                <Button Content="Refresh" Click="List_Click" IsEnabled="{Binding CanUse}"/>
                             </WrapPanel>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}" Visibility="{Binding HasSession, Converter={StaticResource ShowWhenTrue}}">
                         <StackPanel>
-                            <TextBlock Text="Цели" Style="{StaticResource Section}"/>
+                            <TextBlock Text="Goals" Style="{StaticResource Section}"/>
                             <ItemsControl ItemsSource="{Binding Goals}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -127,8 +127,8 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <DockPanel Visibility="{Binding IsPlanned, Converter={StaticResource ShowWhenTrue}}">
-                                <Button DockPanel.Dock="Right" Content="Добавить цель" Click="Goal_Click" Margin="8,4,0,8" IsEnabled="{Binding CanStart}"/>
-                                <TextBox Text="{Binding GoalText, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" AutomationProperties.Name="Новая цель"/>
+                                <Button DockPanel.Dock="Right" Content="Add goal" Click="Goal_Click" Margin="8,4,0,8" IsEnabled="{Binding CanStart}"/>
+                                <TextBox Text="{Binding GoalText, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" AutomationProperties.Name="New goal"/>
                             </DockPanel>
                         </StackPanel>
                     </Border>

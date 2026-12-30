@@ -17,7 +17,7 @@ internal sealed record FocusSessionInfo(Guid Id, SessionStatus Status, DateTimeO
     double ActiveSeconds, Goal[] Goals, Guid? WorkProfileId = null, string? Title = null,
     int? SelfReportedProductivity = null)
 {
-    internal string DisplayTitle => Title ?? Goals.FirstOrDefault()?.Description ?? "Рабочая сессия";
+    internal string DisplayTitle => Title ?? Goals.FirstOrDefault()?.Description ?? "Focus session";
 }
 internal sealed record SessionFeedback(string Recommendation, FeedbackMetric[] Metrics);
 internal sealed record FeedbackMetric(string Name, double? Previous, double? Current, bool Eligible);
@@ -83,7 +83,7 @@ internal sealed class DesktopApi(HttpClient http, TimeProvider clock) : IDisposa
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested && deadline.IsCancellationRequested)
         {
-            throw new TimeoutException("Сервер не подтвердил готовность за 75 секунд.");
+            throw new TimeoutException("The server did not become ready within 75 seconds.");
         }
     }
 

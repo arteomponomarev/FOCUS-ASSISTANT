@@ -15,10 +15,10 @@ public partial class CompletionWindow : Window
 
     private static readonly Choice[] Outcomes =
     [
-        new(GoalStatus.Pending, "Оставить без оценки"),
-        new(GoalStatus.Completed, "Выполнена"),
-        new(GoalStatus.PartiallyCompleted, "Частично выполнена"),
-        new(GoalStatus.NotCompleted, "Не выполнена")
+        new(GoalStatus.Pending, "Leave pending"),
+        new(GoalStatus.Completed, "Completed"),
+        new(GoalStatus.PartiallyCompleted, "Partially completed"),
+        new(GoalStatus.NotCompleted, "Not completed")
     ];
 
     private readonly Dictionary<Guid, ComboBox> _goals = new();
@@ -37,7 +37,7 @@ public partial class CompletionWindow : Window
                 ItemsSource = goal.Status == GoalStatus.Pending
                     ? Outcomes
                     : Outcomes.Select(choice => choice.Value == GoalStatus.Pending
-                        ? new Choice(GoalStatus.Pending, "Сохранить текущий результат")
+                        ? new Choice(GoalStatus.Pending, "Keep current outcome")
                         : choice).ToArray(),
                 SelectedValuePath = nameof(Choice.Value),
                 DisplayMemberPath = nameof(Choice.Label),
@@ -52,7 +52,7 @@ public partial class CompletionWindow : Window
     internal void SetHeader(string title, string time)
     {
         SessionName.Text = title;
-        Time.Text = "Активное время / план · " + time;
+        Time.Text = "Active time / planned · " + time;
     }
 
     internal Completion? Result { get; private set; }
@@ -65,7 +65,7 @@ public partial class CompletionWindow : Window
             return;
         if (Concentration.SelectedItem is not int concentration || Productivity.SelectedItem is not int productivity)
         {
-            Error.Text = "Оцените концентрацию и продуктивность.";
+            Error.Text = "Rate your concentration and productivity.";
             return;
         }
 

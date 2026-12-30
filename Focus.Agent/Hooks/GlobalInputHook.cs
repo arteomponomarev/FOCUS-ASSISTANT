@@ -89,7 +89,7 @@ namespace Focus.Agent.Hooks
             {
                 _hookThreadId = NativeMethods.GetCurrentThreadId();
 
-                // Создаём message queue для этого потока.
+                // Create the message queue for this thread.
                 NativeMethods.PeekMessage(
                     out _,
                     IntPtr.Zero,

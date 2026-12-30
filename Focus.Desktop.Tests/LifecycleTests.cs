@@ -63,7 +63,7 @@ public sealed class LifecycleTests
         finally { await worker.StopAsync(discard: true); }
         Assert.Equal(1, started);
         Assert.False(finalUpload);
-        Assert.Equal("Выключен", worker.Status);
+        Assert.Equal("Off", worker.Status);
     }
 
     [Fact]
