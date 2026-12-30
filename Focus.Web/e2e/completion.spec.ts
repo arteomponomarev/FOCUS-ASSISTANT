@@ -120,7 +120,10 @@ test('daily charts retain visible bars across themes, ranges and screen widths',
     data: { plannedDurationSeconds: 900 },
   })
   const path = '/api/v1/sessions/' + (await created.json()).id
-  await request.post(path + '/start', { headers })
+  const started = await request.post(path + '/start', { headers })
+  expect(started.ok()).toBe(true)
+  const { startedAt } = await started.json()
+  expect(startedAt).toBeTruthy()
   expect(
     (
       await request.post(path + '/complete', {
@@ -143,15 +146,26 @@ test('daily charts retain visible bars across themes, ranges and screen widths',
       expect((await saved).ok()).toBe(true)
     }
     await nav(page, 'Analytics').click()
-    const chart = page.locator('.chart-plot').first()
+    const chart = page.getByRole('region', { name: 'Productivity trend' }).locator('.chart-plot')
     await chart.waitFor()
     for (const days of [7, 30, 90]) {
-      const start = new Date()
-      start.setDate(start.getDate() - days + 1)
-      const value = [start.getFullYear(), start.getMonth() + 1, start.getDate()]
-        .map((x) => String(x).padStart(2, '0'))
-        .join('-')
-      await page.getByLabel('From date').fill(value)
+      // Anchor every range to the recorded session, in the browser's calendar.
+      const dates = await page.evaluate(
+        ({ startedAt, days }) => {
+          const date = new Date(startedAt)
+          const format = (day: Date) =>
+            [day.getFullYear(), day.getMonth() + 1, day.getDate()]
+              .map((x) => String(x).padStart(2, '0'))
+              .join('-')
+          const through = format(date)
+          date.setDate(date.getDate() - days + 1)
+          return { through, from: format(date) }
+        },
+        { startedAt, days },
+      )
+      await page.getByLabel('Through date').fill(dates.through)
+      await page.getByLabel('From date').fill(dates.from)
+      await expect(page.getByLabel('From date')).toHaveValue(dates.from)
       await expect(chart.locator('.chart-column')).toHaveCount(days)
       for (const width of [375, 768, 1440]) {
         await page.setViewportSize({ width, height: 900 })
