@@ -50,6 +50,9 @@ try {
     }
     dotnet publish Focus.Desktop/Focus.Desktop.csproj @publish
     if ($LASTEXITCODE -ne 0) { throw 'Desktop publish failed.' }
+    foreach ($file in 'Browser/manifest.json', 'Browser/worker.js') {
+        if (!(Test-Path -LiteralPath (Join-Path $Output $file) -PathType Leaf)) { throw "Missing $file" }
+    }
 
     if ($AvatarFolder) {
         Copy-Item -LiteralPath $AvatarFolder -Destination (Join-Path $Output 'Avatar') -Recurse

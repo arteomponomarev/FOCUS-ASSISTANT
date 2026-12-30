@@ -19,7 +19,7 @@ public partial class NewSessionWindow : Window
             Profiles.SelectedIndex = 0;
         ActivityBox.IsChecked = model.ActivityApproved;
         CameraBox.IsChecked = model.CameraApproved;
-        ConsentNote.Text = "Включение разрешает сбор в аккаунте и на этом ПК. Снятие галочки действует только для этой сессии.";
+        ConsentNote.Text = "Включение разрешает сбор в аккаунте и на этом ПК. Снятие галочки действует только для этой сессии. Камера оценивает присутствие и взгляд для распознавания чтения.";
         foreach (var goal in model.NewGoals.Split('\n', StringSplitOptions.RemoveEmptyEntries))
             AddGoal(goal);
         Loaded += (_, _) => NameInput.Focus();

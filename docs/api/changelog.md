@@ -1,5 +1,10 @@
 # Backend API changelog
 
+## Website rules and Reading
+
+The activity batch and history schemas include optional website and screenGazeMs.
+The estimated state vocabulary includes Reading. See the [integration notes](integration-tutorial.md).
+
 ## Personal progress
 
 - Added `GET /api/v1/analytics/progress` for historical comparisons and exploratory associations.

@@ -6,6 +6,20 @@ namespace Focus.Backend.Tests;
 public sealed class FocusClassifierTests
 {
     [Theory]
+    [InlineData(10, 8000, ProcessCategory.Allowed, false, FocusStateType.Reading)]
+    [InlineData(10, 7999, ProcessCategory.Allowed, false, FocusStateType.Idle)]
+    [InlineData(9, 9000, ProcessCategory.Allowed, false, FocusStateType.Idle)]
+    [InlineData(15, 15000, ProcessCategory.Distracting, false, FocusStateType.Idle)]
+    [InlineData(15, 15000, ProcessCategory.Allowed, true, FocusStateType.Break)]
+    [InlineData(15, null, ProcessCategory.Allowed, false, FocusStateType.Idle)]
+    public void ReadingRequiresSustainedScreenGazeAndAnAllowedContext(int seconds, int? gaze,
+        ProcessCategory category, bool paused, FocusStateType expected)
+    {
+        var input = new SignalWindow(seconds, 0, 0, 0, seconds, paused, category, gaze);
+        Assert.Equal(expected, new FocusClassifier().Evaluate(input).State);
+    }
+
+    [Theory]
     [InlineData(60, 10, 0, 2, 15, false, ProcessCategory.Allowed, FocusStateType.Focused)]
     [InlineData(60, 10, 0, 3, 15, false, ProcessCategory.Allowed, FocusStateType.Neutral)]
     [InlineData(60, 0, 0, 6, 29, false, ProcessCategory.Distracting, FocusStateType.Distracted)]

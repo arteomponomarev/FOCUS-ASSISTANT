@@ -1,4 +1,6 @@
 using Focus.Agent.Services;
+using Focus.Domain.Entities;
+using Focus.Engine;
 using Focus.Domain.Enums;
 
 namespace Focus.Agent.Sync;
@@ -12,6 +14,9 @@ internal sealed class LiveActivity(TimeProvider clock)
     private readonly object _gate = new();
     private Guid _session;
     private string? _foreground;
+    private string? _website;
+    private bool _siteKnown;
+    private TimeSpan _reading;
     private IReadOnlyDictionary<string, ProcessCategory>? _rules;
     private DateTimeOffset _inputAt;
     private TimeSpan _sinceInput;
@@ -39,6 +44,14 @@ internal sealed class LiveActivity(TimeProvider clock)
                 return;
             }
 
+            if (_foreground != sample.ForegroundProcess || _website != sample.ForegroundWebsite ||
+                sample.ScreenGaze != true || sample.Keys != 0 || sample.Clicks != 0 || sample.Switches != 0 ||
+                sample.TimeSinceInput < RecentInput || sample.StartedAt != _inputAt)
+                _reading = TimeSpan.Zero;
+            else
+                _reading += sample.EndedAt - sample.StartedAt;
+            _website = sample.ForegroundWebsite;
+            _siteKnown = sample.SiteKnown;
             _inputAt = sample.EndedAt;
             _foreground = sample.ForegroundProcess;
             _sinceInput = sample.Keys > 0 || sample.Clicks > 0 ? TimeSpan.Zero :
@@ -70,6 +83,26 @@ internal sealed class LiveActivity(TimeProvider clock)
         _present = present;
     }
 
+    internal string? CurrentApplication(Guid session)
+    {
+        lock (_gate)
+        {
+            if (_session != session || clock.GetUtcNow() - _inputAt > Freshness || _foreground is null)
+                return null;
+            var name = _website ?? _foreground;
+            if (!_siteKnown && _website is null && ActivityRules.IsBrowser(_foreground))
+                name += " · Сайт не определён";
+            var category = ActivityRules.Resolve(_rules, _foreground, _website);
+            return $"{name} · {category?.ToString() ?? "Без правила"}";
+        }
+    }
+
+    internal string? MatchSite(string? process, string? host)
+    {
+        lock (_gate)
+            return ActivityRules.MatchSite(_rules, process, host);
+    }
+
     internal void SetRules(Guid session, IReadOnlyDictionary<string, ProcessCategory> rules)
     {
         lock (_gate)
@@ -93,11 +126,17 @@ internal sealed class LiveActivity(TimeProvider clock)
                 if (_present == true && (_returned || estimate == "Absent"))
                     return "Present";
             }
+            var category = ActivityRules.Resolve(_rules, _foreground, _website);
+            if (useCamera && _sinceInput >= RecentInput && category == ProcessCategory.Allowed &&
+                _reading.TotalSeconds >= FocusClassifier.ReadingMinimumSeconds)
+                return "Reading";
+            if (_website is not null && category == ProcessCategory.Distracting)
+                return "Distracting";
             if (_sinceInput >= TelemetryService.IdleThreshold)
                 return "Idle";
             if (_foreground is not null && _rules is { Count: > 0 })
-                return _rules.TryGetValue(_foreground, out var category) ? category.ToString() : "Active";
-            return estimate is "" or "Idle" or "Absent" ? "Active" : "";
+                return category?.ToString() ?? "Active";
+            return estimate is "" or "Idle" or "Absent" or "Reading" ? "Active" : "";
         }
     }
 
@@ -112,7 +151,8 @@ internal sealed class LiveActivity(TimeProvider clock)
             else
             {
                 _inputAt = default;
-                _foreground = null;
+                _foreground = _website = null;
+                _reading = TimeSpan.Zero;
                 _rules = null;
             }
         }
@@ -121,6 +161,7 @@ internal sealed class LiveActivity(TimeProvider clock)
     private void ResetCamera()
     {
         _cameraAt = default;
+        _reading = TimeSpan.Zero;
         _candidate = _present = null;
         _evidence = TimeSpan.Zero;
         _returned = false;

@@ -7,6 +7,23 @@ survives retry and restart. The API generates each estimate in the same transact
 and accepts new records only within 24 hours of their interval end. A late partial
 aggregate must still fall inside the recorded session and consent boundaries.
 
+For POST /api/v1/sessions/{id}/activity/batch, send website only for a matching Chrome
+or Edge site rule such as site:youtube.com. The activity item carries youtube.com without
+the prefix, path, query or fragment. The site rule takes precedence over the browser.
+With separate camera consent, screenGazeMs counts milliseconds with a detected face and
+estimated screen-directed gaze within that interval. Omit unavailable measurements.
+Zero represents an observed zero. GET /api/v1/sessions/{id}/activity returns both optional
+fields. Reading estimates sustained screen-directed gaze during allowed activity without
+input. It does not establish comprehension. Confirm server support before upgrading Agents.
+
+On a disposable session, test the following cases with fresh client event IDs.
+
+| Input | Expected behavior |
+|---|---|
+| Allowed Chrome with a matching site:youtube.com distraction rule | Send website as youtube.com. Check the site classification in the activity result. |
+| Desktop interval with screenGazeMs and no camera permission | Expect HTTP 403. Recheck privacy before collecting again. |
+| Allowed reading interval with camera consent | Send the measured gaze time within the interval. Check the estimate against the rule thresholds. Retry the identical batch with the same client event ID and verify duplicate acknowledgement without additional activity. |
+
 Start the development API as described in [Getting started](getting-started.md).
 Use a disposable environment to run the included PowerShell script. Set
 `FOCUS_DEMO_PASSWORD` to a synthetic passphrase of at least 12 characters. It will be

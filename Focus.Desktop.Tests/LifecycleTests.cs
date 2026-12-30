@@ -33,7 +33,7 @@ public sealed class LifecycleTests
     }
 
     [Fact]
-    public async Task GazeRequiresAnExplicitOptInDuringAnActiveCameraSession()
+    public async Task GazeRequiresAnActiveCameraSession()
     {
         var workspace = new DesktopWorkspace("unused");
         Assert.False(workspace.CanTestGaze);

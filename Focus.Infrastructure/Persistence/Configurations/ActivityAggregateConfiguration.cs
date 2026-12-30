@@ -28,6 +28,7 @@ internal sealed class ActivityAggregateConfiguration
         builder.Property(x => x.EndedAt)
             .IsRequired();
 
+        builder.Property(x => x.Website).HasMaxLength(195);
         builder.Property(x => x.ActiveProcessName)
             .HasMaxLength(200);
 

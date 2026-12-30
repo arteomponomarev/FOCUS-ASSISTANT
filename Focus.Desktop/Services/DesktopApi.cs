@@ -11,6 +11,8 @@ namespace Focus.Desktop.Services;
 internal sealed record DesktopAccount(Guid Id, string DisplayName, string Email);
 internal sealed record Goal(Guid Id, string Description, GoalStatus Status);
 internal sealed record WorkProfile(Guid Id, string Name);
+internal sealed record ProfileRule(string ProcessName, ProcessCategory Category);
+internal sealed record ProfileDetails(string Name, string? Description, int FocusMinutes, int BreakMinutes, ProfileRule[] Rules);
 internal sealed record FocusSessionInfo(Guid Id, SessionStatus Status, DateTimeOffset CreatedAt, double PlannedDurationSeconds,
     double ActiveSeconds, Goal[] Goals, Guid? WorkProfileId = null, string? Title = null,
     int? SelfReportedProductivity = null)
@@ -105,6 +107,15 @@ internal sealed class DesktopApi(HttpClient http, TimeProvider clock) : IDisposa
 
     internal Task<Page<FocusSessionInfo>> SessionsAsync(int page, CancellationToken ct, SessionStatus? status = null) =>
         Agent.GetAsync<Page<FocusSessionInfo>>($"{Sessions}?Page={page}&PageSize=25" + (status is null ? "" : $"&Status={status}"), ct);
+
+    internal async Task SaveApplicationRuleAsync(Guid id, ProfileRule rule, CancellationToken ct)
+    {
+        var route = $"api/v1/settings/work-profiles/{id:D}";
+        var profile = await Agent.GetAsync<ProfileDetails>(route, ct);
+        var rules = profile.Rules.Where(x => !string.Equals(x.ProcessName, rule.ProcessName, StringComparison.OrdinalIgnoreCase))
+            .Append(rule).ToArray();
+        await Agent.WriteAsync<ProfileDetails>(HttpMethod.Put, route, profile with { Rules = rules }, ct);
+    }
 
     internal Task<Page<WorkProfile>> ProfilesAsync(CancellationToken ct) =>
         Agent.GetAsync<Page<WorkProfile>>("api/v1/settings/work-profiles?PageSize=25", ct);

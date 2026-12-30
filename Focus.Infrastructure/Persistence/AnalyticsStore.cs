@@ -28,7 +28,7 @@ internal sealed class AnalyticsStore(FocusDbContext db) : IAnalyticsStore
         return rows.Select(x => new ObservedActivity(x.FocusSessionId, x.StartedAt, x.KeyboardEventCount,
             x.MouseClickCount, x.WindowSwitchCount, x.IdleSeconds, x.EndedAt,
             db.FocusStateRecords.Where(e => e.ActivityAggregateId == x.Id).Select(e => e.InputProcessCategory).FirstOrDefault(),
-            x.Vision, window.CompletedOnly ? x.ActiveProcessName : null)).AsAsyncEnumerable();
+            x.Vision, window.CompletedOnly ? x.ActiveProcessName : null, x.Website, x.ScreenGazeMs)).AsAsyncEnumerable();
     }
 
     public IAsyncEnumerable<EstimatedInterval> EstimatesAsync(Guid owner, ReportWindow window, Guid[]? ids, CancellationToken ct)

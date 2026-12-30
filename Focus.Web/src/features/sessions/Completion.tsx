@@ -120,7 +120,9 @@ export function Completion({
                     })
                   }
                 >
-                  <option value="">Leave pending</option>
+                  <option value="">
+                    {goal.status === 'Pending' ? 'Leave pending' : 'Keep current outcome'}
+                  </option>
                   {goalOutcomes.map((value) => (
                     <option key={value} value={value}>
                       {goalLabel(value)}

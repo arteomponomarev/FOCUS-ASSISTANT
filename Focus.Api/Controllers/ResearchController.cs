@@ -109,10 +109,12 @@ public sealed record ActivityInput(
     [property: JsonRequired][Range(0, TelemetryService.CounterLimit)] int WindowSwitchCount,
     [property: JsonRequired][Range(0, 300)] int IdleSeconds,
     [StringLength(200)] string? ActiveProcessName = null,
-    VisionInput? Vision = null)
+    VisionInput? Vision = null,
+    [StringLength(195)] string? Website = null,
+    [Range(0, 300000)] int? ScreenGazeMs = null)
 {
     public AggregateInput ToInput() => new(ClientEventId, StartedAt, EndedAt, ActiveProcessName, KeyboardEventCount,
-        MouseClickCount, WindowSwitchCount, IdleSeconds, Vision?.ToAggregate());
+        MouseClickCount, WindowSwitchCount, IdleSeconds, Vision?.ToAggregate(), Website, ScreenGazeMs);
 }
 
 public sealed record VisionInput(
@@ -123,11 +125,12 @@ public sealed record VisionInput(
     public VisionAggregate ToAggregate() => new(PresentMs, NotDetectedMs, UnknownMs, FacingMs, AwayMs, ValidSamples);
 }
 public sealed record ActivityResponse(Guid Id, Guid? ClientEventId, DateTimeOffset StartedAt, DateTimeOffset EndedAt,
-    string? ActiveProcessName, int KeyboardEventCount, int MouseClickCount, int WindowSwitchCount, int IdleSeconds)
+    string? ActiveProcessName, int KeyboardEventCount, int MouseClickCount, int WindowSwitchCount, int IdleSeconds,
+    string? Website = null, int? ScreenGazeMs = null)
 {
     public static ActivityResponse From(ActivityAggregate x) =>
         new(x.Id, x.ClientEventId, x.StartedAt, x.EndedAt, x.ActiveProcessName, x.KeyboardEventCount,
-            x.MouseClickCount, x.WindowSwitchCount, x.IdleSeconds);
+            x.MouseClickCount, x.WindowSwitchCount, x.IdleSeconds, x.Website, x.ScreenGazeMs);
 }
 
 public sealed record EstimateResponse(Guid Id, Guid? ActivityAggregateId, DateTimeOffset StartedAt, DateTimeOffset EndedAt,

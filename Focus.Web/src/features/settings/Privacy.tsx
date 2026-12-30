@@ -68,6 +68,11 @@ export function Privacy() {
                 />
                 <span>Allow aggregate telemetry</span>
               </label>
+              <p className="muted">
+                Active website tracking requires separate approval in Desktop. Only domain rules in
+                your work profile can be recorded. Page addresses and titles stay out of your
+                account.
+              </p>
               {data.consentedAt && (
                 <p className="muted">Consent recorded {timestamp(data.consentedAt)}.</p>
               )}

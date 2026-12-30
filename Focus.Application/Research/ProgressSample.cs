@@ -7,7 +7,7 @@ internal sealed class ProgressSample(FocusSession session)
 {
     private readonly Dictionary<ProcessCategory, double> _categories = [];
     private readonly Dictionary<string, double> _apps = new(StringComparer.OrdinalIgnoreCase);
-    private double _unknown;
+    private double _unknown, _reading, _gazeSeconds, _gazeCovered;
     private double _observed, _idle, _focused, _distracted, _estimated;
     private long _clicks, _keys, _switches, _present, _missing, _facing, _away;
 
@@ -27,7 +27,12 @@ internal sealed class ProgressSample(FocusSession session)
         if (seconds <= 0)
             return;
         _observed += seconds;
-        if (row.ProcessName is { Length: > 0 } name)
+        if (row.ScreenGazeMs is { } gaze)
+        {
+            _gazeSeconds += gaze / 1000d;
+            _gazeCovered += seconds;
+        }
+        if ((row.Website ?? row.ProcessName) is { Length: > 0 } name)
             _apps[name] = _apps.GetValueOrDefault(name) + seconds;
         else
             _unknown += seconds;
@@ -45,7 +50,9 @@ internal sealed class ProgressSample(FocusSession session)
             return;
         var seconds = (row.EndedAt - row.StartedAt).TotalSeconds;
         _estimated += seconds;
-        if (row.State == FocusStateType.Focused)
+        if (row.State == FocusStateType.Reading)
+            _reading += seconds;
+        if (row.State is FocusStateType.Focused or FocusStateType.Reading)
             _focused += seconds;
         if (row.State == FocusStateType.Distracted)
             _distracted += seconds;
@@ -63,6 +70,7 @@ internal sealed class ProgressSample(FocusSession session)
             ["Productivity"] = identity.Productivity,
             ["Concentration"] = identity.Concentration,
             ["Goal completion"] = goals.Total > 0 ? goals.CompletionPercentage : null,
+            ["Reading duration"] = _gazeCovered > 0 ? _reading / 60 : null,
             ["Estimated focused"] = Percent(_focused, _estimated),
             ["Estimated distracted"] = Percent(_distracted, _estimated),
             ["Clicks"] = Rate(_clicks),
@@ -78,7 +86,7 @@ internal sealed class ProgressSample(FocusSession session)
             ["Unplanned interruptions"] = null,
             ["Face presence"] = Percent(_present, _present + _missing),
             ["Head facing screen"] = Percent(_facing, _facing + _away),
-            ["Gaze direction"] = null,
+            ["Gaze direction"] = Percent(_gazeSeconds, _gazeCovered),
             ["Active duration"] = identity.ActiveMinutes,
             ["Paused duration"] = durations.Paused.TotalMinutes,
             ["Planned breaks"] = null,

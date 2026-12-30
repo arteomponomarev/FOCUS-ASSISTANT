@@ -32,6 +32,24 @@ JOIN "FocusSessions" s ON s."Id" = a."FocusSessionId"
 WHERE s."UserId" = :'owner' AND a."Vision" IS NULL
   AND a."StartedAt" >= TIMESTAMPTZ '2026-11-05Z' AND a."StartedAt" < TIMESTAMPTZ '2026-11-20Z';
 
+\echo Owned session lookup
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT "Id" FROM "FocusSessions" WHERE "UserId" = :'owner' AND "Id" = :'session';
+
+\echo Owned profile and historical comparison input
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT "Id","EndedAt","SelfReportedProductivity" FROM "FocusSessions"
+WHERE "UserId" = :'owner' AND "WorkProfileId" = md5('oltp-profile:42')::uuid
+  AND "Status" = 2 AND "EndedAt" < TIMESTAMPTZ '2026-11-18Z'
+ORDER BY "EndedAt" DESC;
+
+\echo Application and website duration in a single owned session
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT a."ActiveProcessName", a."Website", sum(extract(epoch FROM a."EndedAt" - a."StartedAt"))
+FROM "ActivityAggregates" a JOIN "FocusSessions" s ON a."FocusSessionId" = s."Id"
+WHERE s."UserId" = :'owner' AND s."Id" = :'session' AND a."Vision" IS NULL
+GROUP BY 1,2;
+
 \echo Candidate expression index (test-only; rolled back)
 BEGIN;
 DO $$ BEGIN

@@ -1,6 +1,6 @@
 {
   "operations": {
-    "AnalyticsProgress": "Uses completed sessions and excludes the selected session and later completions from its baselines. Automatic matching uses the same profile and similar active time. Explicit comparisons can cross profiles. Missing observations remain null. Direction of gaze is local only. Associations are exploratory.",
+    "AnalyticsProgress": "Uses completed sessions and excludes the selected session and later completions from its baselines. Automatic matching uses the same profile and similar active time. Explicit comparisons can cross profiles. Missing observations remain null. Reading is an estimate based on aggregate gaze time. Individual gaze directions remain local. Associations are exploratory.",
     "SettingsGetAppearance": "Returns the saved account-wide theme and its revision. An account without a saved theme starts in Light mode at revision 0. Clients may retain the last successful response during a network failure.",
     "SettingsSetAppearance": "Replaces the theme for the current account. Send the revision from the most recent GET. A stale revision returns 409 and the client should reload before saving again. Custom requires four opaque #RRGGBB colors, text contrast of at least 4.5:1 and accent contrast of at least 3:1 against both background and surface. For Light or Dark, send null for custom.",
     "AnalyticsSummary": "Returns one aggregate bucket over a half-open range. An omitted range defaults to recent data. Reported ratings and heuristic state durations are distinct fields.",
@@ -193,7 +193,9 @@
         "windowSwitchCount": "Count of active-window changes during the window.",
         "idleSeconds": "Seconds of inactivity measured in the desktop window.",
         "activeProcessName": "Optional normalized process name. Camera-only windows leave this null.",
-        "vision": "Optional coarse camera totals. When supplied, no process identity or desktop counters are permitted."
+        "vision": "Optional coarse camera totals. When supplied, no process identity or desktop counters are permitted.",
+        "website": "Matched site rule for Chrome or Edge, without path, query or fragment. Other hostnames are not stored.",
+        "screenGazeMs": "Milliseconds with a detected face and estimated on-screen gaze in a desktop interval. Requires camera consent. Null when unavailable."
       }
     },
     "ActivityResponse": {
@@ -207,7 +209,9 @@
         "keyboardEventCount": "Count of key events during the desktop window; excludes values of pressed keys.",
         "mouseClickCount": "Count of mouse clicks during the desktop window.",
         "windowSwitchCount": "Count of active-window changes during the window.",
-        "idleSeconds": "Seconds of inactivity measured in the desktop window."
+        "idleSeconds": "Seconds of inactivity measured in the desktop window.",
+        "website": "Matched site rule for Chrome or Edge, without path, query or fragment. Other hostnames are not stored.",
+        "screenGazeMs": "Milliseconds with a detected face and estimated on-screen gaze in a desktop interval. Requires camera consent. Null when unavailable."
       }
     },
     "AnalyticsReport": {
@@ -296,7 +300,7 @@
       }
     },
     "FocusStateType": {
-      "description": "Heuristic state vocabulary. Neutral is inconclusive; Focused and Distracted are estimated patterns; Idle, Break and Absent describe rule outcomes, not intent or diagnosis.",
+      "description": "Heuristic state vocabulary. Neutral is inconclusive; Focused and Distracted are estimated patterns; Idle, Break and Absent describe rule outcomes, not intent or diagnosis. Reading estimates sustained screen-directed gaze during allowed activity without input.",
       "fields": {}
     },
     "GoalOutcome": {
@@ -619,7 +623,7 @@
     "RuleInput": {
       "description": "One process name and its classification for a work profile.",
       "fields": {
-        "processName": "Normalized process name to classify.",
+        "processName": "Normalized process name or a website rule prefixed by site: (for example site:youtube.com). A matching site takes precedence over Chrome or Edge.",
         "category": "Allowed, Neutral or Distracting policy for this process."
       }
     },

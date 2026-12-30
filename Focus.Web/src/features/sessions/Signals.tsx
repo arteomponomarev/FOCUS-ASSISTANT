@@ -171,7 +171,9 @@ export function Signals({
             <ol className="timeline">
               {activity.currentData.items.map((item) => (
                 <li key={item.id}>
-                  <strong>{item.activeProcessName ?? 'Application unavailable'}</strong>
+                  <strong>
+                    {item.website ?? item.activeProcessName ?? 'Application unavailable'}
+                  </strong>
                   <p className="muted">{timestamp(item.startedAt)}</p>
                   <dl className="kv">
                     <div>

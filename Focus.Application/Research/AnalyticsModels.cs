@@ -9,7 +9,7 @@ public sealed record ReportWindow(DateTimeOffset From, DateTimeOffset To, Guid? 
 
 public sealed record ObservedActivity(Guid SessionId, DateTimeOffset StartedAt, int KeyboardEvents, int MouseClicks,
     int WindowSwitches, int IdleSeconds, DateTimeOffset? EndedAt = null, ProcessCategory? Category = null,
-    VisionAggregate? Vision = null, string? ProcessName = null);
+    VisionAggregate? Vision = null, string? ProcessName = null, string? Website = null, int? ScreenGazeMs = null);
 
 public sealed record EstimatedInterval(Guid SessionId, DateTimeOffset StartedAt, DateTimeOffset EndedAt, FocusStateType State);
 

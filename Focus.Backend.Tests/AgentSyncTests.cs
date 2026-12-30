@@ -12,6 +12,22 @@ public sealed class AgentSyncTests
     private static readonly Permission Consent = new(true, Start.AddMinutes(-1));
 
     [Fact]
+    public void TabChangesSplitAnIntervalAndOnlyTheConfiguredDomainIsRecorded()
+    {
+        var output = new List<PendingActivity>();
+        var buffer = new CaptureBuffer(Session, output.Add);
+        buffer.Add(Sample(0, 10) with { ProcessName = "chrome", ScreenGaze = true });
+        buffer.Add(Sample(10, 12) with { ProcessName = "chrome", Website = "youtube.com" });
+        buffer.Add(Sample(12, 15) with { ProcessName = "chrome" });
+        buffer.Confirm(At(15, SessionStatus.Active));
+        buffer.FlushConfirmed();
+        Assert.Equal(3, output.Count);
+        Assert.Equal(10000, output[0].Item.ScreenGazeMs);
+        Assert.Equal("youtube.com", output[1].Item.Website);
+        Assert.Null(output[2].Item.Website);
+    }
+
+    [Fact]
     public void FinishesARealPartialIntervalAndExcludesSamplesAfterCompletion()
     {
         var output = new List<PendingActivity>();
@@ -80,6 +96,51 @@ public sealed class AgentSyncTests
                 "ActiveProcessName", "ClientEventId", "EndedAt", "IdleSeconds",
                 "KeyboardEventCount", "MouseClickCount", "StartedAt", "WindowSwitchCount"
             }, document.RootElement.EnumerateObject().Select(x => x.Name).Order(StringComparer.Ordinal));
+        }
+        finally
+        {
+            dir.Delete(recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, HttpStatusCode.BadRequest)]
+    [InlineData(true, HttpStatusCode.BadRequest)]
+    [InlineData(true, HttpStatusCode.UnprocessableEntity)]
+    public async Task OlderApiKeepsUnacknowledgedTelemetryUntilCompatible(bool mixed, HttpStatusCode status)
+    {
+        var dir = Directory.CreateTempSubdirectory("focus-agent-contract-");
+        try
+        {
+            var entry = Entry();
+            entry = entry with { Item = entry.Item with { Website = "youtube.com", ActiveProcessName = "chrome" } };
+            var gaze = Entry();
+            gaze = gaze with { Item = gaze.Item with { ScreenGazeMs = 1000 } };
+            var endpoint = new EndpointStub { RejectExtensions = status };
+            var consent = Consent.ConsentedAt!.Value;
+            var clock = new Clock();
+            using (var queue = TestQueue(dir.FullName))
+            {
+                queue.Add(entry);
+                if (mixed)
+                {
+                    queue.Add(Entry());
+                    queue.Add(gaze);
+                }
+                await Assert.ThrowsAsync<HttpRequestException>(() =>
+                    new OfflineSync(endpoint, queue, clock).DeliverAsync(consent, default));
+            }
+
+            using var reopened = TestQueue(dir.FullName);
+            var pending = reopened.Pending(clock.GetUtcNow(), consent);
+            Assert.Equal(mixed ? 2 : 1, pending.Length);
+            Assert.Contains(entry, pending);
+            if (mixed)
+                Assert.Contains(gaze, pending);
+            endpoint.RejectExtensions = null;
+            var delivery = await new OfflineSync(endpoint, reopened, clock).DeliverAsync(consent, default);
+            Assert.Equal(pending.Length, delivery.Accepted);
+            Assert.True(reopened.IsEmpty);
         }
         finally
         {
@@ -197,6 +258,7 @@ public sealed class AgentSyncTests
     private sealed class EndpointStub : IAgentEndpoint
     {
         public Permission Privacy { get; set; } = Consent;
+        public HttpStatusCode? RejectExtensions { get; set; }
         public bool FailUpload { get; set; }
         public List<Guid> Sent { get; } = [];
 
@@ -210,6 +272,8 @@ public sealed class AgentSyncTests
         {
             if (!Privacy.TelemetryEnabled)
                 return Task.FromException<UploadReceipt>(new RemoteFailure(HttpStatusCode.Forbidden, null));
+            if (RejectExtensions is { } status && items.Any(x => x.Website is not null || x.ScreenGazeMs.HasValue))
+                return Task.FromException<UploadReceipt>(new RemoteFailure(status, null));
             Sent.AddRange(items.Select(x => x.ClientEventId));
             return FailUpload
                 ? Task.FromException<UploadReceipt>(new HttpRequestException("Synthetic network failure."))

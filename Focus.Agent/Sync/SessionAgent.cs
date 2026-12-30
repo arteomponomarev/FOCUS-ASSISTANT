@@ -14,6 +14,7 @@ internal sealed class SessionAgent(
     private readonly CaptureBuffer _buffer = new(sessionId, queue.Add, camera);
     private readonly OfflineSync _sync = new(endpoint, queue, clock);
     private bool _capturing;
+    private DateTimeOffset? _cameraConsent;
 
     public async Task RunAsync(CancellationToken ct)
     {
@@ -83,6 +84,8 @@ internal sealed class SessionAgent(
                             StopSource();
                         }
 
+                        if (!camera)
+                            _cameraConsent = result.Privacy.Consent(true);
                         _buffer.Confirm(result);
                         if (session.Status == SessionStatus.Cancelled)
                             queue.Discard(sessionId);
@@ -125,6 +128,7 @@ internal sealed class SessionAgent(
 
                 if (_capturing && source.Sample() is { } sample)
                 {
+                    sample = WithConsent(sample);
                     _buffer.Add(sample);
                     live?.Observe(sessionId, sample);
                     if (!camera && live is not null)
@@ -166,7 +170,7 @@ internal sealed class SessionAgent(
             try
             {
                 if (ct.IsCancellationRequested && _capturing && source.Sample() is { } tail)
-                    _buffer.Add(tail);
+                    _buffer.Add(WithConsent(tail));
             }
             finally
             {
@@ -184,6 +188,10 @@ internal sealed class SessionAgent(
                 _buffer.Suspend();
         }
     }
+
+    private SignalSample WithConsent(SignalSample sample) =>
+        sample.ScreenGaze is not null && (_cameraConsent is null || sample.StartedAt < _cameraConsent)
+            ? sample with { ScreenGaze = null } : sample;
 
     private async Task<Dictionary<string, ProcessCategory>> ReadRulesAsync(CancellationToken ct)
     {

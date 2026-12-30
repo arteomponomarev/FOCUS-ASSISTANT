@@ -17,7 +17,7 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
     internal bool AppearanceAvailable { get; private set; }
     internal bool ActivityApproved { get; private set; }
     internal bool CameraApproved { get; private set; }
-    private Guid? _gazeSession;
+    private bool _gazeDisabled;
     private Guid? _review;
     private readonly Dictionary<Guid, (bool Activity, bool Camera)> _tracking = [];
     private (bool Activity, bool Camera) Tracking =>
@@ -26,7 +26,7 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
     internal bool CameraForSession => CameraApproved && Tracking.Camera;
     internal bool CanTestGaze => Session is { Status: SessionStatus.Active } && CameraForSession &&
         Privacy.Consent(true) is not null;
-    internal bool GazeEnabled => CanTestGaze && _gazeSession == Session?.Id;
+    internal bool GazeEnabled => CanTestGaze && !_gazeDisabled;
     internal SessionComponents Components { get; } = new();
     internal DesktopConnection? Connection { get; private set; }
     internal DesktopApi Api => Connection?.Api ?? throw new InvalidOperationException("Sign in first.");
@@ -114,7 +114,8 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
 
     private void ResetSessionOptions()
     {
-        _review = _gazeSession = null;
+        _review = null;
+        _gazeDisabled = false;
     }
 
     internal async Task SetSessionTrackingAsync(bool activity, bool camera)
@@ -189,11 +190,12 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
         if (!enabled && !camera)
         {
             ActivityApproved = false;
+            Api.Agent.Browser.Enabled = false;
             await Components.Agent.StopAsync(discard: true);
         }
         if (!enabled && camera)
         {
-            _gazeSession = null;
+            _gazeDisabled = false;
             CameraApproved = false;
             await Components.Vision.StopAsync(discard: true);
         }
@@ -218,7 +220,7 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
     {
         if (!CanTestGaze)
             throw new InvalidOperationException("Сначала запустите сессию и разрешите камеру.");
-        _gazeSession = GazeEnabled ? null : Session!.Id;
+        _gazeDisabled = GazeEnabled;
         return ReconcileAsync();
     }
 
@@ -260,8 +262,8 @@ internal sealed class DesktopWorkspace(string directory, Func<Uri, DesktopApi>? 
             _tracking.Remove(finished.Id);
         var plan = ComponentPlan.For(Session?.Status, Privacy, ActivityForSession && _review is null, CameraForSession && _review is null,
             Settings.ShowAvatar && AvatarPreferences.Visibility != AvatarVisibility.Hidden);
-        if (!GazeEnabled)
-            _gazeSession = null;
+        if (!plan.Activity && !ActivityApproved)
+            Api.Agent.Browser.Enabled = false;
         await Components.ApplyAsync(Settings, Api, Account.Id, Session?.Id, plan, () => Appearance, GazeEnabled);
     }
 

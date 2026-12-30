@@ -4,13 +4,17 @@ using Focus.Domain.Entities;
 namespace Focus.Engine;
 
 public sealed record SignalWindow(double DurationSeconds, int KeyboardEvents, int MouseClicks,
-    int WindowSwitches, int IdleSeconds, bool IsBreak, ProcessCategory ProcessCategory);
+    int WindowSwitches, int IdleSeconds, bool IsBreak, ProcessCategory ProcessCategory,
+    int? ScreenGazeMs = null);
 
 public sealed record FocusEstimate(FocusStateType State, string RuleVersion, string Reason);
 
 public sealed class FocusClassifier
 {
     public const string Version = "rules-1.0.0";
+    public const string ReadingVersion = "rules-reading-1.0.0";
+    public const double ReadingMinimumSeconds = 10;
+    public const double ReadingShare = .8;
     public const string VisionVersion = "rules-vision-experimental-1.0.0";
 
     public FocusEstimate EvaluateWithVision(FocusEstimate baseline, VisionAggregate? vision, bool silent,
@@ -31,7 +35,8 @@ public sealed class FocusClassifier
     {
         if (!double.IsFinite(input.DurationSeconds) || input.DurationSeconds <= 0 ||
             Math.Min(Math.Min(input.KeyboardEvents, input.MouseClicks), Math.Min(input.WindowSwitches, input.IdleSeconds)) < 0 ||
-            input.IdleSeconds > input.DurationSeconds || !Enum.IsDefined(input.ProcessCategory))
+            input.IdleSeconds > input.DurationSeconds || input.ScreenGazeMs < 0 ||
+            input.ScreenGazeMs > input.DurationSeconds * 1000 || !Enum.IsDefined(input.ProcessCategory))
             throw new ArgumentOutOfRangeException(nameof(input));
 
         if (input.IsBreak)
@@ -40,6 +45,11 @@ public sealed class FocusClassifier
         var idleRatio = input.IdleSeconds / input.DurationSeconds;
         var noInput = input.KeyboardEvents == 0 && input.MouseClicks == 0;
         var switchesPerMinute = 60 * input.WindowSwitches / input.DurationSeconds;
+        if (input.ProcessCategory == ProcessCategory.Allowed && noInput && input.WindowSwitches == 0 &&
+            input.DurationSeconds >= ReadingMinimumSeconds && input.ScreenGazeMs >= input.DurationSeconds * 1000 * ReadingShare)
+            return new FocusEstimate(FocusStateType.Reading, ReadingVersion,
+                "Allowed activity with sustained face presence and screen-directed gaze without input.");
+
         if (input.DurationSeconds >= 120 && idleRatio >= 0.98 && noInput && input.WindowSwitches == 0)
             return Make(FocusStateType.Absent, "Extended idle window without interaction. Physical presence is unknown.");
         if (idleRatio >= 0.75)

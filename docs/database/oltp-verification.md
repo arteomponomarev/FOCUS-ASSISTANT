@@ -1,13 +1,16 @@
 # PostgreSQL OLTP verification and normalization
 
-The current [DDL](oltp-schema.sql) and [dictionary](oltp-data-dictionary.md) include all ten migrations through `20261227133323_AddSessionTitle`. PostgreSQL 17 applied the idempotent script twice on a disposable database. The catalog contains 12 tables, 79 columns, 28 named constraints and 30 indexes. The upgrade from nine migrations added one nullable `FocusSessions.Title` column, limited to 120 characters. No index or backfill is required for this display field. The account appearance migration added six preference columns. Neither change alters ownership.
+The [DDL](oltp-schema.sql) covers twelve migrations through `20261229191538_AddReportingSafeguards`. The [public dictionary](oltp-data-dictionary.md) contains 12 tables, 81 columns, 28 named constraints and 30 indexes. The separate reporting schema adds a restricted mapping table, two indexes, a view, three functions and one procedure. Two triggers protect linked intervals. [Object guide](reporting.md) and [index evidence](indexes.md) describe the isolated PostgreSQL 17 run.
 
 The historical performance and security measurements below covered the eight EF migrations through `20261123161834_AddCameraObservation`. The historical dictionary and schema remain available. The earlier fixture had 72 columns. Terms below use the assignment rubric and the repository audit. The original signed university rubric was unavailable.
+
+[Index inventory and query plans](indexes.md) · [Restricted reporting, procedures and triggers](reporting.md)
 
 ## Logical schema
 
 ```mermaid
 erDiagram
+    USERS ||--o{ REPORT_OWNER_ACCESS : authorizes
     USERS ||--o| ACCOUNT_CREDENTIALS : verifies
     USERS ||--o{ ACCOUNT_LOGINS : revokes
     USERS ||--o| USER_PREFERENCES : configures
@@ -21,6 +24,8 @@ erDiagram
     FOCUS_SESSIONS ||--o{ FOCUS_STATE_RECORDS : estimates
     ACTIVITY_AGGREGATES o|--o| FOCUS_STATE_RECORDS : provenance
 ```
+
+REPORT_OWNER_ACCESS denotes focus_reporting.owner_access. A login maps to one owner. The masked view is derived and has no persisted session copies.
 
 The profile FK includes the session UserId. Estimate provenance includes the session ID and aggregate ID. Cascading ownership relationships and the nullable legacy fields are listed in the physical dictionary. Profile deletion is restricted while referenced. The application filters by account on every private query. This is service enforcement and referential protection, with no claim of PostgreSQL RLS on all tables.
 
@@ -38,13 +43,15 @@ The analysis treats a record as an identified fact at write time. An FD X → Y 
 | ProcessRules | (WorkProfileId, ProcessName) determines Category | Category varies by profile. No rule is determined by the process name alone. |
 | FocusSessions | Id determines owner, times, status, ratings, reflection and optional profile | The profile reference does not copy the profile configuration; UserId participates in the ownership FK. Session state is a stored lifecycle fact and cannot be derived uniquely from timestamps alone. Dynamic elapsed time is computed, not materialized. |
 | SessionGoals and SessionPauses | Id determines the parent session and the item's values | Separate relations avoid repeated goal or interval columns. A filtered unique index allows only one open pause. |
-| ActivityAggregates | Id determines parent session, window and observed measurements. (FocusSessionId, ClientEventId) is unique when the client ID is present | Typed counters are observed facts. The JSONB Vision value deliberately stores one atomic immutable camera measurement. Its coarse members are not relationally normalized inside JSON. The database rejects a mixed desktop/camera row. |
+| ActivityAggregates | Id determines parent session, window and observed measurements. (FocusSessionId, ClientEventId) is unique when the client ID is present | Typed counters are observed facts. Website identifies the matched domain at capture time. ScreenGazeMs is an optional observation of that interval. Both depend on its key. A missing measurement remains NULL. The normalized profile rule is stored separately, so later edits do not rewrite observations. The JSONB Vision value deliberately stores one atomic immutable camera measurement. Its coarse members are not relationally normalized inside JSON. The database rejects a mixed desktop/camera row. |
 | FocusStateRecords | Id determines interval, state, rule version and provenance; a non-null ActivityAggregateId is unique | Session ID and interval are repeated for provenance and timeline filtering. The composite FK enforces the same session, while application code records the corresponding interval. InputProcessCategory and RuleVersion preserve historical interpretation if a profile changes. |
 | EF history | MigrationId determines ProductVersion | Infrastructure metadata, separate from application data. |
 
 These are the intended dependencies under existing keys. Optional uniqueness is not a universal candidate key for null-bearing historical tuples. The constrained projections and copied provenance are explicit exceptions to a pure normalized representation. There is no claim that arbitrary JSON subfields or all API invariants are enforced by database check constraints.
 
 Status domains are documented in the [backend addendum](backend-v1.md). Values are integer-backed in PostgreSQL and named strings on the wire. Application checks enforce rating ranges, time-zone normalization, pause boundaries, same-stream nonoverlap and consent. Existing SQL checks enforce pause ordering and camera-only shape. The authoritative SQL vocabulary is the [idempotent migration script](oltp-schema.sql).
+
+The reporting mapping has one determinant, the authorized login, and one dependent user ID. Multiple dedicated logins may be authorized for the same owner. The summary derives daily results at query time and stores no duplicate email or daily totals.
 
 ## Integrity, roles and tests
 
@@ -68,7 +75,7 @@ The [seed](oltp-seed.sql) deterministically creates 100 synthetic reviewer accou
 | Date-range owned analytics observations | 1.504 ms | Owner prefix then nested index lookups on (FocusSessionId, StartedAt), 1,295 shared buffer hits at root |
 | Session history, candidate expression index | 0.056 ms | Reverse index scan on (UserId, COALESCE(StartedAt, CreatedAt), Id), no explicit sort |
 
-Values are one instrumented PostgreSQL 17 fixture run. The candidate expression index was created and rolled back in that test transaction. There was no production schema/index change. The observed saving was about 0.15 ms for the selected history query. Retain the existing indexes until a representative larger deployment profile supports the write/storage tradeoff. The idempotency and ownership indexes enforce integrity in addition to access speed. Real insert costs and multi-user throughput are unmeasured. No triggers, projections or materialized views were added.
+Values are one instrumented PostgreSQL 17 fixture run. The candidate expression index was created and rolled back in that test transaction. There was no production schema/index change. The observed saving was about 0.15 ms for the selected history query. Retain the existing indexes until a representative larger deployment profile supports the write/storage tradeoff. The idempotency and ownership indexes enforce integrity in addition to access speed. Real insert costs and multi-user throughput are unmeasured. That historical run predates the reporting migration.
 
 ## Reproduce without personal data
 
@@ -87,6 +94,7 @@ psql @o -f docs/database/oltp-schema.sql
 psql @o -Atq -o artifacts/task20/catalog.json -f docs/database/oltp-introspect.sql
 python -B scripts/render-oltp-dictionary.py artifacts/task20/catalog.json
 psql @o -f docs/database/oltp-seed.sql
+psql @o -f docs/database/oltp-demo.sql
 psql @o -f docs/database/oltp-plans.sql
 psql @o -q -o artifacts/task20/synthetic-demo.csv -f docs/database/oltp-demo-export.sql
 ```

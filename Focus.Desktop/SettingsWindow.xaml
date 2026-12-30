@@ -33,6 +33,8 @@
                     <ComboBox x:Name="IntensityBox" DisplayMemberPath="Label" SelectedValuePath="Value" AutomationProperties.Name="Интенсивность реакций"/>
                 </StackPanel>
                 <StackPanel Visibility="{Binding SignedIn, Converter={StaticResource ShowWhenTrue}}">
+                    <TextBlock Text="Рабочие профили" Style="{StaticResource Section}" Margin="0,12,0,5"/>
+                    <Button Content="Выбрать из открытых приложений" Click="Applications_Click" IsEnabled="{Binding CanUse}"/>
                     <TextBlock Text="Конфиденциальность" Style="{StaticResource Section}" Margin="0,12,0,5"/>
                     <TextBlock Text="Разрешения аккаунта" Foreground="{DynamicResource Muted}" Margin="0,0,0,5"/>
                     <TextBlock Text="Активность и имена приложений"/>
@@ -42,6 +44,7 @@
                         <Button Content="Отозвать согласие" Click="DenyActivity_Click" IsEnabled="{Binding CanUse}"/>
                     </WrapPanel>
                     <TextBlock Text="Камера · локальная обработка" Margin="0,7,0,0"/>
+                    <TextBlock Text="При включённой камере взгляд помогает определить чтение. Время взгляда на экран передаётся в виде сводных данных." TextWrapping="Wrap"/>
                     <TextBlock Text="{Binding CameraConsent}" Foreground="{DynamicResource Muted}"/>
                     <WrapPanel>
                         <Button Content="Разрешить" Click="AllowCamera_Click" IsEnabled="{Binding CanUse}"/>
@@ -56,7 +59,13 @@
                         <CheckBox x:Name="SessionCamera" Content="Использовать камеру" IsEnabled="{Binding CameraApproved}"
                                   IsChecked="{Binding CameraEnabled, Mode=OneWay}" Click="SessionTracking_Click"/>
                     </StackPanel>
-                    <TextBlock Text="Домены сайтов не собираются." Foreground="{DynamicResource Muted}"/>
+                    <TextBlock Text="Сайты · Chrome и Edge" Style="{StaticResource Section}" Margin="0,10,0,4"/>
+                    <CheckBox x:Name="Websites" Content="Учитывать активный сайт до выхода из аккаунта или приложения"
+                              IsEnabled="{Binding ActivityApproved}" IsChecked="{Binding WebsiteTracking, Mode=OneWay}"
+                              Click="Websites_Click"/>
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}"
+                               Text="Нужно расширение Focus Assistant. На сервер передаются только домены из профиля. Адреса страниц и заголовки не сохраняются."/>
+                    <TextBlock x:Name="RuleMessage" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
                 </StackPanel>
                 <TextBlock Text="Общие" Style="{StaticResource Section}" Margin="0,12,0,5"/>
                 <CheckBox x:Name="Minimize" Content="При сворачивании или закрытии оставаться в системном трее"/>

@@ -14,6 +14,7 @@ internal sealed class CameraSource(CameraOptions options, TimeProvider clock, Ac
     private Process? _process;
     private string _status = "Waiting";
     private string _gaze = "";
+    private bool _facePresent;
     private DateTimeOffset _cursor;
     private DateTimeOffset _restart;
     private DateTimeOffset _lastOutput;
@@ -29,6 +30,16 @@ internal sealed class CameraSource(CameraOptions options, TimeProvider clock, Ac
             lock (_gate)
                 return Status == "Processing" && clock.GetUtcNow() - _lastOutput <= TimeSpan.FromSeconds(1)
                     ? _gaze : "";
+        }
+    }
+
+    internal bool? ScreenGaze
+    {
+        get
+        {
+            lock (_gate)
+                return options.Gaze && Status == "Processing" && clock.GetUtcNow() - _lastOutput <= _gap
+                    ? _facePresent && _gaze == "Center" : null;
         }
     }
 
@@ -173,6 +184,7 @@ internal sealed class CameraSource(CameraOptions options, TimeProvider clock, Ac
                     var now = Precision(clock.GetUtcNow());
                     _lastOutput = now;
                     _gaze = gaze;
+                    _facePresent = code is 'P' or 'F';
                     if (code == 'X')
                     {
                         _samples.Clear();

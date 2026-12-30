@@ -187,6 +187,25 @@ public sealed class ProgressTests
         Assert.Contains("You completed all your goals.", report.Insights);
     }
 
+    [Fact]
+    public void ReadingCountsAsFocusedTimeWithoutChangingRawIdleTime()
+    {
+        var start = Today.AddMinutes(-1);
+        var session = new FocusSession(Owner, TimeSpan.FromMinutes(1), start, Profile);
+        session.Start(start);
+        session.Complete(4, now: Today);
+        var sample = new ProgressSample(session);
+        sample.Observe(new ObservedActivity(session.Id, start, 0, 0, 0, 60, Today, ProcessCategory.Allowed,
+            ProcessName: "chrome", Website: "docs.google.com", ScreenGazeMs: 48000));
+        sample.Estimate(new EstimatedInterval(session.Id, start, Today, FocusStateType.Reading));
+        var report = Analyze([sample.Build()]);
+        Assert.Equal(1, Metric(report, "Reading duration").Current);
+        Assert.Equal(100, Metric(report, "Estimated focused").Current);
+        Assert.Equal(100, Metric(report, "Idle").Current);
+        Assert.Equal(80, Metric(report, "Gaze direction").Current);
+        Assert.Equal(new ApplicationTime("docs.google.com", 60), Assert.Single(report.Applications));
+    }
+
     private static MetricComparison Metric(ProgressReport report, string name) => report.Metrics.Single(x => x.Name == name);
 
     private static ProgressReport Analyze(SessionMeasures[] rows, SessionMeasures? current = null, SessionMeasures? previous = null) =>

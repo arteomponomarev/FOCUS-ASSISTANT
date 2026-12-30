@@ -19,6 +19,8 @@ internal sealed class AgentApi(HttpClient http, TimeProvider clock) : IAgentEndp
     private readonly SemaphoreSlim _refreshLock = new(1);
     private Credentials? _credentials;
     internal LiveActivity Live { get; } = new(clock);
+    internal BrowserActivity Browser { get; } = new(clock);
+    internal Func<bool?>? ScreenGaze { get; set; }
     internal Func<string>? CameraStatus { get; set; }
     internal Func<string>? CameraGaze { get; set; }
     internal Action<string>? RefreshTokenChanged { get; set; }
@@ -106,6 +108,11 @@ internal sealed class AgentApi(HttpClient http, TimeProvider clock) : IAgentEndp
     {
         var camera = snapshot.status == "Active" && snapshot.cameraState == "Processing" && CameraStatus?.Invoke() == "Processing";
         snapshot.gaze = camera ? CameraGaze?.Invoke() ?? "" : "";
+        if (!camera && snapshot.estimate == "Reading")
+        {
+            snapshot.estimate = "";
+            snapshot.ruleVersion = "";
+        }
         snapshot.live = snapshot.status == "Active" && snapshot.telemetryAllowed
             ? Live.Read(session, snapshot.estimate, camera) : "";
     }
@@ -220,5 +227,9 @@ internal sealed class AgentApi(HttpClient http, TimeProvider clock) : IAgentEndp
             (retry?.Date is { } date ? date - clock.GetUtcNow() : null));
     }
 
-    public void Dispose() => _refreshLock.Dispose();
+    public void Dispose()
+    {
+        Browser.Dispose();
+        _refreshLock.Dispose();
+    }
 }

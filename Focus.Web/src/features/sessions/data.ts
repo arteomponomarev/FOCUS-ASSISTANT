@@ -116,6 +116,9 @@ export const sessionApi = focusApi.injectEndpoints({
     }),
     session: build.query<Session, string>({
       queryFn: queryRequest(sessions.get),
+      // A polling GET started before completion can arrive after the confirmed POST.
+      merge: (current, next) =>
+        current.status === 'Completed' && next.status !== 'Completed' ? current : next,
       providesTags: (_data, _error, id) => [{ type: 'Session', id }],
     }),
     createSession: build.mutation<Session, Model['CreateSessionRequest']>({

@@ -50,11 +50,18 @@ namespace Focus.Infrastructure.Persistence.Migrations
                     b.Property<int>("MouseClickCount")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("ScreenGazeMs")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("StartedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Vision")
                         .HasColumnType("jsonb");
+
+                    b.Property<string>("Website")
+                        .HasMaxLength(195)
+                        .HasColumnType("character varying(195)");
 
                     b.Property<int>("WindowSwitchCount")
                         .HasColumnType("integer");

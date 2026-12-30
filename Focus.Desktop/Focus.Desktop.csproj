@@ -14,6 +14,8 @@
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <Resource Include="Focus.ico" />
+    <Content Include="../Focus.Browser/manifest.json;../Focus.Browser/worker.js" Link="Browser/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Resource Include="../Focus.Web/public/avatars/*.png" Link="Avatars/%(Filename)%(Extension)" />
     <ProjectReference Include="../Focus.Agent/Focus.Agent.csproj" />
     <InternalsVisibleTo Include="Focus.Desktop.Tests" />

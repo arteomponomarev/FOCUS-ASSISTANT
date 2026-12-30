@@ -47,7 +47,20 @@ export function SessionResearch({ range }: { range: ReportQuery }) {
                       <div>
                         <dt>Estimated focused time</dt>
                         <dd>
-                          {estimated ? duration(row.estimatedStateSeconds.Focused ?? 0) : '—'}
+                          {estimated
+                            ? duration(
+                                (row.estimatedStateSeconds.Focused ?? 0) +
+                                  (row.estimatedStateSeconds.Reading ?? 0),
+                              )
+                            : '—'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Estimated reading</dt>
+                        <dd>
+                          {row.estimatedStateSeconds.Reading
+                            ? duration(row.estimatedStateSeconds.Reading)
+                            : '—'}
                         </dd>
                       </div>
                       <div>

@@ -97,10 +97,10 @@ namespace Focus.Avatar.Protocol
             result is "ok" or "accepted" or "offline" or "unauthorized" or "missing" or "conflict" or "limited" or "rejected" &&
             status is "" or "Planned" or "Active" or "Paused" or "Completed" or "Cancelled" &&
             (estimate == "" || (status == "Active" && telemetryAllowed &&
-                estimate is "Neutral" or "Focused" or "Distracted" or "Idle" or "Break" or "Absent")) &&
+                estimate is "Neutral" or "Focused" or "Distracted" or "Idle" or "Break" or "Absent" or "Reading")) &&
             (live == "" || (status == "Active" && telemetryAllowed && result == "ok" &&
                 (live is "Active" or "Idle" or "Allowed" or "Distracting" or "Neutral" ||
-                    (cameraState == "Processing" && live is "Present" or "Absent")))) &&
+                    (cameraState == "Processing" && live is "Present" or "Absent" or "Reading")))) &&
             (gaze == "" || (status == "Active" && cameraState == "Processing" && result == "ok" &&
                 gaze is "Calibrating" or "Unknown" or "Center" or "Left" or "Right" or "Up" or "Down")) &&
             ruleVersion != null && ruleVersion.Length <= 128 && (estimate == "" || ruleVersion.Length > 0) &&

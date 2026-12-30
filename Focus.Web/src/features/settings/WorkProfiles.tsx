@@ -18,6 +18,40 @@ const categories = [
   'Neutral',
   'Distracting',
 ] as const satisfies Model['ProcessCategory'][]
+const applications = new Map([
+  ['Microsoft Word', 'winword'],
+  ['Microsoft Excel', 'excel'],
+  ['Microsoft PowerPoint', 'powerpnt'],
+  ['Visual Studio Code', 'code'],
+  ['Visual Studio', 'devenv'],
+  ['Google Chrome', 'chrome'],
+  ['Microsoft Edge', 'msedge'],
+  ['Discord', 'discord'],
+  ['Telegram', 'telegram'],
+  ['Spotify', 'spotify'],
+])
+
+const websites = new Map([
+  ['YouTube', 'youtube.com'],
+  ['Google Docs', 'docs.google.com'],
+  ['Google Drive', 'drive.google.com'],
+  ['GitHub', 'github.com'],
+  ['Notion', 'notion.so'],
+])
+
+function websiteName(value: string) {
+  const name = value.toLowerCase().replace(/^www\./, '')
+  return [...websites].find(([label]) => label.toLowerCase() === name)?.[1] ?? name
+}
+
+function processName(value: string) {
+  const name = value.trim().replace(/\.exe$/i, '')
+  return (
+    [...applications].find(([label]) => label.toLowerCase() === name.toLowerCase())?.[1] ??
+    name.toLowerCase()
+  )
+}
+
 const profileForm = z
   .object({
     name: z.string().trim().min(1, 'Enter a profile name.').max(100),
@@ -26,37 +60,53 @@ const profileForm = z
     breakMinutes: z.number().int().min(1).max(120),
     rules: z
       .array(
-        z.object({
-          processName: z
-            .string()
-            .trim()
-            .transform((name) => name.replace(/\.exe$/i, ''))
-            .pipe(
-              z
-                .string()
-                .max(200)
-                .regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/, 'Use a process name without a file path.'),
-            ),
-          category: z.enum(categories),
-        }),
+        z
+          .object({
+            kind: z.enum(['app', 'site']),
+            processName: z.string().trim(),
+            category: z.enum(categories),
+          })
+          .transform((rule, ctx) => {
+            const site = rule.kind === 'site'
+            const name = site ? websiteName(rule.processName) : processName(rule.processName)
+            const valid = site
+              ? name.length <= 195 &&
+                /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(
+                  name,
+                )
+              : name.length <= 200 && /^[a-z0-9][a-z0-9._-]*$/.test(name)
+            if (!valid)
+              ctx.addIssue({
+                code: 'custom',
+                path: ['processName'],
+                message: site
+                  ? 'Enter a domain such as youtube.com.'
+                  : 'Choose an application or enter its process name.',
+              })
+            return { processName: site ? 'site:' + name : name, category: rule.category }
+          }),
       )
       .max(100),
   })
   .refine(
     (form) =>
       new Set(form.rules.map((rule) => rule.processName.toLowerCase())).size === form.rules.length,
-    { path: ['rules'], message: 'Use each process name only once.' },
+    { path: ['rules'], message: 'Use each application or website only once.' },
   )
 
 type Profile = Model['WorkProfileResponse']
 function Editor({ profile, close }: { profile?: Profile; close: () => void }) {
-  const form = useForm<z.infer<typeof profileForm>>({
+  const form = useForm<z.input<typeof profileForm>, unknown, z.output<typeof profileForm>>({
     resolver: zodResolver(profileForm),
     defaultValues: profile
       ? {
           ...profile,
           description: profile.description ?? '',
-          rules: profile.rules.map((rule) => ({ ...rule, category: rule.category ?? 'Neutral' })),
+          rules: profile.rules.map((rule) => ({
+            kind: rule.processName.startsWith('site:') ? 'site' : 'app',
+            processName: rule.processName.replace(/^site:/, ''),
+            category: rule.category ?? 'Neutral',
+          })),
         }
       : { name: '', description: '', focusMinutes: 25, breakMinutes: 5, rules: [] },
   })
@@ -108,13 +158,36 @@ function Editor({ profile, close }: { profile?: Profile; close: () => void }) {
           />
         </div>
         <fieldset>
-          <legend>Application rules</legend>
+          <legend>Applications and websites</legend>
+          <p className="muted">
+            Website rules take priority over Chrome and Edge. Enable active site tracking in Desktop
+            and install the browser extension.
+          </p>
+          <datalist id="application-suggestions">
+            {[...applications].map(([label, name]) => (
+              <option key={name} value={label}>
+                {name}
+              </option>
+            ))}
+          </datalist>
+          <datalist id="website-suggestions">
+            {[...websites].map(([label, name]) => (
+              <option key={name} value={name}>
+                {label}
+              </option>
+            ))}
+          </datalist>
           {items.fields.map((item, index) => (
             <div className="tile" key={item.id}>
               <div className="form-grid">
                 <Field
-                  label={'Process name ' + (index + 1)}
-                  hint="Use the process name without .exe, for example discord or code."
+                  label={(item.kind === 'site' ? 'Website ' : 'Process name ') + (index + 1)}
+                  list={item.kind === 'app' ? 'application-suggestions' : 'website-suggestions'}
+                  hint={
+                    item.kind === 'site'
+                      ? 'Enter a domain or choose a site such as YouTube.'
+                      : 'Search by app name, for example Microsoft Word, or type a process name.'
+                  }
                   {...form.register(`rules.${index}.processName`)}
                   error={errors.rules?.[index]?.processName?.message}
                 />
@@ -149,9 +222,19 @@ function Editor({ profile, close }: { profile?: Profile; close: () => void }) {
               type="button"
               kind="secondary"
               disabled={items.fields.length >= 100}
-              onClick={() => items.append({ processName: '', category: 'Neutral' })}
+              onClick={() => items.append({ kind: 'app', processName: '', category: 'Neutral' })}
             >
               <Plus size={18} aria-hidden="true" /> Add rule
+            </Button>
+            <Button
+              type="button"
+              kind="secondary"
+              disabled={items.fields.length >= 100}
+              onClick={() =>
+                items.append({ kind: 'site', processName: '', category: 'Distracting' })
+              }
+            >
+              <Plus size={18} aria-hidden="true" /> Add website
             </Button>
           </div>
         </fieldset>
@@ -181,7 +264,7 @@ export function WorkProfiles() {
   return (
     <Section
       title="Work profiles"
-      subtitle="Set default work and break durations and classify processes."
+      subtitle="Set default work and break durations and classify applications and websites."
       action={
         <Button type="button" onClick={() => setEdit('new')}>
           <Plus size={18} aria-hidden="true" /> New profile

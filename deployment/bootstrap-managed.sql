@@ -41,4 +41,7 @@ GRANT CONNECT ON DATABASE :"expected_database" TO focus_migrate, focus_runtime;
 REVOKE ALL ON SCHEMA public FROM PUBLIC, focus_runtime, focus_migrate;
 GRANT USAGE, CREATE ON SCHEMA public TO focus_migrate;
 GRANT USAGE ON SCHEMA public TO focus_runtime;
+-- The migration login needs only schema-level CREATE, never database-wide CREATE.
+CREATE SCHEMA focus_reporting AUTHORIZATION focus_migrate;
+REVOKE ALL ON SCHEMA focus_reporting FROM PUBLIC;
 COMMIT;

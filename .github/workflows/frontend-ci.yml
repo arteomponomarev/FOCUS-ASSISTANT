@@ -78,6 +78,7 @@ jobs:
           npm run test:e2e:qa
           npm run test:e2e:agent
           npm run test:e2e:zoom
+          npm run test:e2e:completion
         working-directory: Focus.Web
       - name: Upload browser failure diagnostics
         if: failure()

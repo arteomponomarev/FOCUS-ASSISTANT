@@ -92,7 +92,7 @@ public sealed class SessionInsightsEngine(ProgressOptions options)
     {
         "Productivity" or "Concentration" => "points",
         "Clicks" or "Key presses" or "Window switches" or "Application switches" or "Website switches" => "per minute",
-        "Active duration" or "Paused duration" or "Planned breaks" => "minutes",
+        "Active duration" or "Paused duration" or "Planned breaks" or "Reading duration" => "minutes",
         "Unplanned interruptions" => "count",
         _ => "percent"
     };

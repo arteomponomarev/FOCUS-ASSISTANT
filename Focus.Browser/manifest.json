@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Focus Assistant — Active tab",
+  "version": "1.0.0",
+  "description": "Shares only the active website hostname with Focus Assistant during an approved Windows session.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqxKkyRa/D3/cnkGeJYbfZ72+kAnIUlAgAldEG4j0rtVWfLMnNt1VPePUpwTSLIv430Z9ZE5cEkCSILTiRSVwbTiurqyrzl339syVmCregWBZqzKrAA3u6tVCvJpPsKcSCR/vaTkcR5SG7GyguftiGPiVeuHaytN9FsmO1s34qbe2LBFd4wcIf/lJGXRKMplAloU0SRjPHVMnsAf7cZLbsgWvnZm4TXJjAKzJQwLtlrCkbSRD9h0j65gJwphLqUGTu/5T33VYM3xYxg0WS1sQpkzwUwAmL+QJZPC3c72z9yKva/CdHV483rdHeVqQqtUsfK6ZnpCR+gOCDNjgbMw82wIDAQAB",
+  "permissions": ["tabs", "nativeMessaging"],
+  "background": { "service_worker": "worker.js" },
+  "action": { "default_title": "Focus Assistant · reconnect" },
+  "incognito": "not_allowed"
+}

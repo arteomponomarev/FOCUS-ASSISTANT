@@ -325,7 +325,7 @@ namespace Focus.Avatar
 
         private Color EstimateTone(string estimate) => estimate switch
         {
-            "Focused" or "Allowed" => Mint,
+            "Focused" or "Allowed" or "Reading" => Mint,
             "Distracted" or "Distracting" => Amber,
             "" => Muted,
             _ => Text

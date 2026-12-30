@@ -15,9 +15,8 @@ does not change these comparisons. The work profile filter applies to both.
 The [rules](../../Focus.Application/Research/Recommendations.cs) choose an action
 for an observed period change. Session feedback may include two additional actions
 when the comparison supports them. Activity breakdown separates named processes
-without rules from intervals where the process was unavailable. The top apps
-use observed active seconds from intervals, excluding pauses. Browser domains
-are unavailable. Raw signals, camera summaries and research tables remain in
+without rules from intervals where the process was unavailable. The top apps and matched websites use observed active seconds from intervals,
+excluding pauses. Only domains with explicit profile rules can be recorded. Raw signals, camera summaries and research tables remain in
 the expandable sections.
 
 The existing [analytics service](../../Focus.Application/Research/AnalyticsService.cs)
@@ -60,7 +59,10 @@ Shares change in percentage points. Relative changes are available only for rate
 and durations with a positive reference. Missing values are null. A low-coverage
 value can remain visible while its comparison and baseline contribution are withheld.
 Application switches, website switches, planned break duration, unplanned interruptions
-and gaze direction lack separate historical measurements. Eye direction stays local.
+lack separate historical measurements. Gaze direction is the share of observed
+gaze intervals with a face and screen-directed gaze. Reading duration is measured
+in minutes, contributes to estimated focused time and leaves raw idle time intact.
+Older sessions with no gaze evidence have null values for these metrics.
 
 ## Historical boundaries and thresholds
 

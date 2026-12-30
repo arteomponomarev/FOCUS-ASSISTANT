@@ -11,6 +11,83 @@ namespace Focus.Api.IntegrationTests;
 public sealed class ResearchWorkflowTests
 {
     [PostgresFact]
+    public async Task RecordsOnlyConfiguredSitesAndReadingWithCameraConsent()
+    {
+        await using var api = new PostgresApi();
+        await api.MigrateAsync();
+        using var owner = api.CreateClient();
+        const string email = "reading@example.invalid";
+        await RegisterAsync(owner, email);
+        Authorize(owner, await LoginAsync(owner, email));
+        const string settings = "/api/v1/settings";
+        var profile = new
+        {
+            name = "Reading",
+            focusMinutes = 25,
+            breakMinutes = 5,
+            rules = new[]
+            {
+                new { processName = "chrome", category = "Allowed" },
+                new { processName = "site:WWW.YouTube.com", category = "Distracting" },
+                new { processName = "winword", category = "Allowed" }
+            }
+        };
+        var id = (await JsonAsync(await ExpectAsync(HttpStatusCode.Created,
+            owner.PostAsJsonAsync(settings + "/work-profiles", profile)))).GetProperty("id").GetGuid();
+        await ExpectAsync(HttpStatusCode.OK, owner.PatchAsJsonAsync(settings + "/privacy", new { telemetryEnabled = true }));
+        var session = (await JsonAsync(await ExpectAsync(HttpStatusCode.Created,
+            owner.PostAsJsonAsync(Sessions, new { plannedDurationSeconds = 600, workProfileId = id })))).GetProperty("id").GetGuid();
+        var path = Sessions + "/" + session;
+        var start = (await JsonAsync(await ExpectAsync(HttpStatusCode.OK, owner.PostAsync(path + "/start", null))))
+            .GetProperty("startedAt").GetDateTimeOffset().AddSeconds(2);
+        var reading = new
+        {
+            clientEventId = Guid.NewGuid(),
+            startedAt = start,
+            endedAt = start.AddSeconds(15),
+            activeProcessName = "winword",
+            keyboardEventCount = 0,
+            mouseClickCount = 0,
+            windowSwitchCount = 0,
+            idleSeconds = 15,
+            website = (string?)null,
+            screenGazeMs = (int?)13500
+        };
+        var site = reading with
+        {
+            clientEventId = Guid.NewGuid(),
+            startedAt = reading.endedAt,
+            endedAt = reading.endedAt.AddSeconds(15),
+            activeProcessName = "chrome",
+            website = "youtube.com",
+            screenGazeMs = null
+        };
+        api.Clock.Advance(TimeSpan.FromSeconds(40));
+        var batch = path + "/activity/batch";
+        await ExpectAsync(HttpStatusCode.Forbidden, owner.PostAsJsonAsync(batch, new { items = new[] { reading } }));
+        await ExpectAsync(HttpStatusCode.BadRequest, owner.PostAsJsonAsync(batch, new { items = new[] { site with { website = "private.example" } } }));
+        await ExpectAsync(HttpStatusCode.BadRequest, owner.PostAsJsonAsync(batch, new { items = new[] { site with { website = "youtube.com/watch" } } }));
+        await ExpectAsync(HttpStatusCode.BadRequest, owner.PostAsJsonAsync(batch, new { items = new[] { reading with { screenGazeMs = 16000 } } }));
+        // A new camera grant cannot authorize a window that predates it.
+        await ExpectAsync(HttpStatusCode.OK, owner.PatchAsJsonAsync(settings + "/privacy", new { cameraEnabled = true }));
+        await ExpectAsync(HttpStatusCode.UnprocessableEntity, owner.PostAsJsonAsync(batch, new { items = new[] { reading } }));
+        start = api.Clock.GetUtcNow().AddSeconds(1);
+        api.Clock.Advance(TimeSpan.FromSeconds(40));
+        reading = reading with { startedAt = start, endedAt = start.AddSeconds(15) };
+        site = site with { startedAt = reading.endedAt, endedAt = reading.endedAt.AddSeconds(15) };
+        var payload = new { items = new[] { reading, site } };
+        await ExpectAsync(HttpStatusCode.OK, owner.PostAsJsonAsync(batch, payload));
+        var replay = await JsonAsync(await ExpectAsync(HttpStatusCode.OK, owner.PostAsJsonAsync(batch, payload)));
+        Assert.Equal(2, replay.GetProperty("duplicates").GetInt32());
+        var states = (await owner.GetFromJsonAsync<JsonElement>(path + "/focus-states")).GetProperty("items");
+        Assert.Equal("Reading", states[0].GetProperty("estimatedState").GetString());
+        Assert.Equal("Distracting", states[1].GetProperty("inputProcessCategory").GetString());
+        var recorded = (await owner.GetFromJsonAsync<JsonElement>(path + "/activity")).GetProperty("items");
+        Assert.Equal("youtube.com", recorded[1].GetProperty("website").GetString());
+        Assert.Equal(13500, recorded[0].GetProperty("screenGazeMs").GetInt32());
+    }
+
+    [PostgresFact]
     public async Task PersistsObservedAndEstimatedDataAtomicallyAndKeepsResearchOwnerScoped()
     {
         await using var api = new PostgresApi();

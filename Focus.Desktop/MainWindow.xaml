@@ -61,6 +61,8 @@
                                 </TextBlock>
                                 <TextBlock Text="{Binding SessionTime}" FontSize="27" FontWeight="SemiBold" Margin="0,6,0,3"/>
                                 <TextBlock Text="{Binding FocusLabel}" Visibility="{Binding IsActive, Converter={StaticResource ShowWhenTrue}}"/>
+                                <TextBlock Text="{Binding CurrentApplication}" Foreground="{DynamicResource Muted}"
+                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentApplication}"/>
                                 <TextBlock Text="{Binding GazeLabel}" Foreground="{DynamicResource Muted}"/>
                                 <StackPanel Visibility="{Binding IsCompleted, Converter={StaticResource ShowWhenTrue}}">
                                     <TextBlock Text="{Binding ResultSummary}" FontWeight="SemiBold"/>

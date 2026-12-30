@@ -8,7 +8,7 @@ namespace Focus.Application.Research;
 
 public sealed record AggregateInput(Guid ClientEventId, DateTimeOffset StartedAt, DateTimeOffset EndedAt,
     string? ActiveProcessName, int KeyboardEventCount, int MouseClickCount, int WindowSwitchCount, int IdleSeconds,
-    VisionAggregate? Vision = null);
+    VisionAggregate? Vision = null, string? Website = null, int? ScreenGazeMs = null);
 
 public sealed record IngestionResult(int Created, int Duplicates);
 
@@ -33,7 +33,7 @@ public sealed class TelemetryService(ISessionStore sessions, IResearchStore rese
     {
         var activityConsent = inputs.Any(x => x.Vision is null) ? await research.GetConsentForUploadAsync(owner, ct)
             ?? throw new UseCaseException(Failure.Forbidden, "Telemetry collection is disabled.") : (DateTimeOffset?)null;
-        var cameraConsent = inputs.Any(x => x.Vision is not null) ? await research.GetCameraConsentAsync(owner, ct)
+        var cameraConsent = inputs.Any(x => x.Vision is not null || x.ScreenGazeMs is not null) ? await research.GetCameraConsentAsync(owner, ct)
             ?? throw new UseCaseException(Failure.Forbidden, "Camera observation is disabled.") : (DateTimeOffset?)null;
         var known = await research.FindByClientIdsAsync(session.Id, inputs.Select(x => x.ClientEventId).ToArray(), ct);
         var newItems = inputs.Where(x => !known.ContainsKey(x.ClientEventId)).ToArray();
@@ -66,6 +66,9 @@ public sealed class TelemetryService(ISessionStore sessions, IResearchStore rese
                 input.EndedAt > (session.EndedAt ?? latest))
                 throw new UseCaseException(Failure.Unprocessable, "The telemetry window is outside the session or consent interval.");
 
+            if (input.ScreenGazeMs is not null && input.StartedAt < cameraConsent)
+                throw new UseCaseException(Failure.Unprocessable, "Gaze observation requires camera consent throughout the interval.");
+
             if (previousEnd[stream] > input.StartedAt)
                 throw UseCaseException.Conflict("Telemetry windows cannot overlap.");
 
@@ -73,8 +76,12 @@ public sealed class TelemetryService(ISessionStore sessions, IResearchStore rese
             if (pause is not null && (input.Vision is not null || input.StartedAt < pause.StartedAt || input.EndedAt > (pause.EndedAt ?? latest)))
                 throw new UseCaseException(Failure.Unprocessable, "A telemetry window cannot cross a pause boundary.");
 
+            var website = ActivityRules.MatchSite(categories, input.ActiveProcessName, input.Website);
+            if (website != input.Website)
+                throw new UseCaseException(Failure.Invalid, "Only sites configured in the session profile may be recorded.");
+
             var activity = new ActivityAggregate(session.Id, input.StartedAt, input.EndedAt, input.ActiveProcessName,
-                input.KeyboardEventCount, input.MouseClickCount, input.WindowSwitchCount, input.IdleSeconds, input.ClientEventId, input.Vision);
+                input.KeyboardEventCount, input.MouseClickCount, input.WindowSwitchCount, input.IdleSeconds, input.ClientEventId, input.Vision, website, input.ScreenGazeMs);
             previousEnd[stream] = input.EndedAt;
             created++;
             if (input.Vision is not null)
@@ -82,11 +89,10 @@ public sealed class TelemetryService(ISessionStore sessions, IResearchStore rese
                 research.Add(activity, null);
                 continue;
             }
-            ProcessCategory? category = input.ActiveProcessName is { } name && categories.TryGetValue(name, out var rule)
-                ? rule : null;
+            var category = ActivityRules.Resolve(categories, input.ActiveProcessName, website);
             var estimate = classifier.Evaluate(new SignalWindow((input.EndedAt - input.StartedAt).TotalSeconds,
                 input.KeyboardEventCount, input.MouseClickCount, input.WindowSwitchCount, input.IdleSeconds, pause is not null,
-                category ?? ProcessCategory.Neutral));
+                category ?? ProcessCategory.Neutral, input.ScreenGazeMs));
             var state = new FocusStateRecord(session.Id, input.StartedAt, input.EndedAt,
                 estimate.State, estimate.RuleVersion, estimate.Reason, activity.Id, category);
             research.Add(activity, state);
@@ -104,12 +110,15 @@ public sealed class TelemetryService(ISessionStore sessions, IResearchStore rese
             input.IdleSeconds < 0 || input.IdleSeconds > duration.TotalSeconds ||
             !ValidCounter(input.KeyboardEventCount) || !ValidCounter(input.MouseClickCount) || !ValidCounter(input.WindowSwitchCount) ||
             !ProcessIdentity.TryNormalize(input.ActiveProcessName, out var process) ||
+            !ActivityRules.TryDomain(input.Website, out var site) || (site is not null && !ActivityRules.IsBrowser(process)) ||
+            input.ScreenGazeMs < 0 || input.ScreenGazeMs > duration.TotalMilliseconds ||
+            (input.ScreenGazeMs is not null && process is null) ||
             (input.Vision is { } vision && (duration < TimeSpan.FromMilliseconds(50) || process is not null || input.KeyboardEventCount != 0 ||
                 input.MouseClickCount != 0 || input.WindowSwitchCount != 0 || input.IdleSeconds != 0 ||
                 !vision.Fits(duration.Ticks / TimeSpan.TicksPerMillisecond))))
             throw new UseCaseException(Failure.Invalid, "A telemetry item contains an invalid ID, interval, process name, or counter.");
 
-        return input with { StartedAt = start, EndedAt = end, ActiveProcessName = process };
+        return input with { StartedAt = start, EndedAt = end, ActiveProcessName = process, Website = site };
     }
 
     private static bool ValidCounter(int value) => value is >= 0 and <= CounterLimit;
@@ -121,5 +130,6 @@ public sealed class TelemetryService(ISessionStore sessions, IResearchStore rese
         expected.StartedAt == input.StartedAt && expected.EndedAt == input.EndedAt &&
         expected.ActiveProcessName == input.ActiveProcessName && expected.KeyboardEventCount == input.KeyboardEventCount &&
         expected.MouseClickCount == input.MouseClickCount && expected.WindowSwitchCount == input.WindowSwitchCount &&
-        expected.IdleSeconds == input.IdleSeconds && expected.Vision == input.Vision;
+        expected.IdleSeconds == input.IdleSeconds && expected.Vision == input.Vision &&
+        expected.Website == input.Website && expected.ScreenGazeMs == input.ScreenGazeMs;
 }

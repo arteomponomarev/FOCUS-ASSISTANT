@@ -21,17 +21,30 @@ export function Trend({
   const ceiling = maximum ?? Math.max(1, ...points.map(({ value }) => value ?? 0))
   return (
     <figure className="chart">
-      <div className="chart-plot" aria-hidden="true">
-        {points.map((point, index) => (
-          <span key={index} className="chart-column">
-            {point.value != null && (
-              <span
-                className={'chart-bar' + (alt ? ' alt' : '')}
-                style={{ height: Math.min(100, (100 * point.value) / ceiling) + '%' }}
-              />
-            )}
-          </span>
-        ))}
+      <div className="chart-scroll" tabIndex={0} role="region" aria-label={label + ' trend'}>
+        <div
+          className="chart-plot"
+          aria-hidden="true"
+          style={{ minWidth: points.length * 1.25 + 'rem' }}
+        >
+          {points.map((point, index) => (
+            <span key={index} className="chart-column">
+              {point.value != null && (
+                <span
+                  title={
+                    point.label +
+                    ' · ' +
+                    point.value.toLocaleString('en', { maximumFractionDigits: 1 }) +
+                    ' ' +
+                    unit
+                  }
+                  className={'chart-bar' + (alt ? ' alt' : '')}
+                  style={{ height: Math.min(100, (100 * point.value) / ceiling) + '%' }}
+                />
+              )}
+            </span>
+          ))}
+        </div>
       </div>
       <div className="chart-keys" aria-hidden="true">
         <span>{points[0]?.label}</span>

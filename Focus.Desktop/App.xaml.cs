@@ -20,6 +20,11 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (e.Args.FirstOrDefault() == BrowserHost.Origin)
+        {
+            Shutdown(BrowserHost.Run());
+            return;
+        }
         if (e.Args is ["--verify-package"])
         {
             var bundledRuntime = Path.TrimEndingDirectorySeparator(RuntimeEnvironment.GetRuntimeDirectory())

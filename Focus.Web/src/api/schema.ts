@@ -53,7 +53,7 @@ export interface paths {
         };
         /**
          * Compare a completed session with earlier results and personal baselines.
-         * @description Uses completed sessions and excludes the selected session and later completions from its baselines. Automatic matching uses the same profile and similar active time. Explicit comparisons can cross profiles. Missing observations remain null. Direction of gaze is local only. Associations are exploratory. Requires a Bearer access token. Owned resources are scoped to the authenticated account.
+         * @description Uses completed sessions and excludes the selected session and later completions from its baselines. Automatic matching uses the same profile and similar active time. Explicit comparisons can cross profiles. Missing observations remain null. Reading is an estimate based on aggregate gaze time. Individual gaze directions remain local. Associations are exploratory. Requires a Bearer access token. Owned resources are scoped to the authenticated account.
          */
         get: operations["AnalyticsProgress"];
         put?: never;
@@ -776,6 +776,13 @@ export interface components {
             activeProcessName?: null | string;
             /** @description Optional coarse camera totals. When supplied, no process identity or desktop counters are permitted. */
             vision?: null | components["schemas"]["VisionInput"];
+            /** @description Matched site rule for Chrome or Edge, without path, query or fragment. Other hostnames are not stored. */
+            website?: null | string;
+            /**
+             * Format: int32
+             * @description Milliseconds with a detected face and estimated on-screen gaze in a desktop interval. Requires camera consent. Null when unavailable.
+             */
+            screenGazeMs?: null | number;
         };
         /** @description Stored desktop activity aggregate projected without raw key values or window titles. */
         ActivityResponse: {
@@ -821,6 +828,13 @@ export interface components {
              * @description Seconds of inactivity measured in the desktop window.
              */
             idleSeconds: number;
+            /** @description Matched site rule for Chrome or Edge, without path, query or fragment. Other hostnames are not stored. */
+            website?: null | string;
+            /**
+             * Format: int32
+             * @description Milliseconds with a detected face and estimated on-screen gaze in a desktop interval. Requires camera consent. Null when unavailable.
+             */
+            screenGazeMs?: null | number;
         };
         /** @description Calendar-bucket analytics in the selected time zone. */
         AnalyticsReport: {
@@ -977,10 +991,10 @@ export interface components {
             reason: string;
         };
         /**
-         * @description Heuristic state vocabulary. Neutral is inconclusive; Focused and Distracted are estimated patterns; Idle, Break and Absent describe rule outcomes, not intent or diagnosis.
+         * @description Heuristic state vocabulary. Neutral is inconclusive; Focused and Distracted are estimated patterns; Idle, Break and Absent describe rule outcomes, not intent or diagnosis. Reading estimates sustained screen-directed gaze during allowed activity without input.
          * @enum {unknown}
          */
-        FocusStateType: "Neutral" | "Focused" | "Distracted" | "Idle" | "Break" | "Absent";
+        FocusStateType: "Neutral" | "Focused" | "Distracted" | "Idle" | "Break" | "Absent" | "Reading";
         /** @description Completion outcome for one existing session goal. */
         GoalOutcome: {
             /**
@@ -1639,7 +1653,7 @@ export interface components {
         ReportPeriod: "Day" | "Week" | "Month";
         /** @description One process name and its classification for a work profile. */
         RuleInput: {
-            /** @description Normalized process name to classify. */
+            /** @description Normalized process name or a website rule prefixed by site: (for example site:youtube.com). A matching site takes precedence over Chrome or Edge. */
             processName: string;
             /** @description Allowed, Neutral or Distracting policy for this process. */
             category: components["schemas"]["ProcessCategory"];

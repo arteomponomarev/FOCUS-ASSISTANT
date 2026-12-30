@@ -105,6 +105,8 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
             var estimate = workspace.Focus is { SessionStatus: SessionStatus.Active, LatestEstimate: { } latest }
                 && DateTimeOffset.UtcNow - latest.EndedAt <= TimeSpan.FromSeconds(45)
                 ? latest.EstimatedState.ToString() : "";
+            if (estimate == "Reading" && (!workspace.GazeEnabled || !workspace.ActivityForSession))
+                estimate = "";
             var live = workspace.ActivityForSession && workspace.Privacy.Consent(false) is not null
                 ? workspace.Api.Agent.Live.Read(session.Id, estimate, workspace.CameraForSession)
                 : "";
@@ -115,6 +117,7 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
                 "Distracting" => "Отвлекающее приложение",
                 "Neutral" when live.Length != 0 => "Нейтральное приложение",
                 "Present" => "Лицо в кадре",
+                "Reading" => "Чтение · взгляд на экране",
                 "Focused" => "Сосредоточенная работа",
                 "Distracted" => "Отвлечение",
                 "Idle" => "Бездействие",
@@ -128,6 +131,9 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
 
     private string? _lastFocusLabel;
     private string? _lastGazeLabel;
+    private string? _lastApplication;
+    public string? CurrentApplication => IsActive && workspace.ActivityForSession
+        ? workspace.Api.Agent.Live.CurrentApplication(Session!.Id) : null;
 
     internal void RefreshLiveLabel()
     {
@@ -143,6 +149,12 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
             _lastFocusLabel = current;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(FocusLabel)));
         }
+        var application = CurrentApplication;
+        if (application != _lastApplication)
+        {
+            _lastApplication = application;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CurrentApplication)));
+        }
         var gaze = GazeLabel;
         if (gaze != _lastGazeLabel)
         {
@@ -154,7 +166,7 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
     public string AgentStatus => workspace.Components.Agent.Status;
     public string CameraStatus => workspace.Components.Vision.Status;
     public bool CanTestGaze => CanUse && workspace.CanTestGaze;
-    public string GazeButton => workspace.GazeEnabled ? "Остановить тест взгляда" : "Проверить взгляд";
+    public string GazeButton => workspace.GazeEnabled ? "Отключить взгляд" : "Включить взгляд";
     public string GazeLabel => !workspace.GazeEnabled ? "" : workspace.Api.Agent.CameraGaze?.Invoke() switch
     {
         "Calibrating" => "Смотрите в центр экрана, держите голову неподвижно.",
@@ -343,6 +355,20 @@ internal sealed class DesktopViewModel(DesktopWorkspace workspace, SettingsFile 
 
     internal Task ConsentAsync(bool camera, bool enabled) =>
         ExecuteAsync(ct => workspace.ApplyConsentAsync(camera, enabled, ct));
+
+    public bool WebsiteTracking => SignedIn && workspace.Api.Agent.Browser.Enabled;
+    internal Task SetWebsiteTrackingAsync(bool enabled) => ExecuteAsync(_ =>
+    {
+        if (enabled && !workspace.ActivityApproved)
+            throw new InvalidOperationException("Сначала разрешите сбор активности.");
+        if (enabled)
+            BrowserHost.Register(SettingsFile.DefaultDirectory);
+        workspace.Api.Agent.Browser.Enabled = enabled;
+        return Task.CompletedTask;
+    });
+
+    internal Task SetApplicationRuleAsync(Guid id, ProfileRule rule) =>
+        ExecuteAsync(ct => workspace.Api.SaveApplicationRuleAsync(id, rule, ct));
 
     internal Task ToggleGazeAsync() => ExecuteAsync(_ => workspace.ToggleGazeAsync());
 

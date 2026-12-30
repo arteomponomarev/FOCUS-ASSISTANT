@@ -8,5 +8,6 @@ public enum FocusStateType
     Distracted = 2,
     Idle = 3,
     Break = 4,
-    Absent = 5
+    Absent = 5,
+    Reading = 6
 }

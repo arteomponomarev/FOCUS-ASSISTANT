@@ -34,6 +34,7 @@ public sealed class PostgresDesktopTests
             breakMinutes = 5,
             rules = new[] { new { processName = "Discord", category = "Distracting" }, new { processName = "code", category = "Allowed" } }
         }, default);
+        await desktop.SaveApplicationRuleAsync(profile.Id, new ProfileRule("winword", ProcessCategory.Allowed), default);
         var session = await desktop.CreateAsync(120, profile.Id, ["First goal"], default, "Research");
         Assert.Equal("Research", (await web.ReadAsync(session.Id, default)).Title);
         var goal = await desktop.AddGoalAsync(session.Id, "Read history", default);
@@ -42,6 +43,9 @@ public sealed class PostgresDesktopTests
         Assert.True((await desktop.UpdatePrivacyAsync(false, true, default)).TelemetryEnabled);
         var active = await desktop.TransitionAsync(session.Id, "start", default);
         Assert.Equal(SessionStatus.Active, active.Status);
+        var rules = await web.Agent.ReadRulesAsync(session.Id, default);
+        Assert.Equal(ProcessCategory.Allowed, rules["winword"]);
+        Assert.Equal(ProcessCategory.Distracting, rules["discord"]);
         var begin = host.Clock.GetUtcNow().AddSeconds(1);
         host.Clock.Advance(TimeSpan.FromSeconds(19));
 

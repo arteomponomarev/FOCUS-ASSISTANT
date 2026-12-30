@@ -71,7 +71,7 @@ public partial class SettingsWindow : Window
 
     private async Task ConsentAsync(bool camera)
     {
-        var text = camera ? "Разрешить камеру? Кадры остаются на ПК. На сервер передаются только сводные показатели."
+        var text = camera ? "Разрешить камеру? Кадры остаются на ПК. На сервер передаются сводные показатели присутствия и времени взгляда на экран."
             : "Разрешить сбор имён процессов, количества нажатий, кликов, переключений и времени простоя?";
         if (System.Windows.MessageBox.Show(this, text, "Focus Assistant", MessageBoxButton.YesNo,
             MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
@@ -80,6 +80,30 @@ public partial class SettingsWindow : Window
 
     private async void DenyActivity_Click(object sender, RoutedEventArgs e) => await Model.ConsentAsync(false, false);
     private async void DenyCamera_Click(object sender, RoutedEventArgs e) => await Model.ConsentAsync(true, false);
+    private async void Websites_Click(object sender, RoutedEventArgs e)
+    {
+        await Model.SetWebsiteTrackingAsync(Websites.IsChecked == true);
+        Websites.IsChecked = Model.WebsiteTracking;
+        RuleMessage.Text = Model.Message;
+    }
+
+    private async void Applications_Click(object sender, RoutedEventArgs e)
+    {
+        var profiles = Model.Profiles.Where(p => p.Id.HasValue).ToArray();
+        if (profiles.Length == 0)
+        {
+            RuleMessage.Text = "Сначала создайте рабочий профиль на сайте.";
+            return;
+        }
+
+        var dialog = new ApplicationRuleWindow(profiles, Model.Session?.WorkProfileId ?? Model.PickedProfile) { Owner = this };
+        if (dialog.ShowDialog() == true && dialog.Selection is { } selected)
+        {
+            await Model.SetApplicationRuleAsync(selected.Profile, selected.Rule);
+            RuleMessage.Text = Model.Message.Length > 0 ? Model.Message : "Правило сохранено. Обновление займёт до 15 секунд.";
+        }
+    }
+
     private async void Gaze_Click(object sender, RoutedEventArgs e) => await Model.ToggleGazeAsync();
     private async void Retry_Click(object sender, RoutedEventArgs e) => await Model.RetryAsync();
     private async void Logout_Click(object sender, RoutedEventArgs e)

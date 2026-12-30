@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { useAppDispatch } from '../../app/hooks'
 import type { Model } from '../../api/client'
 import { Empty, Failure, Skeleton } from '../../ui/feedback'
 import { clockLabel, duration, percent, rating, timestamp } from '../../ui/format'
@@ -32,6 +33,7 @@ function useElapsed(active: boolean, revision: number) {
 }
 
 export default function Detail() {
+  const dispatch = useAppDispatch()
   const { id = '' } = useParams()
   const valid = /^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(id)
   const [modal, setModal] = useState<'complete' | 'cancel'>()
@@ -62,7 +64,8 @@ export default function Detail() {
 
   async function complete(body: Model['CompleteSessionRequest']) {
     try {
-      await completeSession({ id, body }).unwrap()
+      const completed = await completeSession({ id, body }).unwrap()
+      dispatch(sessionApi.util.updateQueryData('session', id, () => completed))
       setModal(undefined)
     } catch (error) {
       void refetch()

@@ -57,6 +57,8 @@ UNIQUE indexes are listed even when the catalog represents them as indexes rathe
 | `IdleSeconds` | `integer` | No | - |
 | `ClientEventId` | `uuid` | Yes | - |
 | `Vision` | `jsonb` | Yes | - |
+| `ScreenGazeMs` | `integer` | Yes | - |
+| `Website` | `character varying(195)` | Yes | - |
 
 | Constraint | Definition |
 | --- | --- |

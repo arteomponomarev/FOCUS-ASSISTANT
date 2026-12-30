@@ -103,7 +103,7 @@ public sealed class SettingsService(ISettingsStore store)
         var rules = new Dictionary<string, ProcessCategory>(StringComparer.Ordinal);
         foreach (var rule in input.Rules ?? [])
         {
-            if (rule is null || !ProcessIdentity.TryNormalize(rule.ProcessName, out var name) || name is null ||
+            if (rule is null || !ActivityRules.TryRule(rule.ProcessName, out var name) || name is null ||
                 !Enum.IsDefined(rule.Category) || !rules.TryAdd(name, rule.Category))
                 throw new UseCaseException(Failure.Invalid, "Use distinct valid process identities and categories.");
         }

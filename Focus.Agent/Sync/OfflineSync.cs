@@ -17,8 +17,11 @@ internal sealed class OfflineSync(IAgentEndpoint endpoint, ActivityQueue queue, 
             await SendAsync(batch, ct);
             return new Delivery(batch.Length, 0, true, false);
         }
-        catch (RemoteFailure failure) when (IsRejected(failure.Status))
+        catch (RemoteFailure failure) when (IsRejected(failure.Status) ||
+            (failure.Status == HttpStatusCode.Forbidden && batch.Any(entry => entry.Item.ScreenGazeMs.HasValue)))
         {
+            if (batch.Length == 1 && IsPossibleContractMismatch(failure.Status, batch[0].Item))
+                throw new HttpRequestException("Activity contract rejected. Pending records retained.", failure);
             if (batch.Length == 1 || failure.Status == HttpStatusCode.NotFound)
             {
                 queue.Acknowledge(batch);
@@ -27,6 +30,7 @@ internal sealed class OfflineSync(IAgentEndpoint endpoint, ActivityQueue queue, 
 
             var accepted = 0;
             var rejected = 0;
+            var retained = false;
             foreach (var item in batch)
             {
                 try
@@ -34,7 +38,16 @@ internal sealed class OfflineSync(IAgentEndpoint endpoint, ActivityQueue queue, 
                     await SendAsync([item], ct);
                     accepted++;
                 }
+                catch (RemoteFailure single) when (IsPossibleContractMismatch(single.Status, item.Item))
+                {
+                    retained = true;
+                }
                 catch (RemoteFailure single) when (IsRejected(single.Status))
+                {
+                    queue.Acknowledge([item]);
+                    rejected++;
+                }
+                catch (RemoteFailure single) when (single.Status == HttpStatusCode.Forbidden && item.Item.ScreenGazeMs.HasValue)
                 {
                     queue.Acknowledge([item]);
                     rejected++;
@@ -45,6 +58,8 @@ internal sealed class OfflineSync(IAgentEndpoint endpoint, ActivityQueue queue, 
                 }
             }
 
+            if (retained)
+                throw new HttpRequestException("Activity contract rejected. Pending records retained.", failure);
             return new Delivery(accepted, rejected, true, false);
         }
         catch (RemoteFailure failure) when (failure.Status == HttpStatusCode.Forbidden)
@@ -61,6 +76,11 @@ internal sealed class OfflineSync(IAgentEndpoint endpoint, ActivityQueue queue, 
 
         queue.Acknowledge(batch);
     }
+
+    // Older APIs reject the new fields before acknowledging any item.
+    private static bool IsPossibleContractMismatch(HttpStatusCode status, Activity item) =>
+        status is HttpStatusCode.BadRequest or HttpStatusCode.UnprocessableEntity &&
+        (item.Website is not null || item.ScreenGazeMs.HasValue);
 
     private static bool IsRejected(HttpStatusCode status) =>
         status is HttpStatusCode.BadRequest or HttpStatusCode.NotFound or HttpStatusCode.Conflict

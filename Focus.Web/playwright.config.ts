@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test'
 const browserPath = process.env.FOCUS_BROWSER_PATH
 export default defineConfig({
   testDir: './e2e',
-  testIgnore: ['**/zoom.spec.ts', '**/qa.spec.ts', '**/agent.spec.ts'],
+  testIgnore: ['**/zoom.spec.ts', '**/qa.spec.ts', '**/agent.spec.ts', '**/completion.spec.ts'],
   fullyParallel: false,
   workers: 1,
   timeout: 45_000,

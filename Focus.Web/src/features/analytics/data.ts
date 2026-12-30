@@ -6,6 +6,7 @@ export type ReportQuery = { From?: string; To?: string; TimeZone?: string; Profi
 export type ProgressQuery = { CurrentId?: string; PreviousId?: string; ProfileId?: string }
 export const stateOrder = [
   'Focused',
+  'Reading',
   'Neutral',
   'Distracted',
   'Idle',

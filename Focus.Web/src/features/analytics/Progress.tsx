@@ -120,7 +120,8 @@ function Details({ report }: { report: Report }) {
       <p className="muted">
         Rates use observed minutes. Shares change in percentage points (pp). A dash means missing
         data or insufficient coverage. Window switches include changes within one app. Website
-        switches, gaze direction and the purpose of pauses are unavailable.
+        switches and the purpose of pauses are unavailable. Gaze is the share of observed time with
+        a face and screen-directed gaze.
       </p>
       <Comparison metrics={report.metrics} baseline />
       <Baselines report={report} />
@@ -176,6 +177,12 @@ function ActivityBreakdown({ report }: { report: Report }) {
         <p>No desktop activity was recorded for this session.</p>
       ) : (
         <>
+          {values.get('Reading duration') != null && (
+            <p>
+              Estimated reading time · {duration(values.get('Reading duration')! * 60)}. Included in
+              estimated focused time.
+            </p>
+          )}
           <div className="state-list">
             {rows.map(([name, value]) => (
               <div className="state-row" key={name}>
@@ -192,7 +199,7 @@ function ActivityBreakdown({ report }: { report: Report }) {
           </p>
           {apps.length > 0 && (
             <>
-              <h3>Applications</h3>
+              <h3>Applications and websites</h3>
               <dl className="progress-apps">
                 {apps.slice(0, expanded ? apps.length : 3).map((app) => (
                   <div key={app.name}>
@@ -213,7 +220,8 @@ function ActivityBreakdown({ report }: { report: Report }) {
             </>
           )}
           <p className="muted">
-            Browser activity is grouped by application. Website domains are not collected.
+            Only sites matched by a profile rule are listed separately. Other browser time is
+            grouped by application.
           </p>
         </>
       )}

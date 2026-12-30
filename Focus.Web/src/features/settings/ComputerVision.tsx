@@ -54,8 +54,9 @@ export function ComputerVision() {
               terminal for an immediate local stop.
             </p>
             <p className="muted">
-              Images, video and face landmarks stay out of the data sent to your account. Head
-              orientation is an estimate and cannot measure attention.
+              Images, video and face landmarks stay on your device. Desktop sends aggregate time
+              with a face and screen-directed gaze to estimate reading. This cannot measure
+              attention.
             </p>
             <MutationFeedback error={change.error} saved={change.isSuccess} />
           </div>

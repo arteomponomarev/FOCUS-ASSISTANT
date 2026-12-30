@@ -3,9 +3,10 @@ import { estimateDistribution } from '../features/analytics/data'
 import { change, progressHeadline } from '../features/analytics/Progress'
 import { calendarRange, duration, rating } from '../ui/format'
 
-it('keeps six estimated states and calculates duration ratios', () => {
-  const values = estimateDistribution({ Focused: 30, Idle: 70 })
-  expect(values).toHaveLength(6)
+it('keeps seven estimated states and calculates duration ratios', () => {
+  const values = estimateDistribution({ Focused: 30, Idle: 50, Reading: 20 })
+  expect(values).toHaveLength(7)
+  expect(values.find((value) => value.state === 'Reading')?.percent).toBe(20)
   expect(values.find((value) => value.state === 'Focused')).toEqual({
     state: 'Focused',
     seconds: 30,

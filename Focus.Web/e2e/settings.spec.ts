@@ -29,10 +29,19 @@ test('saves backend settings, exports real data and deletes the isolated test ac
   const profile = page.getByRole('dialog')
   await profile.getByLabel('Profile name').fill('Research')
   await profile.getByRole('button', { name: 'Add rule' }).click()
-  await profile.getByLabel('Process name 1').fill('editor')
+  await profile.getByLabel('Process name 1').fill('Microsoft Word')
   await profile.getByLabel('Category 1').selectOption('Allowed')
+  await profile.getByRole('button', { name: 'Add website' }).click()
+  await profile.getByLabel('Website 2').fill('YouTube')
   await profile.getByRole('button', { name: 'Save profile' }).click()
   await expect(page.getByRole('heading', { name: 'Research' })).toBeVisible()
+  await page.getByRole('button', { name: 'Edit profile: Research' }).click()
+  await expect(profile.getByLabel(/Process name/)).toHaveValue('winword')
+  await expect(profile.getByLabel(/Website [0-9]/)).toHaveValue('youtube.com')
+  await expect(profile.getByRole('combobox', { name: /Category/ }).first()).toHaveValue(
+    'Distracting',
+  )
+  await page.keyboard.press('Escape')
 
   await tabs.getByRole('link', { name: 'Pomodoro' }).click()
   await page.getByLabel('Focus duration (minutes)').fill('35')

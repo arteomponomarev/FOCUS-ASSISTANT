@@ -19,7 +19,9 @@ internal sealed record PauseWindow(DateTimeOffset StartedAt, DateTimeOffset? End
 internal sealed record Authority(Permission Privacy, SessionWindow? Session, DateTimeOffset CheckedThrough);
 internal sealed record Activity(Guid ClientEventId, DateTimeOffset StartedAt, DateTimeOffset EndedAt,
     string? ActiveProcessName, int KeyboardEventCount, int MouseClickCount, int WindowSwitchCount, int IdleSeconds,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] VisionAggregate? Vision = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] VisionAggregate? Vision = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Website = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? ScreenGazeMs = null);
 internal sealed record PendingActivity(Guid SessionId, Activity Item);
 internal sealed record UploadReceipt(int Created, int Duplicates);
 

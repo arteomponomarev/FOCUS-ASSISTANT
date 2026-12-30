@@ -38,3 +38,27 @@ The installer and ZIP were built in `artifacts/desktop-040-candidate` from a mod
 4. Deploy the reviewed web/API changes through the existing production procedure. Apply the additive `AddSessionTitle` migration before upgrading the API. Verify the upgraded API and Web before publishing the Windows release. Publish the release as latest. Confirm the download page in a signed-out browser and the account theme workflow. Keep the installer and ZIP out of Git and the web container.
 
 See the [Windows guide](README.md), [design system](../design/design-system.md), [API contract](../api/openapi.json) and [third-party notices](third-party-notices.txt).
+
+## Compatibility and local artifact inventory
+
+The December audit recorded 0.4.0 as the public Windows release. These hashes identify
+local files only. Verify release checksums independently before any distribution.
+
+| Source | Artifact | SHA-256 |
+|---|---|---|
+| artifacts/desktop-040-candidate | FocusAssistantSetup.exe | 3847b7f08a8d8cbc502ccbe0a33a59ab024907fe4152fc598b85da259c860387 |
+| artifacts/desktop-040-candidate | FocusAssistant-0.4.0-win-x64.zip | 51ace2b853fc82cb9b0f3a9452d2e5564265d684af9c29fe0e433fd7e3ba586b |
+| artifacts/improvements-1798571511252/desktop | Focus.Desktop.exe | 8fbfad44580e3d25a0f3cd46fb46cdfabc541300a23acd5e901ecd6e2ab0166f |
+| artifacts/improvements-1798571511252/desktop | Focus.Agent.exe | 4e143095498ef7c253766f1c7f2d6aad6759088e561921693aa4616dd53d6509 |
+
+The 0.4.1 development build uses the working tree on 7957e0f and includes Vision and
+the browser extension. It requires a local compatible API and has no current Player.
+Before a separately approved release, rehearse AddWebsiteAndReading and
+AddReportingSafeguards on a disposable copy. Verify previous clients against the new
+API, consent, duplicate replay and website/gaze batches. Rebuild the Player and package
+from the same reviewed revision. Prepare a draft and exercise a clean install. Apply
+the reviewed database changes and release the compatible API and Web first. Verify
+readiness and activity round trips. Only then authorize Windows distribution. Keep
+the previous client available. A rollback to a server with the old contract requires
+pausing the newer client rollout and preserving unacknowledged telemetry. Review consent
+and the 24-hour upload window before replay.

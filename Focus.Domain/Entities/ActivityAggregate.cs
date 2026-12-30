@@ -19,7 +19,9 @@ public sealed class ActivityAggregate
         int windowSwitchCount,
         int idleSeconds,
         Guid? clientEventId = null,
-        VisionAggregate? vision = null)
+        VisionAggregate? vision = null,
+        string? website = null,
+        int? screenGazeMs = null)
     {
         if (focusSessionId == Guid.Empty)
             throw new ArgumentException(
@@ -55,6 +57,8 @@ public sealed class ActivityAggregate
         WindowSwitchCount = windowSwitchCount;
         IdleSeconds = idleSeconds;
         Vision = vision;
+        Website = website;
+        ScreenGazeMs = screenGazeMs;
     }
 
     public Guid Id { get; private set; }
@@ -67,6 +71,9 @@ public sealed class ActivityAggregate
     public DateTimeOffset EndedAt { get; private set; }
 
     public string? ActiveProcessName { get; private set; }
+
+    public string? Website { get; private set; }
+    public int? ScreenGazeMs { get; private set; }
 
     public int KeyboardEventCount { get; private set; }
 

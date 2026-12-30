@@ -34,7 +34,11 @@ public partial class CompletionWindow : Window
             GoalRows.Children.Add(new TextBlock { Text = goal.Description });
             var box = new ComboBox
             {
-                ItemsSource = Outcomes,
+                ItemsSource = goal.Status == GoalStatus.Pending
+                    ? Outcomes
+                    : Outcomes.Select(choice => choice.Value == GoalStatus.Pending
+                        ? new Choice(GoalStatus.Pending, "Сохранить текущий результат")
+                        : choice).ToArray(),
                 SelectedValuePath = nameof(Choice.Value),
                 DisplayMemberPath = nameof(Choice.Label),
                 SelectedValue = goal.Status

@@ -12,6 +12,58 @@ public sealed class LiveActivityTests
 
     public LiveActivityTests() => _live = new LiveActivity(_clock);
 
+    [Theory]
+    [InlineData("site:youtube.com/watch")]
+    [InlineData("site:youtube.com?token=example")]
+    [InlineData("site:youtube.com:443")]
+    [InlineData("site:127.0.0.1")]
+    [InlineData("site:-foo.com")]
+    [InlineData("site:foo-.com")]
+    [InlineData("site:foo..com")]
+    [InlineData("site:")]
+    public void SiteRulesRejectAddressesAndMalformedDomains(string value) =>
+        Assert.False(Focus.Domain.Entities.ActivityRules.TryRule(value, out _));
+
+    [Fact]
+    public void SiteRulesTakePriorityAndUnlistedDomainsStayLocal()
+    {
+        Input(0, foreground: "chrome");
+        _live.SetRules(_session, new Dictionary<string, ProcessCategory>
+        {
+            ["chrome"] = ProcessCategory.Allowed,
+            ["site:youtube.com"] = ProcessCategory.Distracting,
+            ["site:studio.youtube.com"] = ProcessCategory.Neutral
+        });
+        Assert.Equal("youtube.com", _live.MatchSite("chrome", "m.youtube.com"));
+        Assert.Equal("studio.youtube.com", _live.MatchSite("msedge", "studio.youtube.com"));
+        Assert.Null(_live.MatchSite("chrome", "notyoutube.com"));
+        Assert.Null(_live.MatchSite("chrome", "private.example"));
+        Assert.Null(_live.MatchSite("winword", "youtube.com"));
+        var start = _clock.GetUtcNow();
+        _clock.Advance(250);
+        _live.Observe(_session, new SignalSample(start, _clock.GetUtcNow(), "chrome", 0, 0, 0, 0,
+            ForegroundProcess: "chrome", ForegroundWebsite: "youtube.com"));
+        Assert.Equal("Distracting", _live.Read(_session, "Focused", false));
+    }
+
+    [Fact]
+    public void ReadingIsLiveOnlyWhileGazeAndConsentAreCurrent()
+    {
+        Input(6, foreground: "winword");
+        _live.SetRules(_session, new Dictionary<string, ProcessCategory> { ["winword"] = ProcessCategory.Allowed });
+        for (var i = 0; i < 40; i++)
+        {
+            var start = _clock.GetUtcNow();
+            _clock.Advance(250);
+            _live.Observe(_session, new SignalSample(start, _clock.GetUtcNow(), "winword", 0, 0, 0, .25,
+                TimeSinceInput: TimeSpan.FromSeconds(10), ForegroundProcess: "winword", ScreenGaze: true));
+        }
+        Assert.Equal("Reading", _live.Read(_session, "Idle", true));
+        Assert.Equal("Idle", _live.Read(_session, "Reading", false));
+        Input(0, keys: 1, foreground: "winword");
+        Assert.Equal("Allowed", _live.Read(_session, "Reading", true));
+    }
+
     [Fact]
     public void ForegroundChangesOverrideStaleEstimatesWithoutChangingTheIntervalProcess()
     {

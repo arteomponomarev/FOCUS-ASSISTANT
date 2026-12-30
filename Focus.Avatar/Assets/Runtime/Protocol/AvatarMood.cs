@@ -17,7 +17,7 @@ namespace Focus.Avatar.Protocol
 
             return DisplayState(snapshot) switch
             {
-                "Focused" or "Allowed" => AvatarMood.Focused,
+                "Focused" or "Allowed" or "Reading" => AvatarMood.Focused,
                 "Distracted" or "Distracting" => AvatarMood.Distracted,
                 "Idle" => consistentIdleSeconds >= 30 ? AvatarMood.Tired : AvatarMood.Idle,
                 "Break" => AvatarMood.Break,

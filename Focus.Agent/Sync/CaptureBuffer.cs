@@ -5,7 +5,8 @@ namespace Focus.Agent.Sync;
 
 internal sealed record SignalSample(DateTimeOffset StartedAt, DateTimeOffset EndedAt,
     string? ProcessName, int Keys, int Clicks, int Switches, double IdleSeconds, VisionSlice? Vision = null,
-    TimeSpan? TimeSinceInput = null, string? ForegroundProcess = null);
+    TimeSpan? TimeSinceInput = null, string? ForegroundProcess = null,
+    string? Website = null, bool? ScreenGaze = null, string? ForegroundWebsite = null, bool SiteKnown = false);
 
 internal interface ISignalSource
 {
@@ -65,6 +66,11 @@ internal sealed class CaptureBuffer(Guid sessionId, Action<PendingActivity> save
             if (_interval.Count > 0 && _interval[^1].EndedAt != sample.StartedAt)
                 Flush();
 
+            // Never attribute time from a different site or application to the dominant process.
+            if (!camera && _interval.Count > 0 && (_interval[0].ProcessName != sample.ProcessName ||
+                _interval[0].Website != sample.Website || _interval[0].ScreenGaze.HasValue != sample.ScreenGaze.HasValue))
+                Flush();
+
             _interval.Add(sample);
             if (sample.EndedAt - _interval[0].StartedAt >= Interval)
                 Flush();
@@ -113,12 +119,13 @@ internal sealed class CaptureBuffer(Guid sessionId, Action<PendingActivity> save
             _interval.Clear();
             return;
         }
-        var process = _interval.Where(sample => sample.ProcessName is not null)
-            .GroupBy(sample => sample.ProcessName)
-            .MaxBy(group => group.Sum(sample => (sample.EndedAt - sample.StartedAt).Ticks))?.Key;
-        save(new PendingActivity(sessionId, new Activity(Guid.NewGuid(), start, end, process,
+        var first = _interval[0];
+        var gaze = first.ScreenGaze is null ? (int?)null : Milliseconds(_interval
+            .Where(x => x.ScreenGaze == true).Sum(x => (x.EndedAt - x.StartedAt).Ticks));
+        save(new PendingActivity(sessionId, new Activity(Guid.NewGuid(), start, end, first.ProcessName,
             Count(sample => sample.Keys), Count(sample => sample.Clicks), Count(sample => sample.Switches),
-            (int)Math.Clamp(_interval.Sum(sample => sample.IdleSeconds), 0, (end - start).TotalSeconds))));
+            (int)Math.Clamp(_interval.Sum(sample => sample.IdleSeconds), 0, (end - start).TotalSeconds),
+            Website: first.Website, ScreenGazeMs: gaze)));
         _interval.Clear();
     }
 
